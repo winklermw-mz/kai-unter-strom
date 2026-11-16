@@ -271,7 +271,7 @@
         maxHp: 4,
         scale: 2,
         points: 500,
-        defeatMessage: "Wir probieren’s mal anders!",
+        defeatMessage: "Ok, wir probieren’s mal anders!",
         palette: { g: "#8b949e", d: "#484f58", l: "#c9d1d9", w: "#f0f6fc", r: "#da3633", k: "#111111", b: "#30363d" },
         rows: [
             "....gggggggg....",
@@ -319,16 +319,19 @@
         ]
     }];
     const DAMAGE_QUOTES = [
-        "Bitte stellen Sie ein Ticket!", 
+        "Bitte erstellen Sie ein Ticket!", 
         "Das muss der Betriebsrat sehen!", 
         "Ist das auch sicher?", 
-        "Das bedeutet Überstunden!"
+        "Das bedeutet Überstunden!",
+        "Das war schon immer so!",
+        "Das braucht doch niemand!"
     ];
     const ENEMY_HIT_QUOTES = [
         "Aua!", 
-        "Halluzination!", 
-        "Prompt Injection!",
-        "Quota exceeded!"
+        "Hey!", 
+        "Lass das!",
+        "Pass doch auf!",
+        "So nicht!"
     ];
 
     /* ===== Sprites ===== */
