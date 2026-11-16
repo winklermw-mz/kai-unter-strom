@@ -742,7 +742,7 @@
             "<p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sind von oben an. Meide Abgründe, Dampf, Flammen und Funken.</p>" +
+            "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
