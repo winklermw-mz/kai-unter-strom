@@ -8,34 +8,28 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="g">
-    <div id="hdr">
-        <svg id="lg" viewBox="0 0 150 46" role="img" aria-label="KMW">
-            <text x="1" y="24" font-family="Montserrat,Arial Black,Arial" font-weight="900" font-size="28"
-                  fill="#4b5262" letter-spacing="1">K
-            </text>
-            <text x="25" y="24" font-family="Montserrat,Arial Black,Arial" font-weight="900" font-size="28"
-                  fill="#d52b2b" letter-spacing="1">MW
-            </text>
-            <polyline fill="none" stroke="#d52b2b" stroke-width="1.5"
-                      points="0,41 18,41 18,33 24,33 24,41 38,41 38,37 46,29 52,41 68,41 68,35 76,35 76,41 90,41 94,27 98,41 150,41"/>
-        </svg>
-        <span class="t">KAI unter Strom</span><span id="hud"></span>
+    <div id="g">
+        <div id="hdr">
+            <svg id="lg" viewBox="0 0 150 46" role="img" aria-label="KMW">
+                <text x="1" y="24" font-family="Montserrat,Arial Black,Arial" font-weight="900" font-size="28" fill="#4b5262" letter-spacing="1">K</text>
+                <text x="25" y="24" font-family="Montserrat,Arial Black,Arial" font-weight="900" font-size="28" fill="#d52b2b" letter-spacing="1">MW</text>
+                <polyline fill="none" stroke="#d52b2b" stroke-width="1.5" points="0,41 18,41 18,33 24,33 24,41 38,41 38,37 46,29 52,41 68,41 68,35 76,35 76,41 90,41 94,27 98,41 150,41"/>
+            </svg>
+            <span class="t">KAI unter Strom</span><span id="hud"></span>
+        </div>
+        <div id="w">
+            <canvas id="c" width="320" height="180"></canvas>
+            <div id="bn"></div>
+        </div>
+        <div id="pad">
+            <button id="bl" aria-label="Links">◀</button>
+            <button id="br" aria-label="Rechts">▶</button>
+            <button id="bj">▲ Sprung</button>
+        </div>
+        <p id="hint">Pfeiltasten: laufen, Leertaste: springen. Gegner von oben anspringen. Dampf, Flammen und Funken meiden. Kaffee trinken.</p>
+        <div id="nav">Level springen:</div>
     </div>
-    <div id="w">
-        <canvas id="c" width="320" height="180"></canvas>
-        <div id="bn"></div>
-    </div>
-    <div id="pad">
-        <button id="bl" aria-label="Links">◀</button>
-        <button id="br" aria-label="Rechts">▶</button>
-        <button id="bj">▲ Sprung</button>
-    </div>
-    <p id="hint">Pfeiltasten: laufen, Leertaste: springen. Gegner von oben anspringen. Dampf, Flammen
-        und Funken meiden. Kaffee trinken.</p>
-    <div id="nav">Level springen:</div>
-</div>
-<div id="ov"></div>
-<script src="script.js"></script>
+    <div id="ov"></div>
+    <script src="script.js"></script>
 </body>
 </html>
