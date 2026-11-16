@@ -7,20 +7,74 @@
     const rnd = a => a[Math.random() * a.length | 0],
         rng = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-    /* ===== INHALT: HIER ANPASSEN =====
-        Sechs Punkte = sechs Level. Der Titel t steht als Levelname, s ist der erklärende Satz.
-        b = Stichpunkte als [Titel, Satz], 3 bis 10 Stück. Jeder Stichpunkt ist im Level ein Item;
-        die Levellänge passt sich der Anzahl automatisch an.
-        Beispiel: {t:"Daten zuerst",s:"Ohne gute Daten keine gute KI.",b:[["Datenkatalog","Wir wissen, was wo liegt."],["Qualität","Dubletten raus."],["Zugriff","Rollen statt Wildwuchs."]]}
-        Ersetze die Zeile P=[...] durch deine sechs Punkte. */
-    const ph = (n, c) => Array.from({
-        length: c
-    }, (_, k) => ["Stichpunkt " + (k + 1), "Kurze Erläuterung zu Stichpunkt " + (k + 1) + " von Punkt " + n + "."]);
-    const P = [4, 3, 5, 4, 6, 3].map((c, k) => ({
-        t: "Punkt " + (k + 1),
-        s: "Hier steht der erklärende Satz zu Punkt " + (k + 1) + ".",
-        b: ph(k + 1, c)
-    }));
+    const P = [
+        {
+            t: "Zielbild und Nutzen",
+            s: "Bis 2029 ist KI ein etablierter Hebel zur Verbesserung von Effizienz, Qualität und Entscheidungsfähigkeit sowie zur Entwicklung neuer Leistungen. KI-Initiativen werden konsequent an ihrem nachweisbaren Nutzen für KMW ausgerichtet.",
+            b: [
+                ["KI dient der Wertschöpfung", "Einsatz dort, wo sie Prozesse vereinfacht, die Qualität verbessert, Entscheidungen unterstützt oder neue Leistungen ermöglicht"],
+                ["Nutzen vor Technologie", "Anwendungsfälle werden anhand einheitlicher Kriterien für Nutzen, Risiko, Aufwand, Datenverfügbarkeit und strategische Bedeutung bewertet. Erfolgreiche Anwendungen werden skaliert, Vorhaben ohne ausreichenden Nutzen konsequent beendet"],
+                ["Menschliche Verantwortung", "KI darf Aufgaben und Entscheidungen innerhalb eindeutig definierter Grenzen selbstständig übernehmen. Für wesentliche und kritische Entscheidungen bleiben menschliche Verantwortung, Eingriffsmöglichkeiten und geeignete Kontrollmechanismen erhalten"]
+            ]
+        },
+        {
+            t: "Daten und Wissen",
+            s: "Bis 2029 kann KMW relevante Daten und Unternehmenswissen kontrolliert, sicher und automatisiert für KI-Anwendungen nutzbar machen. Datenqualität, Verantwortlichkeiten, Schutzbedarf und Zugriffsrechte sind dabei transparent geregelt.",
+            b: [
+                ["Datenreife als Voraussetzung", "Datenqualität, Metadaten, Klassifikation und klare Verantwortlichkeiten bilden die Grundlage für verlässliche KI."],
+                ["Unternehmenswissen erschließen", "Dokumente, Fachdaten und weitere Wissensquellen sollen kontrolliert für KI nutzbar gemacht werden."],
+                ["Kontext gezielt bereitstellen", "KI-Systeme und Agenten erhalten nur die Informationen, die sie für ihre jeweilige Aufgabe benötigen. Berechtigungen und Schutzbedarf gelten dabei unverändert."],
+                ["Interoperabilität und Datenräume", "KMW gestaltet Datenmodelle und Schnittstellen so, dass relevante Daten künftig kontrolliert und standardisiert mit Partnern sowie deutschen und europäischen Datenräumen ausgetauscht werden können."],
+                ["Potenziale im Kerngeschäft erschließen", "Besonderes Potenzial besteht in domänenspezifischer KI auf Basis von Anlagen-, Prozess- und Betriebsdaten sowie perspektivisch in Industrial und Physical AI."],
+            ]
+        },
+        {
+            t: "Technologie und Architektur",
+            s: "Bis 2029 verfügt KMW über eine standardisierte und zugleich offene KI-Architektur, in der Assistenten, Modelle und KI-Agenten sicher integriert, betrieben und bei Bedarf ausgetauscht werden können.",
+            b: [
+                ["Zentrale KI-Plattformen", "KMW verfolgt einen Plattformansatz mit möglichst wenigen, standardisierten und integrierbaren KI-Plattformen."],
+                ["Offenheit bewahren", "Andere Modelle, lokale Lösungen oder spezialisierte KI-Dienste bleiben möglich, wenn Datenschutz, Schutzbedarf, Kosten oder fachliche Anforderungen dies rechtfertigen."],
+                ["KI-Agenten berücksichtigen", "Neben klassischen Assistenten werden zunehmend Systeme relevant, die Aufgaben selbstständig planen und ausführen. Darauf sollte die Architektur von Beginn an vorbereitet sein."]
+            ]
+        },
+        {
+            t: "Steuerung, Sicherheit und Qualität",
+            s: "Bis 2029 verfügt KMW über ein verbindliches Governance-, Risiko- und Betriebsmodell für KI. Umfang von Kontrolle, Freigabe und Überwachung richten sich nach den möglichen Auswirkungen einer Anwendung.",
+            b: [
+                ["Klare Regeln", "Zuständigkeiten, zulässige Daten, Freigaben, Schutzbedarf und Grenzen der Automatisierung werden verbindlich festgelegt."],
+                ["Abgestufte Autonomie", "Je größer die möglichen Auswirkungen eines KI-Agenten sind, desto stärker müssen Berechtigungen, Überwachung und menschliche Freigaben sein."],
+                ["Sicherheit von Anfang an", "Minimale Berechtigungen, abgeschottete Ausführungsumgebungen und systematische Bedrohungsanalysen werden insbesondere für KI-Agenten zum Standard."],
+                ["Fortlaufende Qualitätskontrolle", "Genauigkeit, Fehlverhalten, Zuverlässigkeit und Sicherheit werden nicht nur bei der Einführung geprüft, sondern auch im laufenden Betrieb."],
+                ["Regulatorische Anforderungen berücksichtigen", "KI-Systeme werden entsprechend ihrer rechtlichen und betrieblichen Risiken klassifiziert. Relevante Anforderungen werden bereits bei Auswahl und Entwicklung berücksichtigt."],
+                ["Nachvollziehbarkeit sicherstellen", "Für relevante KI-Anwendungen muss nachvollziehbar bleiben, welche Modelle, Datenquellen, Anweisungen und Werkzeuge eingesetzt wurden und welche wesentlichen Aktionen das System ausgeführt hat."],
+                ["KI-Systeme über ihren Lebenszyklus steuern", "Modelle, Agenten und Anwendungen werden versioniert, regelmäßig neu bewertet und bei verändertem Risiko, mangelndem Nutzen oder veralteter Technik kontrolliert ersetzt oder außer Betrieb genommen."],
+                ["KI beherrschbar betreiben", "Für produktive KI-Anwendungen werden Verantwortlichkeiten, Überwachung, Protokollierung, Störungsmanagement und Rückfallverfahren festgelegt. Kritische Prozesse müssen auch bei Ausfall oder Fehlverhalten der KI kontrollierbar bleiben."],
+                ["Kritische Infrastruktur besonders schützen", "Der Einsatz von KI in oder mit Zugriff auf betriebs- und versorgungskritische Systeme unterliegt erhöhten Anforderungen. Übergänge zwischen KI-Systemen, Unternehmens-IT und OT werden besonders abgesichert; autonome Eingriffe in kritische Prozesse bedürfen einer gesonderten Freigabe."]
+            ]
+        },
+        {
+            t: "Wirtschaftlichkeit und digitale Souveränität",
+            s: "Bis 2029 kann KMW Kosten, Nutzen und technologische Abhängigkeiten seiner wesentlichen KI-Anwendungen transparent bewerten und behält die Fähigkeit, Modelle, Technologien und Dienstleister bei Bedarf zu wechseln.",
+            b: [
+                ["Kosten transparent machen", "Lizenz-, Rechen-, Token- und Betriebskosten möglichst je Anwendungsfall erfassen, in Echtzeit auswerten und dem tatsächlichen Nutzen gegenüberstellen."],
+                ["Abhängigkeiten begrenzen", "Daten, Wissen und Schnittstellen so gestalten, dass ein Wechsel von Modellen oder Anbietern grundsätzlich möglich bleibt."],
+                ["Eigenes Wissen erhalten", "Kritisches Wissen über KI-Architektur, Daten, Sicherheit und Betrieb darf nicht vollständig bei externen Dienstleistern liegen."]
+            ]
+        },
+        {
+            t: "Organisation, Befähigung und Innovation",
+            s: "Bis 2029 verfügen Mitarbeitende, Führungskräfte und IT entsprechend ihrer Aufgaben über die notwendige KI-Kompetenz. Verantwortlichkeiten für Entwicklung, Freigabe und Betrieb von KI sind dauerhaft in der Organisation verankert.",
+            b: [
+                ["KI-Kompetenz breit aufbauen", "Mitarbeitende benötigen Kenntnisse über Möglichkeiten, Grenzen, Datenschutz und die kritische Bewertung von KI-Ergebnissen."],
+                ["Spezialwissen gezielt entwickeln", "Die IT benötigt zusätzlich Kompetenz für KI-Architektur, Agenten, Modellbewertung, Datenintegration und sicheren Betrieb."],
+                ["Experimentieren ermöglichen", "Neue Ansätze zunächst in kontrollierten Umgebungen erproben und erfolgreiche Lösungen anschließend standardisieren."],
+                ["Externe Innovationspotenziale nutzen", "KMW nutzt gezielt Kooperationen mit Technologieanbietern, Startups, Hochschulen, Forschungseinrichtungen und anderen Unternehmen der Energiewirtschaft, wenn dadurch Zugang zu spezialisiertem Know-how, Daten, Technologien oder gemeinsamen KI-Lösungen entsteht."],
+                ["Technologiebeobachtung etablieren", "Modelle, Agententechnologien, Standards und Plattformen regelmäßig bewerten und die KI-Strategie entsprechend weiterentwickeln."],
+                ["Arbeitsprozesse bewusst weiterentwickeln", "KI soll nicht nur bestehende Arbeitsschritte beschleunigen. Prozesse, Rollen und Verantwortlichkeiten werden dort neu gestaltet, wo KI grundlegend andere Arbeitsweisen ermöglicht."],
+                ["Verantwortung verbindlich organisieren", "Für KI-Anwendungen werden klare Rollen für fachliche Verantwortung, technische Verantwortung, Informationssicherheit, Datenschutz, Freigabe und Betrieb definiert. Verantwortung bleibt auch bei zunehmender Automatisierung eindeutig zugeordnet."]
+            ]
+        }
+    ];
 
     const TH = [{
         n: "Kraftwerk",
@@ -73,17 +127,16 @@
         m: "Baustelle Campus: Endlich geht es weiter.",
         s: ["BAUSTELLE CAMPUS", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
     }, {
-        n: "Demonstration",
-        sky: ["#7a8794", "#98a4b0", "#bcc6d0"],
-        g: "#5a5e66",
-        t: "#c8c8c8",
-        l: "#4a7aa8",
-        pl: "#8a8f98",
-        hz: 0,
-        m: "Demo vor dem Tor: Die Klimagegner wollen Antworten.",
-        s: ["DEMO VOR DEM TOR", "KLIMA FRAGT: WER BEZAHLT DAS?", "BITTE NICHT FÜTTERN", "AUFLAUF: GENEHMIGT"]
+        n: "Batteriespeicher",
+        sky: ["#1b2c4f", "#2f5a86", "#7fb0cc"],
+        g: "#6b727c",
+        t: "#9aa3ad",
+        l: "#4a90c8",
+        pl: "#7d8896",
+        hz: 2,
+        m: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
+        s: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
     }];
-    const BANN = ["KI NUR MIT ÖKOSTROM!", "ERST DAS KLIMA, DANN DIE FOLIE", "WINDRAD STATT WINDHUND"];
     const GY = 150,
         KH = 17;
 
@@ -539,7 +592,7 @@
     function startLevel(n) {
         build(n);
         const p = P[n];
-        show("<div class=eb>Level " + (n + 1) + " von 6 · " + TH[n].n + "</div><h1>" + p.t + "</h1><h2>" + p.s + "</h2><p>" + TH[n].m + "</p><p>Sammle die " + p.b.length + " Details dieses Punktes und erreiche den Ausgang.</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hide());
+        show("<div class=eb>Level " + (n + 1) + " von 6 · " + p.t + "</div><h1>" + TH[n].n + "</h1><p>" + TH[n].m + "</p><p>Sammle die " + p.b.length + " Details dieses Punktes und erreiche den Ausgang.</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hide());
         $("#go").onclick = hide;
     }
 
@@ -683,30 +736,45 @@
                 F("#2ec4b6", bx + 40, 126, 34, 12)
             });
         }
+        
+        // Batteriespeicher
         if (lv == 5) {
-            rep(90, .5, cam, (n, bx) => {
-                F(["#d9c9b0", "#b8c8d8", "#e0b8a8", "#c8d8b8"][n % 4], bx, 60 + (n % 3) * 10, 80, 90);
-                for (let r = 0; r < 4; r++)
-                    for (let c = 0; c < 3; c++) F("#8aa0b8", bx + 8 + c * 24, 70 + (n % 3) * 10 + r * 20, 14, 12)
+            rep(300, .4, cam, (n, bx) => {
+                F("#556", bx, 46, 3, 104);
+                F("#556", bx - 18, 54, 39, 2);
+                F("#556", bx - 12, 70, 27, 2);
+                cx.strokeStyle = "#223";
+                cx.lineWidth = 1;
+                cx.beginPath();
+                cx.moveTo(bx - 17, 56);
+                cx.quadraticCurveTo(bx + 150, 82, bx + 283, 56);
+                cx.stroke()
             });
-            rep(34, .9, cam, (n, bx) => {
-                const y = ((t >> 3) + n) & 1;
-                F("#f0b080", bx + 3, 126 + y, 4, 4);
-                F(pc[n % 6], bx + 2, 130 + y, 6, 11);
-                F("#335", bx + 2, 141, 2, 9);
-                F("#335", bx + 6, 141, 2, 9);
-                if (n % 3 == 0) {
-                    F("#ddd", bx + 4, 106 + y, 1, 22);
-                    F(pc[(n + 2) % 6], bx - 4, 100 + y, 18, 10);
-                    F("#fff", bx + 4, 102 + y, 2, 5)
+            rep(130, .6, cam, (n, bx) => {
+                F("#dfe4ea", bx, 118, 104, 32);
+                F("#9aa3ad", bx, 118, 104, 2);
+                F("#d52b2b", bx, 142, 104, 3);
+                for (let i = 0; i < 4; i++) {
+                    F("#9aa3ad", bx + i * 26, 120, 1, 22);
+                    F(((t >> 4) + n + i) % 7 ? "#3c6" : "#fd3", bx + 4 + i * 26, 126, 18, 3)
+                }
+                if (n % 2) {
+                    F("#cfd6de", bx + 10, 94, 84, 24);
+                    F("#9aa3ad", bx + 10, 94, 84, 2);
+                    for (let i = 0; i < 3; i++) F((t >> 2) & 1 ? "#667" : "#889", bx + 18 + i * 26, 102, 12, 12)
                 }
             });
-            rep(700, .9, cam, (n, bx) => {
-                F("#fff", bx, 84, 150, 16);
-                F("#d52b2b", bx, 84, 150, 2);
-                cx.fillStyle = "#4b5262";
-                cx.font = "bold 8px Arial";
-                cx.fillText(BANN[n % 3], bx + 5, 96)
+            rep(520, .8, cam, (n, bx) => {
+                F("#223", bx, 64, 20, 86);
+                F("#445", bx + 2, 66, 16, 4);
+                for (let i = 0; i < 5; i++) F(i < ((t >> 5) + n) % 6 ? "#3c6" : "#1a3a2a", bx + 3, 74 + i * 12, 14, 8)
+            });
+            rep(340, .9, cam, (n, bx) => {
+                F("#778", bx, 126, 30, 24);
+                F("#556", bx + 4, 122, 22, 4);
+                for (let i = 0; i < 4; i++) F("#99a", bx + 3 + i * 7, 132, 3, 16);
+                F("#ddd", bx + 4, 114, 3, 8);
+                F("#ddd", bx + 23, 114, 3, 8)
             });
         }
     }
@@ -744,7 +812,7 @@
                 F(th.g, sx, GY, 20, 30);
                 F(th.t, sx, GY, 20, 3);
                 if (lv == 0) F(al ? "#222" : "#fdd835", sx, GY + 3, 20, 2);
-                if (lv == 5 && al) F("#fff", sx + 4, GY + 5, 12, 2);
+                if (lv == 5) F(al ? "#3c6" : "#222", sx, GY + 3, 20, 2);
                 if (lv == 3) F("#6aab3a", sx + al * 10, GY - 2, 2, 3);
                 F("rgba(0,0,0,.22)", sx + al * 8, 162, 6, 2)
             } else {
