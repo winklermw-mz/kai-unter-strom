@@ -42,7 +42,7 @@
             summary: "Bis 2029 verfügt KMW über ein verbindliches Governance-, Risiko- und Betriebsmodell für KI. Umfang von Kontrolle, Freigabe und Überwachung richten sich nach den möglichen Auswirkungen einer Anwendung.",
             bullets: [
                 ["Klare Regeln", "Zuständigkeiten, zulässige Daten, Freigaben, Schutzbedarf und Grenzen der Automatisierung werden verbindlich festgelegt."],
-                ["Abgestufte Autonomie", "Je größer die möglichen Auswirkungen eines KI-Agenten sind, desto stärker müssen Berechtigungen, Überwachung und menschliche Freigaben sein."],
+                ["Abgestufte Autonomie", "Je größer die möglichen Auswirkungen eines KI-Agenten sind, desto stärker müssen Bereigchtigungen, Überwachung und menschliche Freigaben sein."],
                 ["Sicherheit von Anfang an", "Minimale Berechtigungen, abgeschottete Ausführungsumgebungen und systematische Bedrohungsanalysen werden insbesondere für KI-Agenten zum Standard."],
                 ["Fortlaufende Qualitätskontrolle", "Genauigkeit, Fehlverhalten, Zuverlässigkeit und Sicherheit werden nicht nur bei der Einführung geprüft, sondern auch im laufenden Betrieb."],
                 ["Regulatorische Anforderungen berücksichtigen", "KI-Systeme werden entsprechend ihrer rechtlichen und betrieblichen Risiken klassifiziert. Relevante Anforderungen werden bereits bei Auswahl und Entwicklung berücksichtigt."],
@@ -140,7 +140,7 @@
     const GROUND_Y = 150,
         PLAYER_HEIGHT = 17;
 
-    /* ===== Gegner ===== */
+    /* ===== Gegner (NEU: points-Eigenschaft ergänzt) ===== */
     const ENEMY_TYPES = [{
         name: "DSGVO-Drache",
         bodyColor: "#3a3",
@@ -150,6 +150,7 @@
         topPatternIndex: 0,
         patternIndex: 0,
         speed: .6,
+        points: 100,
         defeatMessage: "Rechtsgrundlage geklärt!"
     }, {
         name: "IT-Security-Wächter",
@@ -160,6 +161,7 @@
         topPatternIndex: 2,
         patternIndex: 2,
         speed: 1,
+        points: 150,
         defeatMessage: "Zugriff gewährt!"
     }, {
         name: "Token-Krake",
@@ -171,6 +173,7 @@
         patternIndex: 1,
         speed: .5,
         canHop: 1,
+        points: 150,
         defeatMessage: "Budget genehmigt!"
     }, {
         name: "Datensumpf-Monster",
@@ -182,6 +185,7 @@
         patternIndex: 2,
         speed: .4,
         maxHp: 2,
+        points: 200,
         defeatMessage: "Daten bereinigt!"
     }, {
         name: "Skill-Lücken-Gespenst",
@@ -193,6 +197,7 @@
         patternIndex: 1,
         speed: .7,
         canFly: 1,
+        points: 150,
         defeatMessage: "Schulung gebucht!"
     }, {
         name: "Schon-immer-so-Geist",
@@ -206,6 +211,7 @@
         canHop: 1,
         maxHp: 4,
         scale: 2,
+        points: 500,
         defeatMessage: "Wir probieren’s mal anders!"
     }, {
         name: "Der langsame IT-Dienstleister",
@@ -217,6 +223,7 @@
         patternIndex: 2,
         speed: .15,
         maxHp: 3,
+        points: 250,
         defeatMessage: "Ticket geschlossen! Nach nur 6 Wochen!",
         tauntMessage: "Ihr Ticket wird in 5–10 Werktagen bearbeitet."
     }];
@@ -296,6 +303,8 @@
         levelWidth = 3000,
         gaps, groundSegments, platforms, signs, enemies, collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
         hearts = 3,
+        totalScore = 0,
+        levelScore = 0,
         activeCheckpointX = 40,
         isPaused = 1,
         overlayCloseCallback = null,
@@ -397,6 +406,7 @@
         signs.push([levelWidth - 170, "AUSGANG"]);
         collectedCount = 0;
         hearts = 3;
+        levelScore = 0;
         activeCheckpointX = 40;
         floatingTexts = [];
         particles = [];
@@ -518,7 +528,11 @@
                     enemy.invulnerableTimer = 25;
                     if (enemy.hp < 1) {
                         enemy.isAlive = 0;
-                        spawnFloatingText(enemy.x, enemy.y - 4, enemyType.defeatMessage)
+                        const gainedPoints = enemyType.points || 100;
+                        levelScore += gainedPoints;
+                        totalScore += gainedPoints;
+                        spawnFloatingText(enemy.x, enemy.y - 12, "+" + gainedPoints + " Pkt.");
+                        spawnFloatingText(enemy.x, enemy.y - 4, enemyType.defeatMessage);
                     } else spawnFloatingText(enemy.x, enemy.y - 4, getRandomElement(ENEMY_HIT_QUOTES))
                 } else damagePlayer();
             }
@@ -599,16 +613,32 @@
     function showLevelCompleteOverlay() {
         const pillar = STRATEGY_PILLARS[currentLevelIndex],
             isLastLevel = currentLevelIndex == 5;
-        showOverlay("<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft</div><h1>" + pillar.title + "</h1><h2>" + pillar.summary + "</h2>" + renderBulletList(pillar) + "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : "Weiter zu Level " + (currentLevelIndex + 2)) + " (Enter)</button></p>", () => isLastLevel ? showGameCompleteOverlay() : startLevel(currentLevelIndex + 1));
+        showOverlay(
+            "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft</div>" +
+            "<h1>" + pillar.title + "</h1>" +
+            "<p class=score-box><strong>Level-Score:</strong> +" + levelScore + " Punkte &nbsp;|&nbsp; <strong>Gesamt-Score:</strong> " + totalScore + " Punkte</p>" +
+            "<h2>" + pillar.summary + "</h2>" +
+            renderBulletList(pillar) +
+            "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : "Weiter zu Level " + (currentLevelIndex + 2)) + " (Enter)</button></p>",
+            () => isLastLevel ? showGameCompleteOverlay() : startLevel(currentLevelIndex + 1)
+        );
         querySelector("#nx").onclick = overlayCloseCallback;
     }
 
     function showGameCompleteOverlay() {
-        showOverlay("<div class=eb>Strategie komplett</div><h1>KAI hat die Ingelheimer Aue KI-fit gemacht</h1><ol>" + STRATEGY_PILLARS.map(pillar => "<li><b>" + pillar.title + "</b>: " + pillar.summary + "</li>").join("") + "</ol><p>Herzlichen Glückwunsch! Der War-schon-immer-so-Geist ist besiegt. Der IT-Dienstleister hat sich zurückgemeldet. Betriebsrat, ISB und DSB wurden informiert.</p><p><button id=ag>Nochmal spielen</button></p>");
+        showOverlay(
+            "<div class=eb>Strategie komplett</div>" +
+            "<h1>KAI hat die Ingelheimer Aue KI-fit gemacht</h1>" +
+            "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong></p>" +
+            "<ol>" + STRATEGY_PILLARS.map(pillar => "<li><b>" + pillar.title + "</b>: " + pillar.summary + "</li>").join("") + "</ol>" +
+            "<p>Herzlichen Glückwunsch! Der War-schon-immer-so-Geist ist besiegt. Der IT-Dienstleister hat sich zurückgemeldet. Betriebsrat, ISB und DSB wurden informiert.</p>" +
+            "<p><button id=ag>Nochmal spielen</button></p>"
+        );
         querySelector("#ag").onclick = showTitleScreen;
     }
 
     function showTitleScreen() {
+        totalScore = 0;
         buildLevel(0);
         showOverlay("<div class=eb>Das Abenteuer KI-Strategie</div><h1>KAI unter Strom ⚡</h1><h2>Begleite KAI durch die sechs Level der KI-Strategie</h2><p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details. Besiege den Datenschutz-Drachen, den IT-Security-Wächter, die Token-Krake, das Datensumpf-Monster, das Skill-Lücken-Gespenst, den langsamen IT-Dienstleister und den War-schon-immer-so-Geist.</p><p>Springe auf deine Gegner und meide Abgründe, Dampf, Flammen und Funken.</p><p><small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p><p><button id=go>Schicht beginnen (Enter)</button></p>", () => startLevel(0));
         querySelector("#go").onclick = () => startLevel(0);
@@ -736,8 +766,6 @@
                 drawRect("#2ec4b6", screenX + 40, 126, 34, 12)
             });
         }
-        
-        // Batteriespeicher
         if (currentLevelIndex == 5) {
             drawParallaxLayer(300, .4, cameraX, (index, screenX) => {
                 drawRect("#556", screenX, 46, 3, 104);
@@ -910,7 +938,7 @@
             context.fillStyle = "#fff";
             context.fillText(floatingText.text, screenX, floatingText.y)
         }
-        const hudText = "Level " + (currentLevelIndex + 1) + "/6 · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length;
+        const hudText = "Level " + (currentLevelIndex + 1) + "/6 · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length + " · Score: " + totalScore;
         if (hudText != lastHudText) {
             lastHudText = hudText;
             querySelector("#hud").textContent = hudText
@@ -954,8 +982,11 @@
         const button = document.createElement("button");
         button.textContent = levelIndex + 1;
         button.title = "Level " + (levelIndex + 1);
-        button.onclick = () => startLevel(levelIndex);
-        querySelector("#nav").appendChild(button)
+        button.onclick = () => {
+            totalScore = Math.max(0, totalScore - levelScore);
+            startLevel(levelIndex);
+        };
+        querySelector("#nav").appendChild(button);
     }
     let lastTimestamp = 0,
         accumulatedTimeMs = 0;

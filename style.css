@@ -209,3 +209,12 @@ button:focus-visible {
 .card li {
     margin: 5px 0
 }
+
+.score-box {
+    background: var(--bg);
+    border-left: 4px solid var(--rot);
+    padding: 10px 14px;
+    margin: 12px 0;
+    border-radius: 3px;
+    font-size: 16px;
+}
