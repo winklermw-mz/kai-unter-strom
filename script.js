@@ -104,7 +104,7 @@
         liquidColor: "#2bd0f0",
         platformColor: "#4a7a9a",
         hazardType: 2,
-        introMessage: "Green Rocks: Rheinwasser-Kühlung, Abwärme für 20.000 Haushalte. Und Gegner.",
+        introMessage: "Green Rocks: Rheinwasser-Kühlung, Abwärme für 20.000 Haushalte. Beliebt auch bei Demonstranten.",
         signs: ["GREEN ROCKS", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
     }, {
         name: "Windpark",
@@ -292,7 +292,7 @@
             "....d..dd..d...."
         ]
     }, {
-        name: "Der langsame IT-Dienstleister",
+        name: "Der IT-Dienstleister",
         speed: .15,
         maxHp: 3,
         points: 250,
@@ -321,13 +321,14 @@
     const DAMAGE_QUOTES = [
         "Bitte stellen Sie ein Ticket!", 
         "Das muss der Betriebsrat sehen!", 
-        "Das ist kein Quick Win!", 
-        "Autsch! Das gibt Überstunden!"
+        "Ist das auch sicher?", 
+        "Das bedeutet Überstunden!"
     ];
     const ENEMY_HIT_QUOTES = [
-        "Aua! Das war fundiert!", 
-        "Valides Argument!", 
-        "Nicht die Best Practices!"
+        "Aua!", 
+        "Halluzination!", 
+        "Prompt Injection!",
+        "Quota exceeded!"
     ];
 
     /* ===== Sprites ===== */
@@ -1077,7 +1078,7 @@
         context.font = "bold 7px Arial";
         signs.forEach(sign => {
             const screenX = sign[0] - cameraX,
-                signWidth = sign[1].length * 4.3 + 8;
+                signWidth = sign[1].length * 4.3 + 12;
             if (screenX > 330 || screenX < -signWidth) return;
             drawRect("#4b5262", screenX, 88, signWidth, 13);
             drawRect("#d52b2b", screenX, 101, signWidth, 2);
