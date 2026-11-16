@@ -610,7 +610,7 @@
 
     function showTitleScreen() {
         buildLevel(0);
-        showOverlay("<div class=eb>Das Abenteuer KI-Strategie</div><h1>KAI unter Strom</h1><h2>Begleite KAI durch die sechs Level der KI-Strategie</h2><p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details. Besiege den Datenschutz-Drachen, das IT-Security-Wächter, die Token-Krake, das Datensumpf-Monster, das Skill-Lücken-Gespenst, den langsamen IT-Dienstleister und den War-schon-immer-so-Geist.</p><p>Springe deinen Gegnern auf den Kopf und meide Abgründe, Dampf, Flammen und Funken.</p><p><small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p><p><button id=go>Schicht beginnen (Enter)</button></p>", () => startLevel(0));
+        showOverlay("<div class=eb>Das Abenteuer KI-Strategie</div><h1>KAI unter Strom ⚡</h1><h2>Begleite KAI durch die sechs Level der KI-Strategie</h2><p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details. Besiege den Datenschutz-Drachen, den IT-Security-Wächter, die Token-Krake, das Datensumpf-Monster, das Skill-Lücken-Gespenst, den langsamen IT-Dienstleister und den War-schon-immer-so-Geist.</p><p>Springe auf deine Gegner und meide Abgründe, Dampf, Flammen und Funken.</p><p><small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p><p><button id=go>Schicht beginnen (Enter)</button></p>", () => startLevel(0));
         querySelector("#go").onclick = () => startLevel(0);
     }
 
@@ -910,7 +910,7 @@
             context.fillStyle = "#fff";
             context.fillText(floatingText.text, screenX, floatingText.y)
         }
-        const hudText = "Level " + (currentLevelIndex + 1) + "/6 · " + STRATEGY_PILLARS[currentLevelIndex].title + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length;
+        const hudText = "Level " + (currentLevelIndex + 1) + "/6 · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length;
         if (hudText != lastHudText) {
             lastHudText = hudText;
             querySelector("#hud").textContent = hudText
