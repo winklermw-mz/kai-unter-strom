@@ -218,3 +218,40 @@ button:focus-visible {
     border-radius: 3px;
     font-size: 16px;
 }
+
+.enemy-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 8px;
+    margin: 10px 0 14px;
+}
+
+.enemy-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 10px;
+}
+
+.enemy-card img {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+.enemy-info {
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+    line-height: 1.25;
+}
+
+.enemy-info span {
+    opacity: 0.75;
+    font-size: 12px;
+}

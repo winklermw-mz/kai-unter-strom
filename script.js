@@ -705,10 +705,48 @@
         querySelector("#ag").onclick = showTitleScreen;
     }
 
+    function createEnemyPreviewDataUrl(enemyType) {
+        const previewCanvas = document.createElement("canvas");
+        previewCanvas.width = 16;
+        previewCanvas.height = 16;
+        const previewCtx = previewCanvas.getContext("2d");
+        enemyType.rows.forEach((row, rowIndex) => {
+            for (let colIndex = 0; colIndex < row.length; colIndex++) {
+                const color = enemyType.palette[row[colIndex]];
+                if (color) {
+                    previewCtx.fillStyle = color;
+                    previewCtx.fillRect(colIndex, rowIndex, 1, 1);
+                }
+            }
+        });
+        return previewCanvas.toDataURL();
+    }
+
     function showTitleScreen() {
         totalScore = 0;
         buildLevel(0);
-        showOverlay("<div class=eb>Das Abenteuer KI-Strategie</div><h1>KAI unter Strom ⚡</h1><h2>Begleite KAI durch die sechs Level der KI-Strategie</h2><p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details. Besiege den Datenschutz-Drachen, den IT-Security-Wächter, die Token-Krake, das Datensumpf-Monster, das Skill-Lücken-Gespenst, den langsamen IT-Dienstleister und den War-schon-immer-so-Geist.</p><p>Springe auf deine Gegner und meide Abgründe, Dampf, Flammen und Funken.</p><p><small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p><p><button id=go>Schicht beginnen (Enter)</button></p>", () => startLevel(0));
+        const enemyGalleryHtml = "<div class=enemy-gallery>" + ENEMY_TYPES.map(enemyType =>
+            "<div class=enemy-card>" +
+                "<img src='" + createEnemyPreviewDataUrl(enemyType) + "' alt='" + enemyType.name + "'>" +
+                "<div class=enemy-info>" +
+                    "<strong>" + enemyType.name + "</strong>" +
+                    "<span>" + enemyType.points + " Pkt" + (enemyType.maxHp > 1 ? " · " + enemyType.maxHp + " ♡" : "") + "</span>" +
+                "</div>" +
+            "</div>"
+        ).join("") + "</div>";
+
+        showOverlay(
+            "<div class=eb>Das Abenteuer KI-Strategie</div>" +
+            "<h1>KAI unter Strom ⚡</h1>" +
+            "<h2>Begleite KAI durch die sechs Level der KI-Strategie</h2>" +
+            "<p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details.</p>" +
+            "<p>Deine Gegner sind:</p>" +
+            enemyGalleryHtml +
+            "<p>Springe sind von oben an. Meide Abgründe, Dampf, Flammen und Funken.</p>" +
+            "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
+            "<p><button id=go>Schicht beginnen (Enter)</button></p>",
+            () => startLevel(0)
+        );
         querySelector("#go").onclick = () => startLevel(0);
     }
 
