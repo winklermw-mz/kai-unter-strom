@@ -140,92 +140,183 @@
     const GROUND_Y = 150,
         PLAYER_HEIGHT = 17;
 
-    /* ===== Gegner (NEU: points-Eigenschaft ergänzt) ===== */
+    /* ===== Gegner mit individuellen 16x16 Pixel-Art-Designs ===== */
     const ENEMY_TYPES = [{
         name: "DSGVO-Drache",
-        bodyColor: "#3a3",
-        darkColor: "#165",
-        accentColor: "#fd3",
-        patternColor: "#fd3",
-        topPatternIndex: 0,
-        patternIndex: 0,
         speed: .6,
         points: 100,
-        defeatMessage: "Rechtsgrundlage geklärt!"
+        defeatMessage: "Rechtsgrundlage geklärt!",
+        palette: { g: "#2ea043", d: "#196127", y: "#ffd33d", w: "#ffffff", k: "#111111", r: "#e5534b" },
+        rows: [
+            "..y.......y.....",
+            ".yg......ygg....",
+            "..gg....ggggg...",
+            "..ggg..gggwkg...",
+            ".dgggggggggggg..",
+            "dggggggggyyyyyy.",
+            ".dgggggggyryry..",
+            "..gggggggggggg..",
+            ".dgggggggggg....",
+            "dgggggyyyygg....",
+            ".dgggyyyyygg....",
+            "..ggggyyyygg....",
+            "..ggggggggg.....",
+            "...ggg..ggg.....",
+            "...ddd..ddd.....",
+            "..dddd..dddd...."
+        ]
     }, {
         name: "IT-Security-Wächter",
-        bodyColor: "#778",
-        darkColor: "#334",
-        accentColor: "#d33",
-        patternColor: "#d33",
-        topPatternIndex: 2,
-        patternIndex: 2,
         speed: 1,
         points: 150,
-        defeatMessage: "Zugriff gewährt!"
+        defeatMessage: "Zugriff gewährt!",
+        palette: { s: "#8b949e", d: "#484f58", l: "#c9d1d9", r: "#ff3b30", b: "#388bfd", y: "#ffd33d", k: "#111111" },
+        rows: [
+            "....ssssssss....",
+            "...slllllllls...",
+            "..slllllllllls..",
+            "..sdddddddddds..",
+            "..sdrrrrrrrrds..",
+            "..sdrrrrrrrrds..",
+            "..sdddddddddds..",
+            "...ssssssssss...",
+            ".ddssssssssssdd.",
+            "dsssbbyyyybssssd",
+            "dsssbbyyyybssssd",
+            "dsssbbbbbbbssssd",
+            ".ddssssssssssdd.",
+            "...dddd..dddd...",
+            "...ssss..ssss...",
+            "..ddddd..ddddd.."
+        ]
     }, {
         name: "Token-Krake",
-        bodyColor: "#a4c",
-        darkColor: "#648",
-        accentColor: "#fd3",
-        patternColor: "#fd3",
-        topPatternIndex: 1,
-        patternIndex: 1,
         speed: .5,
         canHop: 1,
         points: 150,
-        defeatMessage: "Budget genehmigt!"
+        defeatMessage: "Budget genehmigt!",
+        palette: { p: "#9e47d8", d: "#662894", l: "#c785f2", y: "#ffd33d", o: "#d29922", w: "#ffffff", k: "#111111" },
+        rows: [
+            ".....pppppp.....",
+            "...pplllllppp...",
+            "..ppllyyyyllpp..",
+            "..pplyyyyyylpp..",
+            ".pppllyyyyllppp.",
+            ".pppppppppppppp.",
+            ".ppwwkppppwwkpp.",
+            ".ppwwkppppwwkpp.",
+            ".pppppppppppppp.",
+            "..dddddddddddd..",
+            ".pp.dd.pp.dd.pp.",
+            "pp..dd.pp.dd..pp",
+            "pp.dd..pp..dd.pp",
+            ".ppdd..pp..ddpp.",
+            "pp.....pp.....pp",
+            "dd.....dd.....dd"
+        ]
     }, {
         name: "Datensumpf-Monster",
-        bodyColor: "#7a5",
-        darkColor: "#543",
-        accentColor: "#4a2",
-        patternColor: "#754",
-        topPatternIndex: 2,
-        patternIndex: 2,
         speed: .4,
         maxHp: 2,
         points: 200,
-        defeatMessage: "Daten bereinigt!"
+        defeatMessage: "Daten bereinigt!",
+        palette: { m: "#6e5638", d: "#463520", g: "#56d364", l: "#2ea043", y: "#e3b341", k: "#111111" },
+        rows: [
+            "....gg..........",
+            "...gggg...mm....",
+            "....ll..mmmmmm..",
+            "..mmmmmmmmmmmm..",
+            ".mmmmmmmmmmmmmm.",
+            ".mmmyykmmmyykmm.",
+            ".mmmmmmmmmmmmmm.",
+            "mmmmggmmmmmmmmmm",
+            "mmmggggmmkkkkkmm",
+            "mmmmllmmkgggggkm",
+            "mmmmmmmmmmmmmmmm",
+            "dmmmmmmmmmmmmmmd",
+            "ddmmmmmmmmmmmmdd",
+            "dddmmmmmmmmmmddd",
+            "dddddddddddddddd",
+            "d.ddd.dddd.ddd.d"
+        ]
     }, {
         name: "Skill-Lücken-Gespenst",
-        bodyColor: "#dde",
-        darkColor: "#99b",
-        accentColor: "#99b",
-        patternColor: "#86c",
-        topPatternIndex: 1,
-        patternIndex: 1,
         speed: .7,
         canFly: 1,
         points: 150,
-        defeatMessage: "Schulung gebucht!"
+        defeatMessage: "Schulung gebucht!",
+        palette: { w: "#f0f6fc", s: "#c9d1d9", b: "#8b949e", k: "#161b22", p: "#a371f7" },
+        rows: [
+            ".....wwwwww.....",
+            "...wwwwwwwwww...",
+            "..wwwwwwwwwwww..",
+            "..wwwkkwwkkwww..",
+            "..wwwkkwwkkwww..",
+            ".wwwwwwwwwwwwww.",
+            ".wwwwwppppwwwww.",
+            ".wwwwppwwppwwww.",
+            ".wwwwwwwwppwwww.",
+            ".wwwwwwwppwwwww.",
+            ".wwwwwwwwwwwwww.",
+            "..wwwwwwppwwww..",
+            "..wwwwwwwwwwww..",
+            "...wwswwwwsww...",
+            "...ws..ww..sw...",
+            ".......bb......."
+        ]
     }, {
         name: "Schon-immer-so-Geist",
-        bodyColor: "#d83",
-        darkColor: "#852",
-        accentColor: "#fff",
-        patternColor: "#36c",
-        topPatternIndex: 2,
-        patternIndex: 0,
         speed: .9,
         canHop: 1,
         maxHp: 4,
         scale: 2,
         points: 500,
-        defeatMessage: "Wir probieren’s mal anders!"
+        defeatMessage: "Wir probieren’s mal anders!",
+        palette: { g: "#8b949e", d: "#484f58", l: "#c9d1d9", w: "#f0f6fc", r: "#da3633", k: "#111111", b: "#30363d" },
+        rows: [
+            "....gggggggg....",
+            "...gllllllllg...",
+            "..gllllllllllg..",
+            "..gddllllllddg..",
+            "..glkdlllldklg..",
+            "..gllllllllllg..",
+            "..gllkkkkkkllg..",
+            "..glkllllllklg..",
+            ".ggllllllllllgg.",
+            ".ggllllrrllllgg.",
+            ".ggllllrrllllgg.",
+            ".gglllrrrrlllgg.",
+            "..glllrrrrlllg..",
+            "..ggllrrrrllgg..",
+            "...gg..gg..gg...",
+            "....d..dd..d...."
+        ]
     }, {
         name: "Der langsame IT-Dienstleister",
-        bodyColor: "#9ab",
-        darkColor: "#567",
-        accentColor: "#f90",
-        patternColor: "#ff6",
-        topPatternIndex: 3,
-        patternIndex: 2,
         speed: .15,
         maxHp: 3,
         points: 250,
         defeatMessage: "Ticket geschlossen! Nach nur 6 Wochen!",
-        tauntMessage: "Ihr Ticket wird in 5–10 Werktagen bearbeitet."
+        tauntMessage: "Ihr Ticket wird in 5–10 Werktagen bearbeitet.",
+        palette: { y: "#ffd33d", o: "#d29922", b: "#9e6a03", s: "#79c0ff", d: "#388bfd", w: "#ffffff", k: "#111111" },
+        rows: [
+            "....yyyyyy......",
+            "..yyyyyyyyyy....",
+            ".yyyybbbbbbbb...",
+            ".yyybyyyyyyyyb..",
+            "yyyybyybbbbyyyb.",
+            "yyyybybyyyybyyb.",
+            "yyyybybybbybyyb.",
+            "yyyybyyyyyyyyb..",
+            ".yyyybbbbbbbb.w.",
+            "..yyyyyyyyyy..s.",
+            "...bbbbbbbb..ws.",
+            ".sssssssssssswkw",
+            "ssssssssssssssss",
+            "dssssssssssssssd",
+            "dddddddddddddddd",
+            ".ddddddddddddd.."
+        ]
     }];
     const DAMAGE_QUOTES = [
         "Bitte stellen Sie ein Ticket!", 
@@ -270,30 +361,7 @@
         b: "#2a4a9a",
         k: "#222"
     };
-    const ENEMY_TOP_PATTERNS = [
-        ["...a....", "...aB...", "..BBBBBB"],
-        [".......a", ".......a", "..BBBBBB"],
-        ["..a.a.a.", "..aaaaaa", "..BBBBBB"],
-        ["..aaaa..", "..aBBa..", "..BBBBBB"]
-    ];
-    const ENEMY_MID_PATTERN = [".BBBBBBB", ".BBWWBBB", ".BBWKBBB", ".BBBBBBB", ".BKKKKKK", ".BWBWBWB", ".BBBBBBB"];
-    const ENEMY_BODY_PATTERNS = [
-        ["BBBBqqqq", "BBBBqKKK", "BBBBqqqq"],
-        ["BBBBBqqq", "BBBBqqKq", "BBBBBqqq"],
-        ["BBBBqBqB", "BBBBqBqB", "BBBBqBqB"]
-    ];
-    const ENEMY_LEG_PATTERN = [".BBBBBBB", ".BB..BBB", ".dd..ddd"];
-    const mirrorRow = row => row + [...row].reverse().join("");
     ENEMY_TYPES.forEach(enemyType => {
-        enemyType.rows = [].concat(ENEMY_TOP_PATTERNS[enemyType.topPatternIndex], ENEMY_MID_PATTERN, ENEMY_BODY_PATTERNS[enemyType.patternIndex], ENEMY_LEG_PATTERN).map(mirrorRow);
-        enemyType.palette = {
-            B: enemyType.bodyColor,
-            d: enemyType.darkColor,
-            a: enemyType.accentColor,
-            q: enemyType.patternColor,
-            W: "#fff",
-            K: "#111"
-        };
         enemyType.scale = enemyType.scale || 1;
         enemyType.maxHp = enemyType.maxHp || 1
     });
@@ -919,7 +987,7 @@
                 screenX = enemy.x - cameraX;
             if (screenX > 330 || screenX < -40) continue;
             if (enemy.invulnerableTimer > 0 && (frameTick >> 2) & 1) continue;
-            drawSprite(enemyType.rows, enemyType.palette, screenX, enemy.y, enemyType.scale);
+            drawSprite(enemyType.rows, enemyType.palette, screenX, enemy.y, enemyType.scale, enemy.direction < 0);
             if (enemyType.maxHp > 1)
                 for (let hpIndex = 0; hpIndex < enemy.hp; hpIndex++) drawRect("#d33", screenX + hpIndex * 5, enemy.y - 5, 4, 3)
         }
