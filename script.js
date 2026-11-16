@@ -610,7 +610,7 @@
 
     function title() {
         build(0);
-        show("<div class=eb>Das Abenteuer KI-Strategie</div><h1>KAI unter Strom</h1><h2>Begleite KAI durch die sechs Level der KI-Strategie</h2><p>Von MHKW, über das Rechenzentrum bis hin zum Campus: Jeder Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details. Besiege Datenschutz-Drache, IT-Security-Wächter, Token-Krake, Datensumpf-Monster, Skill-Lücken-Gespenst, den langsamen IT-Dienstleister und den Schon-immer-so-Geist. Springe ihnen auf den Kopf und meide Dampf, Flammen und Funken.</p><p><small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p><p><button id=go>Schicht beginnen (Enter)</button></p>", () => startLevel(0));
+        show("<div class=eb>Das Abenteuer KI-Strategie</div><h1>KAI unter Strom</h1><h2>Begleite KAI durch die sechs Level der KI-Strategie</h2><p>Von unseren Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus:</p><p>Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details. Besiege den Datenschutz-Drachen, das IT-Security-Wächter, die Token-Krake, das Datensumpf-Monster, das Skill-Lücken-Gespenst, den langsamen IT-Dienstleister und den War-schon-immer-so-Geist.</p><p>Springe deinen Gegnern auf den Kopf und meide Abgründe, Dampf, Flammen und Funken.</p><p><small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p><p><button id=go>Schicht beginnen (Enter)</button></p>", () => startLevel(0));
         $("#go").onclick = () => startLevel(0);
     }
 
