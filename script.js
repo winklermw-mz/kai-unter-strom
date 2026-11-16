@@ -347,20 +347,107 @@
             if (color) drawRect(color, x + colIndex * scale, y + rowIndex * scale, scale, scale)
         }
     });
-    const PLAYER_UPPER_BODY = ["...yyyyyy...", "..yyyyyyyy..", ".yyyyyyyyyy.", ".oooooooooo.", "..ssssssss..", "..sesssses..", "..ssssssss..", "...ssmmss...", "..vvvvvvvv..", ".vvwvvvvwvv.", ".vvwvvvvwvv.", "ss.vvvvvv.ss", "...vvvvvv...", "...bbbbbb..."];
-    const PLAYER_FRAME_IDLE = PLAYER_UPPER_BODY.concat(["...bb..bb...", "...bb..bb...", "..kkk..kkk.."]);
-    const PLAYER_FRAME_WALK = PLAYER_UPPER_BODY.concat(["....bbbb....", "....bbbb....", "...kkkkkk..."]);
+    
+    const PLAYER_HEAD = [
+        "...yyyyyy...",
+        "..yyyyyyyy..",
+        ".yyyyyyyyyy.",
+        ".oooooooooo.",
+        "..ssssssss..",
+        "..sesssses..",
+        "..ssssssss..",
+        "...ssmmss..."
+    ];
+
+    // Stand-Pose (Blaumann mit Trägern und hellem Hemd darunter)
+    const PLAYER_FRAME_IDLE = PLAYER_HEAD.concat([
+        "..wbwwwwbw..",
+        ".wwbbbbbbww.",
+        ".wwbybbybww.",
+        "ss.bbbbbb.ss",
+        "...bbbbbb...",
+        "...bbbbbb...",
+        "...bb..bb...",
+        "...bb..bb...",
+        "..kkk..kkk.."
+    ]);
+
+    // 4-Phasen-Laufzyklus mit Arm- und Beinbewegung + leichtem Wippen
+    const PLAYER_WALK_FRAMES = [
+        // Schritt 1: Rechtes Bein vor, linkes zurück
+        PLAYER_HEAD.concat([
+            "..wbwwwwbw..",
+            ".wwbbbbbbww.",
+            "ss.bybbyb.ss",
+            "...bbbbbb...",
+            "...bbbbbb...",
+            "..bbbbbbbb..",
+            ".bb......bb.",
+            ".kk......kk.",
+            "............"
+        ]),
+        // Zwischenschritt (Körper leicht angehoben)
+        PLAYER_HEAD.concat([
+            "..wbwwwwbw..",
+            ".wwbbbbbbww.",
+            ".wwbybbybww.",
+            ".ssbbbbbbss.",
+            "...bbbbbb...",
+            "...bbbbbb...",
+            "...bb..bb...",
+            "..kkk..kkk..",
+            "............"
+        ]),
+        // Schritt 2: Linkes Bein vor, rechts zurück (versetzte Beinstellung)
+        PLAYER_HEAD.concat([
+            "..wbwwwwbw..",
+            ".wwbbbbbbww.",
+            ".ssbybbybss.",
+            "...bbbbbb...",
+            "...bbbbbb...",
+            "...bbbbbb...",
+            "..bb....bb..",
+            ".bb......bb.",
+            "kk........kk"
+        ]),
+        // Zwischenschritt
+        PLAYER_HEAD.concat([
+            "..wbwwwwbw..",
+            ".wwbbbbbbww.",
+            ".wwbybbybww.",
+            ".ssbbbbbbss.",
+            "...bbbbbb...",
+            "...bbbbbb...",
+            "...bb..bb...",
+            "..kkk..kkk..",
+            "............"
+        ])
+    ];
+
+    // Sprung-Pose (Arme hoch, ein Bein angewinkelt)
+    const PLAYER_FRAME_JUMP = PLAYER_HEAD.concat([
+        "sswbwwwwbwss",
+        ".wwbbbbbbww.",
+        "..wbybbybw..",
+        "...bbbbbb...",
+        "...bbbbbb...",
+        "..bbbb.bb...",
+        ".bb....kk...",
+        ".kk.........",
+        "............"
+    ]);
+
     const PLAYER_PALETTE = {
-        y: "#fd3",
-        o: "#c90",
-        s: "#f0b080",
-        e: "#000",
-        m: "#c55",
-        v: "#f60",
-        w: "#eee",
-        b: "#2a4a9a",
-        k: "#222"
+        y: "#fd3",     // Helm & Messingknöpfe
+        o: "#c90",     // Helmkrempe
+        s: "#f0b080",  // Haut
+        e: "#000",     // Augen
+        m: "#c55",     // Mund
+        w: "#e6edf3",  // Arbeitshemd
+        b: "#1f5aa6",  // Blaumann (Arbeitsblau)
+        k: "#222"      // Arbeitsschuhe
     };
+    
     ENEMY_TYPES.forEach(enemyType => {
         enemyType.scale = enemyType.scale || 1;
         enemyType.maxHp = enemyType.maxHp || 1
@@ -722,6 +809,23 @@
         return previewCanvas.toDataURL();
     }
 
+    function createPlayerPreviewDataUrl() {
+        const previewCanvas = document.createElement("canvas");
+        previewCanvas.width = 12;
+        previewCanvas.height = 17;
+        const previewCtx = previewCanvas.getContext("2d");
+        PLAYER_FRAME_IDLE.forEach((row, rowIndex) => {
+            for (let colIndex = 0; colIndex < row.length; colIndex++) {
+                const color = PLAYER_PALETTE[row[colIndex]];
+                if (color) {
+                    previewCtx.fillStyle = color;
+                    previewCtx.fillRect(colIndex, rowIndex, 1, 1);
+                }
+            }
+        });
+        return previewCanvas.toDataURL();
+    }
+
     function showTitleScreen() {
         totalScore = 0;
         buildLevel(0);
@@ -739,6 +843,7 @@
             "<div class=eb>Das Abenteuer KI-Strategie</div>" +
             "<h1>KAI unter Strom ⚡</h1>" +
             "<h2>Begleite KAI durch die sechs Level der KI-Strategie</h2>" +
+            "<img src='" + createPlayerPreviewDataUrl() + "' alt='Kai im Blaumann' style='width:36px;height:51px;image-rendering:pixelated;flex-shrink:0'>" +
             "<p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
@@ -1030,8 +1135,14 @@
                 for (let hpIndex = 0; hpIndex < enemy.hp; hpIndex++) drawRect("#d33", screenX + hpIndex * 5, enemy.y - 5, 4, 3)
         }
         if (!(player.invulnerableTimer > 0 && (frameTick >> 2) & 1)) {
-            const isWalkFrame = player.vx && ((frameTick >> 3) & 1);
-            drawSprite(!player.onGround ? PLAYER_FRAME_IDLE : isWalkFrame ? PLAYER_FRAME_WALK : PLAYER_FRAME_IDLE, PLAYER_PALETTE, player.x - 1 - cameraX, player.y, 1, player.direction < 0)
+            let currentSprite = PLAYER_FRAME_IDLE;
+            if (!player.onGround) {
+                currentSprite = PLAYER_FRAME_JUMP;
+            } else if (player.vx !== 0) {
+                const walkIndex = (frameTick >> 2) % PLAYER_WALK_FRAMES.length;
+                currentSprite = PLAYER_WALK_FRAMES[walkIndex];
+            }
+            drawSprite(currentSprite, PLAYER_PALETTE, player.x - 1 - cameraX, player.y, 1, player.direction < 0);
         }
         for (const particle of particles) drawRect(particle.color, particle.x - cameraX, particle.y, 2, 2);
         context.font = "bold 7px Arial";
