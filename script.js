@@ -1,26 +1,26 @@
 (() => {
-    const $ = s => document.querySelector(s),
-        cv = $("#c"),
-        cx = cv.getContext("2d"),
-        ov = $("#ov"),
-        bn = $("#bn");
-    const rnd = a => a[Math.random() * a.length | 0],
-        rng = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const querySelector = selector => document.querySelector(selector),
+        canvas = querySelector("#c"),
+        context = canvas.getContext("2d"),
+        overlayElement = querySelector("#ov"),
+        bannerElement = querySelector("#bn");
+    const getRandomElement = array => array[Math.random() * array.length | 0],
+        createSeededRng = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-    const P = [
+    const STRATEGY_PILLARS = [
         {
-            t: "Zielbild und Nutzen",
-            s: "Bis 2029 ist KI ein etablierter Hebel zur Verbesserung von Effizienz, Qualität und Entscheidungsfähigkeit sowie zur Entwicklung neuer Leistungen. KI-Initiativen werden konsequent an ihrem nachweisbaren Nutzen für KMW ausgerichtet.",
-            b: [
+            title: "Zielbild und Nutzen",
+            summary: "Bis 2029 ist KI ein etablierter Hebel zur Verbesserung von Effizienz, Qualität und Entscheidungsfähigkeit sowie zur Entwicklung neuer Leistungen. KI-Initiativen werden konsequent an ihrem nachweisbaren Nutzen für KMW ausgerichtet.",
+            bullets: [
                 ["KI dient der Wertschöpfung", "Einsatz dort, wo sie Prozesse vereinfacht, die Qualität verbessert, Entscheidungen unterstützt oder neue Leistungen ermöglicht"],
                 ["Nutzen vor Technologie", "Anwendungsfälle werden anhand einheitlicher Kriterien für Nutzen, Risiko, Aufwand, Datenverfügbarkeit und strategische Bedeutung bewertet. Erfolgreiche Anwendungen werden skaliert, Vorhaben ohne ausreichenden Nutzen konsequent beendet"],
                 ["Menschliche Verantwortung", "KI darf Aufgaben und Entscheidungen innerhalb eindeutig definierter Grenzen selbstständig übernehmen. Für wesentliche und kritische Entscheidungen bleiben menschliche Verantwortung, Eingriffsmöglichkeiten und geeignete Kontrollmechanismen erhalten"]
             ]
         },
         {
-            t: "Daten und Wissen",
-            s: "Bis 2029 kann KMW relevante Daten und Unternehmenswissen kontrolliert, sicher und automatisiert für KI-Anwendungen nutzbar machen. Datenqualität, Verantwortlichkeiten, Schutzbedarf und Zugriffsrechte sind dabei transparent geregelt.",
-            b: [
+            title: "Daten und Wissen",
+            summary: "Bis 2029 kann KMW relevante Daten und Unternehmenswissen kontrolliert, sicher und automatisiert für KI-Anwendungen nutzbar machen. Datenqualität, Verantwortlichkeiten, Schutzbedarf und Zugriffsrechte sind dabei transparent geregelt.",
+            bullets: [
                 ["Datenreife als Voraussetzung", "Datenqualität, Metadaten, Klassifikation und klare Verantwortlichkeiten bilden die Grundlage für verlässliche KI."],
                 ["Unternehmenswissen erschließen", "Dokumente, Fachdaten und weitere Wissensquellen sollen kontrolliert für KI nutzbar gemacht werden."],
                 ["Kontext gezielt bereitstellen", "KI-Systeme und Agenten erhalten nur die Informationen, die sie für ihre jeweilige Aufgabe benötigen. Berechtigungen und Schutzbedarf gelten dabei unverändert."],
@@ -29,18 +29,18 @@
             ]
         },
         {
-            t: "Technologie und Architektur",
-            s: "Bis 2029 verfügt KMW über eine standardisierte und zugleich offene KI-Architektur, in der Assistenten, Modelle und KI-Agenten sicher integriert, betrieben und bei Bedarf ausgetauscht werden können.",
-            b: [
+            title: "Technologie und Architektur",
+            summary: "Bis 2029 verfügt KMW über eine standardisierte und zugleich offene KI-Architektur, in der Assistenten, Modelle und KI-Agenten sicher integriert, betrieben und bei Bedarf ausgetauscht werden können.",
+            bullets: [
                 ["Zentrale KI-Plattformen", "KMW verfolgt einen Plattformansatz mit möglichst wenigen, standardisierten und integrierbaren KI-Plattformen."],
-                ["Offenheit bewahren", "Andere Modelle, lokale Lösungen oder spezialisierte KI-Dienste bleiben möglich, wenn Datenschutz, Schutzbedarf, Kosten oder fachliche Anforderungen dies rechtfertigen."],
+                ["Offenheit bewahren", "Andere Modelle, lokale Lösungen oder spezialisierte KI-Dienste bleiben möglich, wenn Datenschutz, Schutzbedarf, Kosten oder fachliche Anforderungen dies rechtigen."],
                 ["KI-Agenten berücksichtigen", "Neben klassischen Assistenten werden zunehmend Systeme relevant, die Aufgaben selbstständig planen und ausführen. Darauf sollte die Architektur von Beginn an vorbereitet sein."]
             ]
         },
         {
-            t: "Steuerung, Sicherheit und Qualität",
-            s: "Bis 2029 verfügt KMW über ein verbindliches Governance-, Risiko- und Betriebsmodell für KI. Umfang von Kontrolle, Freigabe und Überwachung richten sich nach den möglichen Auswirkungen einer Anwendung.",
-            b: [
+            title: "Steuerung, Sicherheit und Qualität",
+            summary: "Bis 2029 verfügt KMW über ein verbindliches Governance-, Risiko- und Betriebsmodell für KI. Umfang von Kontrolle, Freigabe und Überwachung richten sich nach den möglichen Auswirkungen einer Anwendung.",
+            bullets: [
                 ["Klare Regeln", "Zuständigkeiten, zulässige Daten, Freigaben, Schutzbedarf und Grenzen der Automatisierung werden verbindlich festgelegt."],
                 ["Abgestufte Autonomie", "Je größer die möglichen Auswirkungen eines KI-Agenten sind, desto stärker müssen Berechtigungen, Überwachung und menschliche Freigaben sein."],
                 ["Sicherheit von Anfang an", "Minimale Berechtigungen, abgeschottete Ausführungsumgebungen und systematische Bedrohungsanalysen werden insbesondere für KI-Agenten zum Standard."],
@@ -53,18 +53,18 @@
             ]
         },
         {
-            t: "Wirtschaftlichkeit und digitale Souveränität",
-            s: "Bis 2029 kann KMW Kosten, Nutzen und technologische Abhängigkeiten seiner wesentlichen KI-Anwendungen transparent bewerten und behält die Fähigkeit, Modelle, Technologien und Dienstleister bei Bedarf zu wechseln.",
-            b: [
+            title: "Wirtschaftlichkeit und digitale Souveränität",
+            summary: "Bis 2029 kann KMW Kosten, Nutzen und technologische Abhängigkeiten seiner wesentlichen KI-Anwendungen transparent bewerten und behält die Fähigkeit, Modelle, Technologien und Dienstleister bei Bedarf zu wechseln.",
+            bullets: [
                 ["Kosten transparent machen", "Lizenz-, Rechen-, Token- und Betriebskosten möglichst je Anwendungsfall erfassen, in Echtzeit auswerten und dem tatsächlichen Nutzen gegenüberstellen."],
                 ["Abhängigkeiten begrenzen", "Daten, Wissen und Schnittstellen so gestalten, dass ein Wechsel von Modellen oder Anbietern grundsätzlich möglich bleibt."],
                 ["Eigenes Wissen erhalten", "Kritisches Wissen über KI-Architektur, Daten, Sicherheit und Betrieb darf nicht vollständig bei externen Dienstleistern liegen."]
             ]
         },
         {
-            t: "Organisation, Befähigung und Innovation",
-            s: "Bis 2029 verfügen Mitarbeitende, Führungskräfte und IT entsprechend ihrer Aufgaben über die notwendige KI-Kompetenz. Verantwortlichkeiten für Entwicklung, Freigabe und Betrieb von KI sind dauerhaft in der Organisation verankert.",
-            b: [
+            title: "Organisation, Befähigung und Innovation",
+            summary: "Bis 2029 verfügen Mitarbeitende, Führungskräfte und IT entsprechend ihrer Aufgaben über die notwendige KI-Kompetenz. Verantwortlichkeiten für Entwicklung, Freigabe und Betrieb von KI sind dauerhaft in der Organisation verankert.",
+            bullets: [
                 ["KI-Kompetenz breit aufbauen", "Mitarbeitende benötigen Kenntnisse über Möglichkeiten, Grenzen, Datenschutz und die kritische Bewertung von KI-Ergebnissen."],
                 ["Spezialwissen gezielt entwickeln", "Die IT benötigt zusätzlich Kompetenz für KI-Architektur, Agenten, Modellbewertung, Datenintegration und sicheren Betrieb."],
                 ["Experimentieren ermöglichen", "Neue Ansätze zunächst in kontrollierten Umgebungen erproben und erfolgreiche Lösungen anschließend standardisieren."],
@@ -76,183 +76,183 @@
         }
     ];
 
-    const TH = [{
-        n: "Kraftwerk",
-        sky: ["#5aa2e0", "#8cc4f0", "#c8e4f8"],
-        g: "#8d97a3",
-        t: "#fdd835",
-        l: "#2f78b8",
-        pl: "#c9a040",
-        hz: 0,
-        m: "Ingelheimer Aue: Hier entstehen Strom, Fernwärme und Dampf. Und ein Berg an Kaffeebechern.",
-        s: ["GASTURBINE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
+    const LEVEL_THEMES = [{
+        name: "Kraftwerk",
+        skyColors: ["#5aa2e0", "#8cc4f0", "#c8e4f8"],
+        groundColor: "#8d97a3",
+        groundTopColor: "#fdd835",
+        liquidColor: "#2f78b8",
+        platformColor: "#c9a040",
+        hazardType: 0,
+        introMessage: "Ingelheimer Aue: Hier entstehen Strom, Fernwärme und Dampf. Und ein Berg an Kaffeebechern.",
+        signs: ["GASTURBINE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
     }, {
-        n: "Müllheizkraftwerk",
-        sky: ["#3a2c50", "#8a4a50", "#e0904a"],
-        g: "#4d3d34",
-        t: "#a87",
-        l: "#f55a10",
-        pl: "#7a6a60",
-        hz: 1,
-        m: "Müllheizkraftwerk: Entsorgung für über 500.000 Menschen. Und für Altlasten.",
-        s: ["MÜLLHEIZKRAFTWERK", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
+        name: "Müllheizkraftwerk",
+        skyColors: ["#3a2c50", "#8a4a50", "#e0904a"],
+        groundColor: "#4d3d34",
+        groundTopColor: "#a87",
+        liquidColor: "#f55a10",
+        platformColor: "#7a6a60",
+        hazardType: 1,
+        introMessage: "Müllheizkraftwerk: Entsorgung für über 500.000 Menschen. Und für Altlasten.",
+        signs: ["MÜLLHEIZKRAFTWERK", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
     }, {
-        n: "Rechenzentrum Green Rocks",
-        sky: ["#102040", "#1c3a6a", "#2a5a8a"],
-        g: "#aab6c2",
-        t: "#7fb523",
-        l: "#2bd0f0",
-        pl: "#4a7a9a",
-        hz: 2,
-        m: "Green Rocks: Rheinwasser-Kühlung, Abwärme für 20.000 Haushalte. Und Gegner.",
-        s: ["GREEN ROCKS", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
+        name: "Rechenzentrum Green Rocks",
+        skyColors: ["#102040", "#1c3a6a", "#2a5a8a"],
+        groundColor: "#aab6c2",
+        groundTopColor: "#7fb523",
+        liquidColor: "#2bd0f0",
+        platformColor: "#4a7a9a",
+        hazardType: 2,
+        introMessage: "Green Rocks: Rheinwasser-Kühlung, Abwärme für 20.000 Haushalte. Und Gegner.",
+        signs: ["GREEN ROCKS", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
     }, {
-        n: "Windpark",
-        sky: ["#4aa0e8", "#86c4f4", "#cde8fa"],
-        g: "#5a8a3a",
-        t: "#8acb4a",
-        l: "#2f78b8",
-        pl: "#a08050",
-        hz: 2,
-        m: "Windpark: Hier weht der Wind für die Energiewende.",
-        s: ["WINDPARK", "WIND-TO-GAS-PARK", "UMSPANNWERK: NICHT ANFASSEN", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
+        name: "Windpark",
+        skyColors: ["#4aa0e8", "#86c4f4", "#cde8fa"],
+        groundColor: "#5a8a3a",
+        groundTopColor: "#8acb4a",
+        liquidColor: "#2f78b8",
+        platformColor: "#a08050",
+        hazardType: 2,
+        introMessage: "Windpark: Hier weht der Wind für die Energiewende.",
+        signs: ["WINDPARK", "WIND-TO-GAS-PARK", "UMSPANNWERK: NICHT ANFASSEN", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
     }, {
-        n: "Baustelle Campus",
-        sky: ["#7ab0d8", "#a8cce4", "#d8e8f0"],
-        g: "#a8844c",
-        t: "#d9b36a",
-        l: "#6a4a2a",
-        pl: "#e8b020",
-        hz: 2,
-        m: "Baustelle Campus: Endlich geht es weiter.",
-        s: ["BAUSTELLE CAMPUS", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
+        name: "Baustelle Campus",
+        skyColors: ["#7ab0d8", "#a8cce4", "#d8e8f0"],
+        groundColor: "#a8844c",
+        groundTopColor: "#d9b36a",
+        liquidColor: "#6a4a2a",
+        platformColor: "#e8b020",
+        hazardType: 2,
+        introMessage: "Baustelle Campus: Endlich geht es weiter.",
+        signs: ["BAUSTELLE CAMPUS", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
     }, {
-        n: "Batteriespeicher",
-        sky: ["#1b2c4f", "#2f5a86", "#7fb0cc"],
-        g: "#6b727c",
-        t: "#9aa3ad",
-        l: "#4a90c8",
-        pl: "#7d8896",
-        hz: 2,
-        m: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
-        s: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
+        name: "Batteriespeicher",
+        skyColors: ["#1b2c4f", "#2f5a86", "#7fb0cc"],
+        groundColor: "#6b727c",
+        groundTopColor: "#9aa3ad",
+        liquidColor: "#4a90c8",
+        platformColor: "#7d8896",
+        hazardType: 2,
+        introMessage: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
+        signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
     }];
-    const GY = 150,
-        KH = 17;
+    const GROUND_Y = 150,
+        PLAYER_HEIGHT = 17;
 
     /* ===== Gegner ===== */
-    const ET = [{
-        n: "DSGVO-Drache",
-        B: "#3a3",
-        d: "#165",
-        a: "#fd3",
-        q: "#fd3",
-        top: 0,
-        pat: 0,
-        sp: .6,
-        w: "Rechtsgrundlage geklärt!"
+    const ENEMY_TYPES = [{
+        name: "DSGVO-Drache",
+        bodyColor: "#3a3",
+        darkColor: "#165",
+        accentColor: "#fd3",
+        patternColor: "#fd3",
+        topPatternIndex: 0,
+        patternIndex: 0,
+        speed: .6,
+        defeatMessage: "Rechtsgrundlage geklärt!"
     }, {
-        n: "IT-Security-Wächter",
-        B: "#778",
-        d: "#334",
-        a: "#d33",
-        q: "#d33",
-        top: 2,
-        pat: 2,
-        sp: 1,
-        w: "Zugriff gewährt!"
+        name: "IT-Security-Wächter",
+        bodyColor: "#778",
+        darkColor: "#334",
+        accentColor: "#d33",
+        patternColor: "#d33",
+        topPatternIndex: 2,
+        patternIndex: 2,
+        speed: 1,
+        defeatMessage: "Zugriff gewährt!"
     }, {
-        n: "Token-Krake",
-        B: "#a4c",
-        d: "#648",
-        a: "#fd3",
-        q: "#fd3",
-        top: 1,
-        pat: 1,
-        sp: .5,
-        hop: 1,
-        w: "Budget genehmigt!"
+        name: "Token-Krake",
+        bodyColor: "#a4c",
+        darkColor: "#648",
+        accentColor: "#fd3",
+        patternColor: "#fd3",
+        topPatternIndex: 1,
+        patternIndex: 1,
+        speed: .5,
+        canHop: 1,
+        defeatMessage: "Budget genehmigt!"
     }, {
-        n: "Datensumpf-Monster",
-        B: "#7a5",
-        d: "#543",
-        a: "#4a2",
-        q: "#754",
-        top: 2,
-        pat: 2,
-        sp: .4,
-        hp: 2,
-        w: "Daten bereinigt!"
+        name: "Datensumpf-Monster",
+        bodyColor: "#7a5",
+        darkColor: "#543",
+        accentColor: "#4a2",
+        patternColor: "#754",
+        topPatternIndex: 2,
+        patternIndex: 2,
+        speed: .4,
+        maxHp: 2,
+        defeatMessage: "Daten bereinigt!"
     }, {
-        n: "Skill-Lücken-Gespenst",
-        B: "#dde",
-        d: "#99b",
-        a: "#99b",
-        q: "#86c",
-        top: 1,
-        pat: 1,
-        sp: .7,
-        fly: 1,
-        w: "Schulung gebucht!"
+        name: "Skill-Lücken-Gespenst",
+        bodyColor: "#dde",
+        darkColor: "#99b",
+        accentColor: "#99b",
+        patternColor: "#86c",
+        topPatternIndex: 1,
+        patternIndex: 1,
+        speed: .7,
+        canFly: 1,
+        defeatMessage: "Schulung gebucht!"
     }, {
-        n: "Schon-immer-so-Geist",
-        B: "#d83",
-        d: "#852",
-        a: "#fff",
-        q: "#36c",
-        top: 2,
-        pat: 0,
-        sp: .9,
-        hop: 1,
-        hp: 4,
-        s: 2,
-        w: "Wir probieren’s mal anders!"
+        name: "Schon-immer-so-Geist",
+        bodyColor: "#d83",
+        darkColor: "#852",
+        accentColor: "#fff",
+        patternColor: "#36c",
+        topPatternIndex: 2,
+        patternIndex: 0,
+        speed: .9,
+        canHop: 1,
+        maxHp: 4,
+        scale: 2,
+        defeatMessage: "Wir probieren’s mal anders!"
     }, {
-        n: "Der langsame IT-Dienstleister",
-        B: "#9ab",
-        d: "#567",
-        a: "#f90",
-        q: "#ff6",
-        top: 3,
-        pat: 2,
-        sp: .15,
-        hp: 3,
-        w: "Ticket geschlossen! Nach nur 6 Wochen!",
-        tn: "Ihr Ticket wird in 5–10 Werktagen bearbeitet."
+        name: "Der langsame IT-Dienstleister",
+        bodyColor: "#9ab",
+        darkColor: "#567",
+        accentColor: "#f90",
+        patternColor: "#ff6",
+        topPatternIndex: 3,
+        patternIndex: 2,
+        speed: .15,
+        maxHp: 3,
+        defeatMessage: "Ticket geschlossen! Nach nur 6 Wochen!",
+        tauntMessage: "Ihr Ticket wird in 5–10 Werktagen bearbeitet."
     }];
-    const MOCK = [
+    const DAMAGE_QUOTES = [
         "Bitte stellen Sie ein Ticket!", 
         "Das muss der Betriebsrat sehen!", 
         "Das ist kein Quick Win!", 
         "Autsch! Das gibt Überstunden!"
     ];
-    const HIT = [
+    const ENEMY_HIT_QUOTES = [
         "Aua! Das war fundiert!", 
         "Valides Argument!", 
         "Nicht die Best Practices!"
     ];
 
     /* ===== Sprites ===== */
-    const F = (c, x, y, w, h) => {
-        cx.fillStyle = c;
-        cx.fillRect(Math.round(x), Math.round(y), w, h)
+    const drawRect = (color, x, y, width, height) => {
+        context.fillStyle = color;
+        context.fillRect(Math.round(x), Math.round(y), width, height)
     };
-    const disc = (c, X, Y, R) => {
-        for (let dy = -R; dy <= R; dy++)
-            for (let dx = -R; dx <= R; dx++)
-                if (dx * dx + dy * dy <= R * R) F(c, X + dx, Y + dy, 1, 1)
+    const drawCircle = (color, centerX, centerY, radius) => {
+        for (let deltaY = -radius; deltaY <= radius; deltaY++)
+            for (let deltaX = -radius; deltaX <= radius; deltaX++)
+                if (deltaX * deltaX + deltaY * deltaY <= radius * radius) drawRect(color, centerX + deltaX, centerY + deltaY, 1, 1)
     };
-    const spr = (rows, pal, x, y, s, f) => rows.forEach((r, j) => {
-        const n = r.length;
-        for (let c = 0; c < n; c++) {
-            const p = pal[f ? r[n - 1 - c] : r[c]];
-            if (p) F(p, x + c * s, y + j * s, s, s)
+    const drawSprite = (rows, palette, x, y, scale, flipHorizontal) => rows.forEach((row, rowIndex) => {
+        const rowLength = row.length;
+        for (let colIndex = 0; colIndex < rowLength; colIndex++) {
+            const color = palette[flipHorizontal ? row[rowLength - 1 - colIndex] : row[colIndex]];
+            if (color) drawRect(color, x + colIndex * scale, y + rowIndex * scale, scale, scale)
         }
     });
-    const UPK = ["...yyyyyy...", "..yyyyyyyy..", ".yyyyyyyyyy.", ".oooooooooo.", "..ssssssss..", "..sesssses..", "..ssssssss..", "...ssmmss...", "..vvvvvvvv..", ".vvwvvvvwvv.", ".vvwvvvvwvv.", "ss.vvvvvv.ss", "...vvvvvv...", "...bbbbbb..."];
-    const KA = UPK.concat(["...bb..bb...", "...bb..bb...", "..kkk..kkk.."]);
-    const KB = UPK.concat(["....bbbb....", "....bbbb....", "...kkkkkk..."]);
-    const KP = {
+    const PLAYER_UPPER_BODY = ["...yyyyyy...", "..yyyyyyyy..", ".yyyyyyyyyy.", ".oooooooooo.", "..ssssssss..", "..sesssses..", "..ssssssss..", "...ssmmss...", "..vvvvvvvv..", ".vvwvvvvwvv.", ".vvwvvvvwvv.", "ss.vvvvvv.ss", "...vvvvvv...", "...bbbbbb..."];
+    const PLAYER_FRAME_IDLE = PLAYER_UPPER_BODY.concat(["...bb..bb...", "...bb..bb...", "..kkk..kkk.."]);
+    const PLAYER_FRAME_WALK = PLAYER_UPPER_BODY.concat(["....bbbb....", "....bbbb....", "...kkkkkk..."]);
+    const PLAYER_PALETTE = {
         y: "#fd3",
         o: "#c90",
         s: "#f0b080",
@@ -263,713 +263,713 @@
         b: "#2a4a9a",
         k: "#222"
     };
-    const TOP = [
+    const ENEMY_TOP_PATTERNS = [
         ["...a....", "...aB...", "..BBBBBB"],
         [".......a", ".......a", "..BBBBBB"],
         ["..a.a.a.", "..aaaaaa", "..BBBBBB"],
         ["..aaaa..", "..aBBa..", "..BBBBBB"]
     ];
-    const MID = [".BBBBBBB", ".BBWWBBB", ".BBWKBBB", ".BBBBBBB", ".BKKKKKK", ".BWBWBWB", ".BBBBBBB"];
-    const PAT = [
+    const ENEMY_MID_PATTERN = [".BBBBBBB", ".BBWWBBB", ".BBWKBBB", ".BBBBBBB", ".BKKKKKK", ".BWBWBWB", ".BBBBBBB"];
+    const ENEMY_BODY_PATTERNS = [
         ["BBBBqqqq", "BBBBqKKK", "BBBBqqqq"],
         ["BBBBBqqq", "BBBBqqKq", "BBBBBqqq"],
         ["BBBBqBqB", "BBBBqBqB", "BBBBqBqB"]
     ];
-    const LEG = [".BBBBBBB", ".BB..BBB", ".dd..ddd"];
-    const mir = r => r + [...r].reverse().join("");
-    ET.forEach(e => {
-        e.rows = [].concat(TOP[e.top], MID, PAT[e.pat], LEG).map(mir);
-        e.pal = {
-            B: e.B,
-            d: e.d,
-            a: e.a,
-            q: e.q,
+    const ENEMY_LEG_PATTERN = [".BBBBBBB", ".BB..BBB", ".dd..ddd"];
+    const mirrorRow = row => row + [...row].reverse().join("");
+    ENEMY_TYPES.forEach(enemyType => {
+        enemyType.rows = [].concat(ENEMY_TOP_PATTERNS[enemyType.topPatternIndex], ENEMY_MID_PATTERN, ENEMY_BODY_PATTERNS[enemyType.patternIndex], ENEMY_LEG_PATTERN).map(mirrorRow);
+        enemyType.palette = {
+            B: enemyType.bodyColor,
+            d: enemyType.darkColor,
+            a: enemyType.accentColor,
+            q: enemyType.patternColor,
             W: "#fff",
             K: "#111"
         };
-        e.s = e.s || 1;
-        e.hp = e.hp || 1
+        enemyType.scale = enemyType.scale || 1;
+        enemyType.maxHp = enemyType.maxHp || 1
     });
 
     /* ===== Zustand und Levelaufbau ===== */
-    let lv = 0,
-        W = 3000,
-        GP, SEG, PL, SG, E, I, HZ, CF, CPS, k, got = 0,
+    let currentLevelIndex = 0,
+        levelWidth = 3000,
+        gaps, groundSegments, platforms, signs, enemies, collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
         hearts = 3,
-        cp = 40,
-        paused = 1,
-        closeCb = null,
-        pops = [],
-        parts = [],
-        t = 0,
-        jb = 0,
-        lh = "",
-        bt;
-    const K = {
-            l: 0,
-            r: 0
+        activeCheckpointX = 40,
+        isPaused = 1,
+        overlayCloseCallback = null,
+        floatingTexts = [],
+        particles = [],
+        frameTick = 0,
+        jumpBufferFrames = 0,
+        lastHudText = "",
+        bannerTimeoutId;
+    const inputState = {
+            left: 0,
+            right: 0
         },
-        segAt = x => SEG.find(s => x >= s[0] + 8 && x < s[1] - 8);
+        getGroundSegmentAt = x => groundSegments.find(segment => x >= segment[0] + 8 && x < segment[1] - 8);
 
-    function build(n) {
-        lv = n;
-        const th = TH[n],
-            c = P[n].b.length,
-            R = rng(n * 977 + 13);
-        W = 1500 + c * 420;
-        const IX = [];
-        for (let j = 0; j < c; j++) IX.push(Math.round((520 + j * (W - 1040) / (c - 1)) / 20) * 20);
-        GP = [];
-        for (let x = 640; x < W - 560; x += 380 + (R() * 220 | 0)) {
-            const g = Math.round(x / 20) * 20;
-            if (!IX.some(i => Math.abs(i - g) < 110)) GP.push([g, g + 40])
+    function buildLevel(levelIndex) {
+        currentLevelIndex = levelIndex;
+        const theme = LEVEL_THEMES[levelIndex],
+            bulletCount = STRATEGY_PILLARS[levelIndex].bullets.length,
+            seededRandom = createSeededRng(levelIndex * 977 + 13);
+        levelWidth = 1500 + bulletCount * 420;
+        const collectibleXPositions = [];
+        for (let index = 0; index < bulletCount; index++) collectibleXPositions.push(Math.round((520 + index * (levelWidth - 1040) / (bulletCount - 1)) / 20) * 20);
+        gaps = [];
+        for (let x = 640; x < levelWidth - 560; x += 380 + (seededRandom() * 220 | 0)) {
+            const gapStart = Math.round(x / 20) * 20;
+            if (!collectibleXPositions.some(itemX => Math.abs(itemX - gapStart) < 110)) gaps.push([gapStart, gapStart + 40])
         }
-        SEG = [];
-        let s0 = 0;
-        GP.forEach(g => {
-            SEG.push([s0, g[0]]);
-            s0 = g[1]
+        groundSegments = [];
+        let segmentStart = 0;
+        gaps.forEach(gap => {
+            groundSegments.push([segmentStart, gap[0]]);
+            segmentStart = gap[1]
         });
-        SEG.push([s0, W]);
-        PL = SEG.map(s => [s[0], GY, s[1] - s[0]]);
-        for (let j = 0; 140 + j * 230 < W - 300; j++) PL.push([140 + j * 230, j % 2 ? 110 : 116, 40 + (j % 3) * 8]);
-        I = IX.map((x, j) => {
-            const hi = j % 2 == 1;
-            if (hi) PL.push([x - 30, 116, 40], [x - 10, 84, 44]);
+        groundSegments.push([segmentStart, levelWidth]);
+        platforms = groundSegments.map(segment => [segment[0], GROUND_Y, segment[1] - segment[0]]);
+        for (let index = 0; 140 + index * 230 < levelWidth - 300; index++) platforms.push([140 + index * 230, index % 2 ? 110 : 116, 40 + (index % 3) * 8]);
+        collectibles = collectibleXPositions.map((x, index) => {
+            const isHigh = index % 2 == 1;
+            if (isHigh) platforms.push([x - 30, 116, 40], [x - 10, 84, 44]);
             return {
                 x,
-                y: hi ? 68 : 132,
-                n: j,
-                got: 0
+                y: isHigh ? 68 : 132,
+                index,
+                collected: 0
             }
         });
-        E = [];
-        const add = (ty, x, hw) => {
-            const s = segAt(x);
-            if (!s) return;
-            const T = ET[ty],
-                w = 16 * T.s,
-                x0 = Math.max(s[0] + 8, x - hw),
-                x1 = Math.min(s[1] - 8, x + hw + w);
-            if (x1 - x0 < w + 20) return;
-            E.push({
-                T,
-                x: x0,
-                x0,
-                x1,
-                dir: 1,
-                y: GY - w,
+        enemies = [];
+        const spawnEnemy = (enemyTypeIndex, centerX, patrolHalfWidth) => {
+            const segment = getGroundSegmentAt(centerX);
+            if (!segment) return;
+            const enemyType = ENEMY_TYPES[enemyTypeIndex],
+                width = 16 * enemyType.scale,
+                minX = Math.max(segment[0] + 8, centerX - patrolHalfWidth),
+                maxX = Math.min(segment[1] - 8, centerX + patrolHalfWidth + width);
+            if (maxX - minX < width + 20) return;
+            enemies.push({
+                type: enemyType,
+                x: minX,
+                minX,
+                maxX,
+                direction: 1,
+                y: GROUND_Y - width,
                 vy: 0,
-                cd: 30 + (R() * 60 | 0),
-                hp: T.hp,
-                alive: 1,
-                inv: 0,
-                ph: R() * 6
+                hopCooldown: 30 + (seededRandom() * 60 | 0),
+                hp: enemyType.maxHp,
+                isAlive: 1,
+                invulnerableTimer: 0,
+                phase: seededRandom() * 6
             })
         };
-        IX.forEach((x, j) => add(n == 5 ? (j == c - 1 ? 5 : Math.floor(R() * 5)) : n, x, n == 5 && j == c - 1 ? 80 : 60));
-        const ex = 1 + (n >> 1);
-        for (let j = -1; j < c; j++) {
-            const a = j < 0 ? 300 : IX[j],
-                b = j < c - 1 ? IX[j + 1] : W - 300;
-            for (let q = 0; q < ex; q++) add(R() < .3 + .05 * n ? 6 : Math.floor(R() * 5), a + (b - a) * (q + 1) / (ex + 1), 50)
+        collectibleXPositions.forEach((x, index) => spawnEnemy(levelIndex == 5 ? (index == bulletCount - 1 ? 5 : Math.floor(seededRandom() * 5)) : levelIndex, x, levelIndex == 5 && index == bulletCount - 1 ? 80 : 60));
+        const extraEnemiesPerGap = 1 + (levelIndex >> 1);
+        for (let index = -1; index < bulletCount; index++) {
+            const rangeStart = index < 0 ? 300 : collectibleXPositions[index],
+                rangeEnd = index < bulletCount - 1 ? collectibleXPositions[index + 1] : levelWidth - 300;
+            for (let subIndex = 0; subIndex < extraEnemiesPerGap; subIndex++) spawnEnemy(seededRandom() < .3 + .05 * levelIndex ? 6 : Math.floor(seededRandom() * 5), rangeStart + (rangeEnd - rangeStart) * (subIndex + 1) / (extraEnemiesPerGap + 1), 50)
         }
-        HZ = [];
-        for (let x = 420; x < W - 350; x += 420 + (R() * 200 | 0)) {
-            const g = Math.round(x / 20) * 20;
-            if (segAt(g) && segAt(g + 14) && !IX.some(i => Math.abs(i - g) < 70)) HZ.push([g, th.hz])
+        hazards = [];
+        for (let x = 420; x < levelWidth - 350; x += 420 + (seededRandom() * 200 | 0)) {
+            const hazardX = Math.round(x / 20) * 20;
+            if (getGroundSegmentAt(hazardX) && getGroundSegmentAt(hazardX + 14) && !collectibleXPositions.some(itemX => Math.abs(itemX - hazardX) < 70)) hazards.push([hazardX, theme.hazardType])
         }
-        const gr = f => {
-            let x = Math.round(W * f / 20) * 20 + 10;
-            while (!segAt(x)) x += 20;
+        const findSafeGroundX = fraction => {
+            let x = Math.round(levelWidth * fraction / 20) * 20 + 10;
+            while (!getGroundSegmentAt(x)) x += 20;
             return x
         };
-        CF = [.3, .55, .8].map(f => ({
-            x: gr(f),
+        coffeeCups = [.3, .55, .8].map(fraction => ({
+            x: findSafeGroundX(fraction),
             y: 138,
-            got: 0
+            collected: 0
         }));
-        CPS = [40, gr(.33), gr(.66)];
-        SG = [
-            [10, "KMW · " + th.n.toUpperCase()]
+        checkpoints = [40, findSafeGroundX(.33), findSafeGroundX(.66)];
+        signs = [
+            [10, "KMW · " + theme.name.toUpperCase()]
         ];
-        for (let x = 620, j = 0; x < W - 400; x += 820, j++) SG.push([x, th.s[j % th.s.length]]);
-        SG.push([W - 170, "AUSGANG"]);
-        got = 0;
+        for (let x = 620, index = 0; x < levelWidth - 400; x += 820, index++) signs.push([x, theme.signs[index % theme.signs.length]]);
+        signs.push([levelWidth - 170, "AUSGANG"]);
+        collectedCount = 0;
         hearts = 3;
-        cp = 40;
-        pops = [];
-        parts = [];
-        lh = "";
-        k = {
+        activeCheckpointX = 40;
+        floatingTexts = [];
+        particles = [];
+        lastHudText = "";
+        player = {
             x: 40,
             y: 100,
             vx: 0,
             vy: 0,
-            on: 0,
-            dir: 1,
-            inv: 0
+            onGround: 0,
+            direction: 1,
+            invulnerableTimer: 0
         };
     }
 
-    function banner(s, ms) {
-        bn.textContent = s;
-        bn.style.display = "block";
-        clearTimeout(bt);
-        bt = setTimeout(() => bn.style.display = "none", ms || 2500)
+    function showBanner(text, durationMs) {
+        bannerElement.textContent = text;
+        bannerElement.style.display = "block";
+        clearTimeout(bannerTimeoutId);
+        bannerTimeoutId = setTimeout(() => bannerElement.style.display = "none", durationMs || 2500)
     }
-    const pop = (x, y, s) => pops.push({
+    const spawnFloatingText = (x, y, text) => floatingTexts.push({
         x,
         y,
-        s,
-        l: 80
+        text,
+        life: 80
     });
 
-    function hurt() {
-        if (k.inv > 0) return;
-        k.inv = 90;
-        k.vy = -3.5;
+    function damagePlayer() {
+        if (player.invulnerableTimer > 0) return;
+        player.invulnerableTimer = 90;
+        player.vy = -3.5;
         hearts--;
-        pop(k.x, k.y - 6, rnd(MOCK));
+        spawnFloatingText(player.x, player.y - 6, getRandomElement(DAMAGE_QUOTES));
         if (hearts < 1) {
             hearts = 3;
-            banner("Zu viele Arbeitskreise! Kaffee nachgefüllt.", 2500);
-            respawn()
+            showBanner("Zu viele Arbeitskreise! Kaffee nachgefüllt.", 2500);
+            respawnPlayer()
         }
     }
 
-    function respawn() {
-        k.x = cp;
-        k.y = 100;
-        k.vy = 0;
-        k.vx = 0
+    function respawnPlayer() {
+        player.x = activeCheckpointX;
+        player.y = 100;
+        player.vy = 0;
+        player.vx = 0
     }
-    const hzs = h => {
-        const c = (t + h[0] * 7) % 200;
-        return c < 110 ? 0 : c < 140 ? 1 : 2
+    const getHazardState = hazard => {
+        const cycle = (frameTick + hazard[0] * 7) % 200;
+        return cycle < 110 ? 0 : cycle < 140 ? 1 : 2
     };
 
     /* ===== Update ===== */
-    function upd() {
-        const on = k.on;
-        k.vx = (K.r - K.l) * 1.7;
-        if (k.vx) k.dir = k.vx > 0 ? 1 : -1;
-        if (jb > 0) {
-            jb--;
-            if (on) {
-                k.vy = -5.4;
-                jb = 0
+    function updateGame() {
+        const wasOnGround = player.onGround;
+        player.vx = (inputState.right - inputState.left) * 1.7;
+        if (player.vx) player.direction = player.vx > 0 ? 1 : -1;
+        if (jumpBufferFrames > 0) {
+            jumpBufferFrames--;
+            if (wasOnGround) {
+                player.vy = -5.4;
+                jumpBufferFrames = 0
             }
         }
-        k.vy = Math.min(6, k.vy + .28);
-        k.x = Math.max(0, Math.min(W - 10, k.x + k.vx));
-        const pb = k.y + KH;
-        k.y += k.vy;
-        k.on = 0;
-        if (k.vy >= 0)
-            for (const p of PL)
-                if (k.x + 10 > p[0] && k.x < p[0] + p[2] && pb <= p[1] + .5 && k.y + KH >= p[1]) {
-                    k.y = p[1] - KH;
-                    k.vy = 0;
-                    k.on = 1
+        player.vy = Math.min(6, player.vy + .28);
+        player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx));
+        const previousBottom = player.y + PLAYER_HEIGHT;
+        player.y += player.vy;
+        player.onGround = 0;
+        if (player.vy >= 0)
+            for (const platform of platforms)
+                if (player.x + 10 > platform[0] && player.x < platform[0] + platform[2] && previousBottom <= platform[1] + .5 && player.y + PLAYER_HEIGHT >= platform[1]) {
+                    player.y = platform[1] - PLAYER_HEIGHT;
+                    player.vy = 0;
+                    player.onGround = 1
                 }
-        if (k.inv > 0) k.inv--;
-        if (k.y > 200) {
-            k.inv = 0;
-            hurt();
-            respawn()
+        if (player.invulnerableTimer > 0) player.invulnerableTimer--;
+        if (player.y > 200) {
+            player.invulnerableTimer = 0;
+            damagePlayer();
+            respawnPlayer()
         }
-        for (const c of CPS)
-            if (k.x > c && c > cp) {
-                cp = c;
-                pop(c, GY - 40, "Kontrollpunkt!")
+        for (const checkpointX of checkpoints)
+            if (player.x > checkpointX && checkpointX > activeCheckpointX) {
+                activeCheckpointX = checkpointX;
+                spawnFloatingText(checkpointX, GROUND_Y - 40, "Kontrollpunkt!")
             }
-        for (const h of HZ)
-            if (hzs(h) == 2 && k.x + 10 > h[0] && k.x < h[0] + 14 && k.y + KH > GY - 44) hurt();
-        for (const e of E) {
-            if (!e.alive) continue;
-            const T = e.T,
-                s = T.s,
-                w = 16 * s;
-            e.x += e.dir * T.sp;
-            if (e.x < e.x0 || e.x + w > e.x1) e.dir *= -1;
-            if (T.fly) e.y = 108 + Math.sin(t / 25 + e.ph) * 14;
+        for (const hazard of hazards)
+            if (getHazardState(hazard) == 2 && player.x + 10 > hazard[0] && player.x < hazard[0] + 14 && player.y + PLAYER_HEIGHT > GROUND_Y - 44) damagePlayer();
+        for (const enemy of enemies) {
+            if (!enemy.isAlive) continue;
+            const enemyType = enemy.type,
+                scale = enemyType.scale,
+                width = 16 * scale;
+            enemy.x += enemy.direction * enemyType.speed;
+            if (enemy.x < enemy.minX || enemy.x + width > enemy.maxX) enemy.direction *= -1;
+            if (enemyType.canFly) enemy.y = 108 + Math.sin(frameTick / 25 + enemy.phase) * 14;
             else {
-                e.vy += .25;
-                e.y += e.vy;
-                if (e.y >= GY - w) {
-                    e.y = GY - w;
-                    e.vy = 0;
-                    if (T.hop && --e.cd <= 0) {
-                        e.vy = -4.4;
-                        e.cd = 60
+                enemy.vy += .25;
+                enemy.y += enemy.vy;
+                if (enemy.y >= GROUND_Y - width) {
+                    enemy.y = GROUND_Y - width;
+                    enemy.vy = 0;
+                    if (enemyType.canHop && --enemy.hopCooldown <= 0) {
+                        enemy.vy = -4.4;
+                        enemy.hopCooldown = 60
                     }
                 }
             }
-            if (T.tn && Math.abs(e.x - k.x) < 100 && (t + (e.ph * 37 | 0)) % 260 == 0) pop(e.x - 30, e.y - 8, T.tn);
-            if (e.inv > 0) {
-                e.inv--;
+            if (enemyType.tauntMessage && Math.abs(enemy.x - player.x) < 100 && (frameTick + (enemy.phase * 37 | 0)) % 260 == 0) spawnFloatingText(enemy.x - 30, enemy.y - 8, enemyType.tauntMessage);
+            if (enemy.invulnerableTimer > 0) {
+                enemy.invulnerableTimer--;
                 continue
             }
-            if (k.x + 10 > e.x + 2 && k.x < e.x + w - 2 && k.y + KH > e.y + 2 && k.y < e.y + w - 2) {
-                if (k.vy > 0 && pb <= e.y + 6) {
-                    e.hp--;
-                    k.vy = -4.5;
-                    e.inv = 25;
-                    if (e.hp < 1) {
-                        e.alive = 0;
-                        pop(e.x, e.y - 4, T.w)
-                    } else pop(e.x, e.y - 4, rnd(HIT))
-                } else hurt();
+            if (player.x + 10 > enemy.x + 2 && player.x < enemy.x + width - 2 && player.y + PLAYER_HEIGHT > enemy.y + 2 && player.y < enemy.y + width - 2) {
+                if (player.vy > 0 && previousBottom <= enemy.y + 6) {
+                    enemy.hp--;
+                    player.vy = -4.5;
+                    enemy.invulnerableTimer = 25;
+                    if (enemy.hp < 1) {
+                        enemy.isAlive = 0;
+                        spawnFloatingText(enemy.x, enemy.y - 4, enemyType.defeatMessage)
+                    } else spawnFloatingText(enemy.x, enemy.y - 4, getRandomElement(ENEMY_HIT_QUOTES))
+                } else damagePlayer();
             }
         }
-        for (const i of I)
-            if (!i.got && k.x + 10 > i.x && k.x < i.x + 12 && k.y + KH > i.y && k.y < i.y + 14) {
-                i.got = 1;
-                got++;
-                for (let n = 0; n < 26; n++) {
-                    const a = Math.random() * 6.28,
-                        v = .6 + Math.random() * 1.8;
-                    parts.push({
-                        x: i.x + 6,
-                        y: i.y + 7,
-                        vx: Math.cos(a) * v,
-                        vy: Math.sin(a) * v - 1,
-                        l: 45,
-                        c: n % 3 ? "#ffd84a" : "#fff"
+        for (const item of collectibles)
+            if (!item.collected && player.x + 10 > item.x && player.x < item.x + 12 && player.y + PLAYER_HEIGHT > item.y && player.y < item.y + 14) {
+                item.collected = 1;
+                collectedCount++;
+                for (let index = 0; index < 26; index++) {
+                    const angle = Math.random() * 6.28,
+                        speed = .6 + Math.random() * 1.8;
+                    particles.push({
+                        x: item.x + 6,
+                        y: item.y + 7,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 1,
+                        life: 45,
+                        color: index % 3 ? "#ffd84a" : "#fff"
                     })
                 }
-                showItem(i.n)
+                showItemOverlay(item.index)
             }
-        for (const c of CF)
-            if (!c.got && k.x + 10 > c.x && k.x < c.x + 8 && k.y + KH > c.y) {
-                c.got = 1;
+        for (const cup of coffeeCups)
+            if (!cup.collected && player.x + 10 > cup.x && player.x < cup.x + 8 && player.y + PLAYER_HEIGHT > cup.y) {
+                cup.collected = 1;
                 if (hearts < 3) {
                     hearts++;
-                    pop(c.x, c.y - 6, "+1 Motivation")
-                } else pop(c.x, c.y - 6, "Lecker!")
+                    spawnFloatingText(cup.x, cup.y - 6, "+1 Motivation")
+                } else spawnFloatingText(cup.x, cup.y - 6, "Lecker!")
             }
-        parts.forEach(p => {
-            p.x += p.vx;
-            p.y += p.vy;
-            p.vy += .05;
-            p.l--
+        particles.forEach(particle => {
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+            particle.vy += .05;
+            particle.life--
         });
-        parts = parts.filter(p => p.l > 0);
-        if (k.x > W - 50) {
-            if (got < I.length) {
-                k.x = W - 52;
-                banner("Tür verschlossen: Es fehlen noch " + (I.length - got) + " Details!", 2500)
-            } else levelEnd()
+        particles = particles.filter(particle => particle.life > 0);
+        if (player.x > levelWidth - 50) {
+            if (collectedCount < collectibles.length) {
+                player.x = levelWidth - 52;
+                showBanner("Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Details!", 2500)
+            } else showLevelCompleteOverlay()
         }
     }
 
     /* ===== Overlays ===== */
-    function show(h, cbk) {
-        ov.innerHTML = "<div class=card>" + h + "</div>";
-        ov.style.display = "block";
-        paused = 1;
-        closeCb = cbk || null;
-        K.l = K.r = 0
+    function showOverlay(htmlContent, onClose) {
+        overlayElement.innerHTML = "<div class=card>" + htmlContent + "</div>";
+        overlayElement.style.display = "block";
+        isPaused = 1;
+        overlayCloseCallback = onClose || null;
+        inputState.left = inputState.right = 0
     }
 
-    function hide() {
-        ov.style.display = "none";
-        paused = 0;
-        closeCb = null
+    function hideOverlay() {
+        overlayElement.style.display = "none";
+        isPaused = 0;
+        overlayCloseCallback = null
     }
-    const lis = p => "<ul>" + p.b.map(b => "<li><b>" + b[0] + "</b>: " + b[1] + "</li>").join("") + "</ul>";
+    const renderBulletList = pillar => "<ul>" + pillar.bullets.map(bullet => "<li><b>" + bullet[0] + "</b>: " + bullet[1] + "</li>").join("") + "</ul>";
 
-    function showItem(n) {
-        const b = P[lv].b[n];
-        show("<div class=eb>" + P[lv].t + " · Detail " + (n + 1) + " von " + I.length + "</div><h1>" + b[0] + "</h1><h2>" + b[1] + "</h2><p><button id=nx>Weiter (Enter)</button></p>", () => {
-            hide();
-            if (got == I.length) banner("Alle Details gesammelt! Ab zum Ausgang!", 4000)
+    function showItemOverlay(itemIndex) {
+        const bullet = STRATEGY_PILLARS[currentLevelIndex].bullets[itemIndex];
+        showOverlay("<div class=eb>" + STRATEGY_PILLARS[currentLevelIndex].title + " · Detail " + (itemIndex + 1) + " von " + collectibles.length + "</div><h1>" + bullet[0] + "</h1><h2>" + bullet[1] + "</h2><p><button id=nx>Weiter (Enter)</button></p>", () => {
+            hideOverlay();
+            if (collectedCount == collectibles.length) showBanner("Alle Details gesammelt! Ab zum Ausgang!", 4000)
         });
-        $("#nx").onclick = closeCb;
+        querySelector("#nx").onclick = overlayCloseCallback;
     }
 
-    function startLevel(n) {
-        build(n);
-        const p = P[n];
-        show("<div class=eb>Level " + (n + 1) + " von 6 · " + p.t + "</div><h1>" + TH[n].n + "</h1><p>" + TH[n].m + "</p><p>Sammle die " + p.b.length + " Details dieses Punktes und erreiche den Ausgang.</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hide());
-        $("#go").onclick = hide;
+    function startLevel(levelIndex) {
+        buildLevel(levelIndex);
+        const pillar = STRATEGY_PILLARS[levelIndex];
+        showOverlay("<div class=eb>Level " + (levelIndex + 1) + " von 6 · " + pillar.title + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1><p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p>Sammle die " + pillar.bullets.length + " Details dieses Punktes und erreiche den Ausgang.</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
+        querySelector("#go").onclick = hideOverlay;
     }
 
-    function levelEnd() {
-        const p = P[lv],
-            last = lv == 5;
-        show("<div class=eb>Level " + (lv + 1) + " geschafft</div><h1>" + p.t + "</h1><h2>" + p.s + "</h2>" + lis(p) + "<p><button id=nx>" + (last ? "Zum Finale" : "Weiter zu Level " + (lv + 2)) + " (Enter)</button></p>", () => last ? end() : startLevel(lv + 1));
-        $("#nx").onclick = closeCb;
+    function showLevelCompleteOverlay() {
+        const pillar = STRATEGY_PILLARS[currentLevelIndex],
+            isLastLevel = currentLevelIndex == 5;
+        showOverlay("<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft</div><h1>" + pillar.title + "</h1><h2>" + pillar.summary + "</h2>" + renderBulletList(pillar) + "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : "Weiter zu Level " + (currentLevelIndex + 2)) + " (Enter)</button></p>", () => isLastLevel ? showGameCompleteOverlay() : startLevel(currentLevelIndex + 1));
+        querySelector("#nx").onclick = overlayCloseCallback;
     }
 
-    function end() {
-        show("<div class=eb>Strategie komplett</div><h1>KAI hat die Ingelheimer Aue KI-fit gemacht</h1><ol>" + P.map(p => "<li><b>" + p.t + "</b>: " + p.s + "</li>").join("") + "</ol><p>Der Schon-immer-so-Geist ist besiegt. Der IT-Dienstleister hat sich zurückgemeldet (Ticket-Nr. 4711, Bearbeitung ab 2031). Der Betriebsrat wurde informiert.</p><p><button id=ag>Nochmal spielen</button></p>");
-        $("#ag").onclick = title;
+    function showGameCompleteOverlay() {
+        showOverlay("<div class=eb>Strategie komplett</div><h1>KAI hat die Ingelheimer Aue KI-fit gemacht</h1><ol>" + STRATEGY_PILLARS.map(pillar => "<li><b>" + pillar.title + "</b>: " + pillar.summary + "</li>").join("") + "</ol><p>Herzlichen Glückwunsch! Der War-schon-immer-so-Geist ist besiegt. Der IT-Dienstleister hat sich zurückgemeldet. Betriebsrat, ISB und DSB wurden informiert.</p><p><button id=ag>Nochmal spielen</button></p>");
+        querySelector("#ag").onclick = showTitleScreen;
     }
 
-    function title() {
-        build(0);
-        show("<div class=eb>Das Abenteuer KI-Strategie</div><h1>KAI unter Strom</h1><h2>Begleite KAI durch die sechs Level der KI-Strategie</h2><p>Von unseren Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus:</p><p>Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details. Besiege den Datenschutz-Drachen, das IT-Security-Wächter, die Token-Krake, das Datensumpf-Monster, das Skill-Lücken-Gespenst, den langsamen IT-Dienstleister und den War-schon-immer-so-Geist.</p><p>Springe deinen Gegnern auf den Kopf und meide Abgründe, Dampf, Flammen und Funken.</p><p><small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p><p><button id=go>Schicht beginnen (Enter)</button></p>", () => startLevel(0));
-        $("#go").onclick = () => startLevel(0);
+    function showTitleScreen() {
+        buildLevel(0);
+        showOverlay("<div class=eb>Das Abenteuer KI-Strategie</div><h1>KAI unter Strom</h1><h2>Begleite KAI durch die sechs Level der KI-Strategie</h2><p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details. Besiege den Datenschutz-Drachen, das IT-Security-Wächter, die Token-Krake, das Datensumpf-Monster, das Skill-Lücken-Gespenst, den langsamen IT-Dienstleister und den War-schon-immer-so-Geist.</p><p>Springe deinen Gegnern auf den Kopf und meide Abgründe, Dampf, Flammen und Funken.</p><p><small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p><p><button id=go>Schicht beginnen (Enter)</button></p>", () => startLevel(0));
+        querySelector("#go").onclick = () => startLevel(0);
     }
 
     /* ===== Zeichnen ===== */
-    function rep(sp, f, cam, fn) {
-        const n0 = Math.floor((cam * f - 130) / sp);
-        for (let n = n0; n < n0 + Math.ceil(480 / sp) + 2; n++) fn(Math.abs(n), n * sp - cam * f)
+    function drawParallaxLayer(spacing, parallaxFactor, cameraX, drawCallback) {
+        const startIndex = Math.floor((cameraX * parallaxFactor - 130) / spacing);
+        for (let index = startIndex; index < startIndex + Math.ceil(480 / spacing) + 2; index++) drawCallback(Math.abs(index), index * spacing - cameraX * parallaxFactor)
     }
 
-    function mill(bx, y, r, n) {
-        F("#eee", bx, y, 2, GY - y);
-        cx.strokeStyle = "#fff";
-        cx.lineWidth = 1;
-        cx.beginPath();
-        for (let i = 0; i < 3; i++) {
-            const a = t / 40 + n + i * 2.09;
-            cx.moveTo(bx + 1, y);
-            cx.lineTo(bx + 1 + Math.cos(a) * r, y + Math.sin(a) * r)
+    function drawWindTurbine(baseX, hubY, bladeRadius, phaseOffset) {
+        drawRect("#eee", baseX, hubY, 2, GROUND_Y - hubY);
+        context.strokeStyle = "#fff";
+        context.lineWidth = 1;
+        context.beginPath();
+        for (let bladeIndex = 0; bladeIndex < 3; bladeIndex++) {
+            const angle = frameTick / 40 + phaseOffset + bladeIndex * 2.09;
+            context.moveTo(baseX + 1, hubY);
+            context.lineTo(baseX + 1 + Math.cos(angle) * bladeRadius, hubY + Math.sin(angle) * bladeRadius)
         }
-        cx.stroke()
+        context.stroke()
     }
 
-    function bg(cam) {
-        const th = TH[lv],
-            s = th.sky,
-            pc = ["#e84a5f", "#ff9f1c", "#2ec4b6", "#8cb81f", "#3a86ff", "#9b5de5"];
-        F(s[0], 0, 0, 320, 60);
-        F(s[1], 0, 60, 320, 50);
-        F(s[2], 0, 110, 320, 40);
-        if (lv == 0) {
-            F("#3f7fb5", 0, 128, 320, 22);
-            for (let x = 0; x < 340; x += 18) F("#8cc4f0", x + ((t >> 4) % 18), 134 + (x / 18 % 3 | 0) * 4, 6, 1);
-            const sh = ((t / 4) % 1400) - 100;
-            F("#c33", sh, 119, 24, 6);
-            F("#eee", sh + 14, 112, 7, 7);
-            rep(210, .3, cam, (n, bx) => mill(bx, 56, 17, n));
-            rep(190, .6, cam, (n, bx) => {
-                const m = n % 3;
-                if (m == 0) {
-                    F("#dfe6ee", bx, 66, 54, 84);
-                    F("#c8d2de", bx + 2, 62, 50, 4);
-                    F("#4b5262", bx, 100, 54, 6);
-                    F("#d52b2b", bx, 108, 54, 2)
-                } else if (m == 1) {
-                    F("#8a96a4", bx, 88, 96, 62);
-                    F("#6c7888", bx, 84, 96, 4);
-                    for (let c = 0; c < 5; c++) F("#bfe0ff", bx + 6 + c * 18, 96, 10, 12);
-                    F("#aab", bx + 100, 28, 10, 122);
-                    F("#d33", bx + 100, 28, 10, 5);
-                    F("#d33", bx + 100, 44, 10, 5)
+    function drawBackground(cameraX) {
+        const theme = LEVEL_THEMES[currentLevelIndex],
+            skyColors = theme.skyColors,
+            accentColors = ["#e84a5f", "#ff9f1c", "#2ec4b6", "#8cb81f", "#3a86ff", "#9b5de5"];
+        drawRect(skyColors[0], 0, 0, 320, 60);
+        drawRect(skyColors[1], 0, 60, 320, 50);
+        drawRect(skyColors[2], 0, 110, 320, 40);
+        if (currentLevelIndex == 0) {
+            drawRect("#3f7fb5", 0, 128, 320, 22);
+            for (let x = 0; x < 340; x += 18) drawRect("#8cc4f0", x + ((frameTick >> 4) % 18), 134 + (x / 18 % 3 | 0) * 4, 6, 1);
+            const shipX = ((frameTick / 4) % 1400) - 100;
+            drawRect("#c33", shipX, 119, 24, 6);
+            drawRect("#eee", shipX + 14, 112, 7, 7);
+            drawParallaxLayer(210, .3, cameraX, (index, screenX) => drawWindTurbine(screenX, 56, 17, index));
+            drawParallaxLayer(190, .6, cameraX, (index, screenX) => {
+                const buildingVariant = index % 3;
+                if (buildingVariant == 0) {
+                    drawRect("#dfe6ee", screenX, 66, 54, 84);
+                    drawRect("#c8d2de", screenX + 2, 62, 50, 4);
+                    drawRect("#4b5262", screenX, 100, 54, 6);
+                    drawRect("#d52b2b", screenX, 108, 54, 2)
+                } else if (buildingVariant == 1) {
+                    drawRect("#8a96a4", screenX, 88, 96, 62);
+                    drawRect("#6c7888", screenX, 84, 96, 4);
+                    for (let windowIndex = 0; windowIndex < 5; windowIndex++) drawRect("#bfe0ff", screenX + 6 + windowIndex * 18, 96, 10, 12);
+                    drawRect("#aab", screenX + 100, 28, 10, 122);
+                    drawRect("#d33", screenX + 100, 28, 10, 5);
+                    drawRect("#d33", screenX + 100, 44, 10, 5)
                 } else {
-                    F("#7a8694", bx, 96, 80, 54);
-                    for (let c = 0; c < 10; c++) {
-                        F("#556", bx + 4 + c * 7, 78, 3, 18);
-                        F("#889", bx + 4 + c * 7, 76, 3, 2)
+                    drawRect("#7a8694", screenX, 96, 80, 54);
+                    for (let pipeIndex = 0; pipeIndex < 10; pipeIndex++) {
+                        drawRect("#556", screenX + 4 + pipeIndex * 7, 78, 3, 18);
+                        drawRect("#889", screenX + 4 + pipeIndex * 7, 76, 3, 2)
                     }
                 }
             });
         }
-        if (lv == 1) {
-            F("#552a30", 0, 120, 320, 30);
-            rep(200, .6, cam, (n, bx) => {
-                F("#2a2030", bx, 70, 90, 80);
-                for (let r = 0; r < 3; r++)
-                    for (let c = 0; c < 5; c++) F((((t >> 4) + r + c + n) % 6) ? "#ffb040" : "#f60", bx + 6 + c * 16, 78 + r * 20, 8, 10);
-                F("#3a2a30", bx + 98, 24, 12, 126);
-                F("#a22", bx + 98, 24, 12, 4);
-                for (let q = 0; q < 3; q++) F("rgba(40,30,40,.6)", bx + 94 + Math.sin(t / 25 + q) * 5, 12 - q * 8, 18, 9);
-                F("#555", bx - 20, 50, 150, 4);
-                const m = bx + Math.sin(t / 50 + n) * 45 + 45;
-                F("#e8b020", m, 46, 14, 9);
-                F("#222", m + 7, 55, 1, 30 + Math.sin(t / 20) * 4);
-                F("#444", m + 2, 84 + Math.sin(t / 20) * 4, 10, 6);
-                F("#5a4030", bx + 112, 126, 56, 24);
-                F("#6a4a34", bx + 120, 118, 40, 8);
-                F("#7a5a40", bx + 130, 112, 20, 6)
+        if (currentLevelIndex == 1) {
+            drawRect("#552a30", 0, 120, 320, 30);
+            drawParallaxLayer(200, .6, cameraX, (index, screenX) => {
+                drawRect("#2a2030", screenX, 70, 90, 80);
+                for (let row = 0; row < 3; row++)
+                    for (let col = 0; col < 5; col++) drawRect((((frameTick >> 4) + row + col + index) % 6) ? "#ffb040" : "#f60", screenX + 6 + col * 16, 78 + row * 20, 8, 10);
+                drawRect("#3a2a30", screenX + 98, 24, 12, 126);
+                drawRect("#a22", screenX + 98, 24, 12, 4);
+                for (let smokeIndex = 0; smokeIndex < 3; smokeIndex++) drawRect("rgba(40,30,40,.6)", screenX + 94 + Math.sin(frameTick / 25 + smokeIndex) * 5, 12 - smokeIndex * 8, 18, 9);
+                drawRect("#555", screenX - 20, 50, 150, 4);
+                const craneX = screenX + Math.sin(frameTick / 50 + index) * 45 + 45;
+                drawRect("#e8b020", craneX, 46, 14, 9);
+                drawRect("#222", craneX + 7, 55, 1, 30 + Math.sin(frameTick / 20) * 4);
+                drawRect("#444", craneX + 2, 84 + Math.sin(frameTick / 20) * 4, 10, 6);
+                drawRect("#5a4030", screenX + 112, 126, 56, 24);
+                drawRect("#6a4a34", screenX + 120, 118, 40, 8);
+                drawRect("#7a5a40", screenX + 130, 112, 20, 6)
             });
         }
-        if (lv == 2) rep(150, .6, cam, (n, bx) => {
-            const h = 70 + (n % 3) * 18;
-            F("#e8edf2", bx, 150 - h, 62, h);
-            F("#7fb523", bx, 146 - h, 62, 4);
-            for (let r = 0; r < h / 10 - 1; r++) F(pc[(r + n) % 6], bx + 4 + (r % 2) * 26, 154 - h + r * 10, 26, 6);
-            F("#2bd0f0", bx - 10, 140, 82, 3);
-            F("#2bd0f0", bx + 20, 128, 3, 12);
-            if (n % 3 == 1) {
-                cx.fillStyle = "#14263a";
-                cx.font = "bold 7px Arial";
-                cx.fillText("GREEN ROCKS", bx + 1, 142 - h)
+        if (currentLevelIndex == 2) drawParallaxLayer(150, .6, cameraX, (index, screenX) => {
+            const buildingHeight = 70 + (index % 3) * 18;
+            drawRect("#e8edf2", screenX, 150 - buildingHeight, 62, buildingHeight);
+            drawRect("#7fb523", screenX, 146 - buildingHeight, 62, 4);
+            for (let row = 0; row < buildingHeight / 10 - 1; row++) drawRect(accentColors[(row + index) % 6], screenX + 4 + (row % 2) * 26, 154 - buildingHeight + row * 10, 26, 6);
+            drawRect("#2bd0f0", screenX - 10, 140, 82, 3);
+            drawRect("#2bd0f0", screenX + 20, 128, 3, 12);
+            if (index % 3 == 1) {
+                context.fillStyle = "#14263a";
+                context.font = "bold 7px Arial";
+                context.fillText("GREEN ROCKS", screenX + 1, 142 - buildingHeight)
             }
         });
-        if (lv == 3) {
+        if (currentLevelIndex == 3) {
             for (let x = 0; x < 320; x += 4) {
-                const h = 22 + Math.sin((x + cam * .3) * .03) * 10;
-                F("#6fa84a", x, 150 - h, 4, h)
+                const hillHeight = 22 + Math.sin((x + cameraX * .3) * .03) * 10;
+                drawRect("#6fa84a", x, 150 - hillHeight, 4, hillHeight)
             }
-            rep(170, .5, cam, (n, bx) => mill(bx, 38, 28, n));
-            rep(420, .8, cam, (n, bx) => {
-                F("#889", bx, 118, 26, 32);
-                F("#fd3", bx + 10, 110, 6, 8);
-                F("#556", bx + 4, 124, 18, 4)
+            drawParallaxLayer(170, .5, cameraX, (index, screenX) => drawWindTurbine(screenX, 38, 28, index));
+            drawParallaxLayer(420, .8, cameraX, (index, screenX) => {
+                drawRect("#889", screenX, 118, 26, 32);
+                drawRect("#fd3", screenX + 10, 110, 6, 8);
+                drawRect("#556", screenX + 4, 124, 18, 4)
             });
         }
-        if (lv == 4) {
-            rep(260, .6, cam, (n, bx) => {
-                for (let r = 0; r < 4; r++) F("#9aa0a8", bx, 50 + r * 26, 120, 4);
-                for (let c = 0; c < 4; c++) F("#8a9098", bx + c * 38, 50, 4, 100);
-                F("#4b5262", bx + 10, 34, 74, 12);
-                cx.fillStyle = "#fff";
-                cx.font = "bold 8px Arial";
-                cx.fillText("CAMPUS", bx + 22, 43)
+        if (currentLevelIndex == 4) {
+            drawParallaxLayer(260, .6, cameraX, (index, screenX) => {
+                for (let row = 0; row < 4; row++) drawRect("#9aa0a8", screenX, 50 + row * 26, 120, 4);
+                for (let col = 0; col < 4; col++) drawRect("#8a9098", screenX + col * 38, 50, 4, 100);
+                drawRect("#4b5262", screenX + 10, 34, 74, 12);
+                context.fillStyle = "#fff";
+                context.font = "bold 8px Arial";
+                context.fillText("CAMPUS", screenX + 22, 43)
             });
-            rep(520, .7, cam, (n, bx) => {
-                F("#e8b020", bx + 130, 10, 5, 140);
-                F("#e8b020", bx + 60, 10, 110, 4);
-                const h = 30 + Math.sin(t / 40 + n) * 8;
-                F("#444", bx + 90, 14, 1, h);
-                F("#e8b020", bx + 86, 14 + h, 9, 5)
+            drawParallaxLayer(520, .7, cameraX, (index, screenX) => {
+                drawRect("#e8b020", screenX + 130, 10, 5, 140);
+                drawRect("#e8b020", screenX + 60, 10, 110, 4);
+                const cableLength = 30 + Math.sin(frameTick / 40 + index) * 8;
+                drawRect("#444", screenX + 90, 14, 1, cableLength);
+                drawRect("#e8b020", screenX + 86, 14 + cableLength, 9, 5)
             });
-            rep(300, .9, cam, (n, bx) => {
-                F("#3a86ff", bx + 20, 138, 34, 12);
-                F("#e84a5f", bx + 60, 138, 34, 12);
-                F("#2ec4b6", bx + 40, 126, 34, 12)
+            drawParallaxLayer(300, .9, cameraX, (index, screenX) => {
+                drawRect("#3a86ff", screenX + 20, 138, 34, 12);
+                drawRect("#e84a5f", screenX + 60, 138, 34, 12);
+                drawRect("#2ec4b6", screenX + 40, 126, 34, 12)
             });
         }
         
         // Batteriespeicher
-        if (lv == 5) {
-            rep(300, .4, cam, (n, bx) => {
-                F("#556", bx, 46, 3, 104);
-                F("#556", bx - 18, 54, 39, 2);
-                F("#556", bx - 12, 70, 27, 2);
-                cx.strokeStyle = "#223";
-                cx.lineWidth = 1;
-                cx.beginPath();
-                cx.moveTo(bx - 17, 56);
-                cx.quadraticCurveTo(bx + 150, 82, bx + 283, 56);
-                cx.stroke()
+        if (currentLevelIndex == 5) {
+            drawParallaxLayer(300, .4, cameraX, (index, screenX) => {
+                drawRect("#556", screenX, 46, 3, 104);
+                drawRect("#556", screenX - 18, 54, 39, 2);
+                drawRect("#556", screenX - 12, 70, 27, 2);
+                context.strokeStyle = "#223";
+                context.lineWidth = 1;
+                context.beginPath();
+                context.moveTo(screenX - 17, 56);
+                context.quadraticCurveTo(screenX + 150, 82, screenX + 283, 56);
+                context.stroke()
             });
-            rep(130, .6, cam, (n, bx) => {
-                F("#dfe4ea", bx, 118, 104, 32);
-                F("#9aa3ad", bx, 118, 104, 2);
-                F("#d52b2b", bx, 142, 104, 3);
-                for (let i = 0; i < 4; i++) {
-                    F("#9aa3ad", bx + i * 26, 120, 1, 22);
-                    F(((t >> 4) + n + i) % 7 ? "#3c6" : "#fd3", bx + 4 + i * 26, 126, 18, 3)
+            drawParallaxLayer(130, .6, cameraX, (index, screenX) => {
+                drawRect("#dfe4ea", screenX, 118, 104, 32);
+                drawRect("#9aa3ad", screenX, 118, 104, 2);
+                drawRect("#d52b2b", screenX, 142, 104, 3);
+                for (let cellIndex = 0; cellIndex < 4; cellIndex++) {
+                    drawRect("#9aa3ad", screenX + cellIndex * 26, 120, 1, 22);
+                    drawRect(((frameTick >> 4) + index + cellIndex) % 7 ? "#3c6" : "#fd3", screenX + 4 + cellIndex * 26, 126, 18, 3)
                 }
-                if (n % 2) {
-                    F("#cfd6de", bx + 10, 94, 84, 24);
-                    F("#9aa3ad", bx + 10, 94, 84, 2);
-                    for (let i = 0; i < 3; i++) F((t >> 2) & 1 ? "#667" : "#889", bx + 18 + i * 26, 102, 12, 12)
+                if (index % 2) {
+                    drawRect("#cfd6de", screenX + 10, 94, 84, 24);
+                    drawRect("#9aa3ad", screenX + 10, 94, 84, 2);
+                    for (let fanIndex = 0; fanIndex < 3; fanIndex++) drawRect((frameTick >> 2) & 1 ? "#667" : "#889", screenX + 18 + fanIndex * 26, 102, 12, 12)
                 }
             });
-            rep(520, .8, cam, (n, bx) => {
-                F("#223", bx, 64, 20, 86);
-                F("#445", bx + 2, 66, 16, 4);
-                for (let i = 0; i < 5; i++) F(i < ((t >> 5) + n) % 6 ? "#3c6" : "#1a3a2a", bx + 3, 74 + i * 12, 14, 8)
+            drawParallaxLayer(520, .8, cameraX, (index, screenX) => {
+                drawRect("#223", screenX, 64, 20, 86);
+                drawRect("#445", screenX + 2, 66, 16, 4);
+                for (let ledIndex = 0; ledIndex < 5; ledIndex++) drawRect(ledIndex < ((frameTick >> 5) + index) % 6 ? "#3c6" : "#1a3a2a", screenX + 3, 74 + ledIndex * 12, 14, 8)
             });
-            rep(340, .9, cam, (n, bx) => {
-                F("#778", bx, 126, 30, 24);
-                F("#556", bx + 4, 122, 22, 4);
-                for (let i = 0; i < 4; i++) F("#99a", bx + 3 + i * 7, 132, 3, 16);
-                F("#ddd", bx + 4, 114, 3, 8);
-                F("#ddd", bx + 23, 114, 3, 8)
+            drawParallaxLayer(340, .9, cameraX, (index, screenX) => {
+                drawRect("#778", screenX, 126, 30, 24);
+                drawRect("#556", screenX + 4, 122, 22, 4);
+                for (let finIndex = 0; finIndex < 4; finIndex++) drawRect("#99a", screenX + 3 + finIndex * 7, 132, 3, 16);
+                drawRect("#ddd", screenX + 4, 114, 3, 8);
+                drawRect("#ddd", screenX + 23, 114, 3, 8)
             });
         }
     }
 
-    function drawItem(x, y, n) {
-        const b = Math.round(Math.sin(t / 12 + n) * 2),
-            X = x + 6,
-            Y = y + b + 7,
-            pl = .18 + .12 * Math.sin(t / 9);
-        F("rgba(255,240,150,.10)", X - 9, 0, 18, Y);
-        F("rgba(255,240,150,.14)", X - 4, 0, 8, Y);
-        disc("rgba(255,230,120," + pl + ")", X, Y, 13);
-        disc("#a87d12", X, Y, 9);
-        disc("#ffd84a", X, Y, 8);
-        disc("#d52b2b", X, Y, 6);
-        F("rgba(255,255,255,.6)", X - 5, Y - 5, 3, 2);
-        cx.fillStyle = "#fff";
-        cx.font = "bold 9px Arial";
-        cx.fillText(n + 1, X - 2.5 * String(n + 1).length, Y + 3.5);
-        for (let i = 0; i < 4; i++) {
-            const a = t / 15 + i * 1.57;
-            F("#fff", X + Math.cos(a) * 14, Y + Math.sin(a) * 11, 2, 2)
+    function drawCollectible(x, y, itemIndex) {
+        const bobOffset = Math.round(Math.sin(frameTick / 12 + itemIndex) * 2),
+            centerX = x + 6,
+            centerY = y + bobOffset + 7,
+            glowAlpha = .18 + .12 * Math.sin(frameTick / 9);
+        drawRect("rgba(255,240,150,.10)", centerX - 9, 0, 18, centerY);
+        drawRect("rgba(255,240,150,.14)", centerX - 4, 0, 8, centerY);
+        drawCircle("rgba(255,230,120," + glowAlpha + ")", centerX, centerY, 13);
+        drawCircle("#a87d12", centerX, centerY, 9);
+        drawCircle("#ffd84a", centerX, centerY, 8);
+        drawCircle("#d52b2b", centerX, centerY, 6);
+        drawRect("rgba(255,255,255,.6)", centerX - 5, centerY - 5, 3, 2);
+        context.fillStyle = "#fff";
+        context.font = "bold 9px Arial";
+        context.fillText(itemIndex + 1, centerX - 2.5 * String(itemIndex + 1).length, centerY + 3.5);
+        for (let sparkleIndex = 0; sparkleIndex < 4; sparkleIndex++) {
+            const angle = frameTick / 15 + sparkleIndex * 1.57;
+            drawRect("#fff", centerX + Math.cos(angle) * 14, centerY + Math.sin(angle) * 11, 2, 2)
         }
     }
 
-    function draw() {
-        t++;
-        const cam = Math.max(0, Math.min(W - 320, Math.round(k.x - 140))),
-            th = TH[lv];
-        bg(cam);
-        for (let x = Math.floor(cam / 20) * 20; x < cam + 340; x += 20) {
-            const sx = x - cam,
-                al = (x / 20) & 1;
-            if (SEG.some(s => x >= s[0] && x < s[1])) {
-                F(th.g, sx, GY, 20, 30);
-                F(th.t, sx, GY, 20, 3);
-                if (lv == 0) F(al ? "#222" : "#fdd835", sx, GY + 3, 20, 2);
-                if (lv == 5) F(al ? "#3c6" : "#222", sx, GY + 3, 20, 2);
-                if (lv == 3) F("#6aab3a", sx + al * 10, GY - 2, 2, 3);
-                F("rgba(0,0,0,.22)", sx + al * 8, 162, 6, 2)
+    function renderFrame() {
+        frameTick++;
+        const cameraX = Math.max(0, Math.min(levelWidth - 320, Math.round(player.x - 140))),
+            theme = LEVEL_THEMES[currentLevelIndex];
+        drawBackground(cameraX);
+        for (let worldX = Math.floor(cameraX / 20) * 20; worldX < cameraX + 340; worldX += 20) {
+            const screenX = worldX - cameraX,
+                isAlternateTile = (worldX / 20) & 1;
+            if (groundSegments.some(segment => worldX >= segment[0] && worldX < segment[1])) {
+                drawRect(theme.groundColor, screenX, GROUND_Y, 20, 30);
+                drawRect(theme.groundTopColor, screenX, GROUND_Y, 20, 3);
+                if (currentLevelIndex == 0) drawRect(isAlternateTile ? "#222" : "#fdd835", screenX, GROUND_Y + 3, 20, 2);
+                if (currentLevelIndex == 5) drawRect(isAlternateTile ? "#3c6" : "#222", screenX, GROUND_Y + 3, 20, 2);
+                if (currentLevelIndex == 3) drawRect("#6aab3a", screenX + isAlternateTile * 10, GROUND_Y - 2, 2, 3);
+                drawRect("rgba(0,0,0,.22)", screenX + isAlternateTile * 8, 162, 6, 2)
             } else {
-                F(th.l, sx, GY + 9 + Math.round(Math.sin(t / 10 + x)), 20, 30);
-                F("rgba(255,255,255,.4)", sx, GY + 9, 20, 1)
+                drawRect(theme.liquidColor, screenX, GROUND_Y + 9 + Math.round(Math.sin(frameTick / 10 + worldX)), 20, 30);
+                drawRect("rgba(255,255,255,.4)", screenX, GROUND_Y + 9, 20, 1)
             }
         }
-        for (const p of PL) {
-            if (p[1] >= GY) continue;
-            const x = p[0] - cam;
-            if (x > 330 || x < -60) continue;
-            F(th.pl, x, p[1], p[2], 7);
-            F("rgba(255,255,255,.3)", x, p[1], p[2], 2);
-            F("rgba(0,0,0,.35)", x + 3, p[1] + 7, 3, GY - p[1] - 7);
-            F("rgba(0,0,0,.35)", x + p[2] - 6, p[1] + 7, 3, GY - p[1] - 7)
+        for (const platform of platforms) {
+            if (platform[1] >= GROUND_Y) continue;
+            const screenX = platform[0] - cameraX;
+            if (screenX > 330 || screenX < -60) continue;
+            drawRect(theme.platformColor, screenX, platform[1], platform[2], 7);
+            drawRect("rgba(255,255,255,.3)", screenX, platform[1], platform[2], 2);
+            drawRect("rgba(0,0,0,.35)", screenX + 3, platform[1] + 7, 3, GROUND_Y - platform[1] - 7);
+            drawRect("rgba(0,0,0,.35)", screenX + platform[2] - 6, platform[1] + 7, 3, GROUND_Y - platform[1] - 7)
         }
-        for (const c of CPS) {
-            const x = c - cam;
-            if (x < -10 || x > 330) continue;
-            F("#ddd", x, GY - 26, 2, 26);
-            F(c <= cp ? "#d52b2b" : "#4b5262", x + 2, GY - 26, 12, 8)
+        for (const checkpointX of checkpoints) {
+            const screenX = checkpointX - cameraX;
+            if (screenX < -10 || screenX > 330) continue;
+            drawRect("#ddd", screenX, GROUND_Y - 26, 2, 26);
+            drawRect(checkpointX <= activeCheckpointX ? "#d52b2b" : "#4b5262", screenX + 2, GROUND_Y - 26, 12, 8)
         }
-        cx.font = "bold 7px Arial";
-        SG.forEach(s => {
-            const x = s[0] - cam,
-                w = s[1].length * 4.3 + 8;
-            if (x > 330 || x < -w) return;
-            F("#4b5262", x, 88, w, 13);
-            F("#d52b2b", x, 101, w, 2);
-            cx.fillStyle = "#fff";
-            cx.fillText(s[1], x + 4, 98)
+        context.font = "bold 7px Arial";
+        signs.forEach(sign => {
+            const screenX = sign[0] - cameraX,
+                signWidth = sign[1].length * 4.3 + 8;
+            if (screenX > 330 || screenX < -signWidth) return;
+            drawRect("#4b5262", screenX, 88, signWidth, 13);
+            drawRect("#d52b2b", screenX, 101, signWidth, 2);
+            context.fillStyle = "#fff";
+            context.fillText(sign[1], screenX + 4, 98)
         });
-        for (const h of HZ) {
-            const x = h[0] - cam;
-            if (x < -20 || x > 330) continue;
-            const s = hzs(h),
-                ty = h[1];
-            F("#333", x, GY - 2, 14, 2);
-            if (s == 1)
-                for (let i = 0; i < 3; i++) F(ty == 0 ? "rgba(255,255,255,.7)" : ty == 1 ? "#fa3" : "#ff6", x + 2 + i * 4, GY - 5 - ((t >> 2) % 4), 2, 2 + i % 2);
-            if (s == 2) {
-                if (ty == 0) {
-                    for (let y = 0; y < 44; y += 6) F("rgba(255,255,255,.75)", x + (y % 12 ? 1 : 3), GY - 8 - y, 10, 7)
-                } else if (ty == 1) {
-                    F("#f60", x + 1, GY - 40, 12, 38);
-                    F("#fd3", x + 4, GY - 30, 6, 28);
-                    F("#fff", x + 6, GY - 18, 2, 16)
+        for (const hazard of hazards) {
+            const screenX = hazard[0] - cameraX;
+            if (screenX < -20 || screenX > 330) continue;
+            const state = getHazardState(hazard),
+                hazardType = hazard[1];
+            drawRect("#333", screenX, GROUND_Y - 2, 14, 2);
+            if (state == 1)
+                for (let particleIndex = 0; particleIndex < 3; particleIndex++) drawRect(hazardType == 0 ? "rgba(255,255,255,.7)" : hazardType == 1 ? "#fa3" : "#ff6", screenX + 2 + particleIndex * 4, GROUND_Y - 5 - ((frameTick >> 2) % 4), 2, 2 + particleIndex % 2);
+            if (state == 2) {
+                if (hazardType == 0) {
+                    for (let offsetY = 0; offsetY < 44; offsetY += 6) drawRect("rgba(255,255,255,.75)", screenX + (offsetY % 12 ? 1 : 3), GROUND_Y - 8 - offsetY, 10, 7)
+                } else if (hazardType == 1) {
+                    drawRect("#f60", screenX + 1, GROUND_Y - 40, 12, 38);
+                    drawRect("#fd3", screenX + 4, GROUND_Y - 30, 6, 28);
+                    drawRect("#fff", screenX + 6, GROUND_Y - 18, 2, 16)
                 } else {
-                    for (let y = 0; y < 44; y += 4) F(y % 8 ? "#ff6" : "#7df", x + (y % 8 ? 9 : 2), GY - 4 - y, 3, 4)
+                    for (let offsetY = 0; offsetY < 44; offsetY += 4) drawRect(offsetY % 8 ? "#ff6" : "#7df", screenX + (offsetY % 8 ? 9 : 2), GROUND_Y - 4 - offsetY, 3, 4)
                 }
             }
         }
-        const dx = W - 45 - cam;
-        if (dx < 340) {
-            F("#445", dx, 98, 30, 52);
-            F("#223", dx + 3, 102, 24, 48);
-            F(got == I.length ? "#7fb523" : "#f33", dx + 10, 106, 10, 6)
+        const exitDoorScreenX = levelWidth - 45 - cameraX;
+        if (exitDoorScreenX < 340) {
+            drawRect("#445", exitDoorScreenX, 98, 30, 52);
+            drawRect("#223", exitDoorScreenX + 3, 102, 24, 48);
+            drawRect(collectedCount == collectibles.length ? "#7fb523" : "#f33", exitDoorScreenX + 10, 106, 10, 6)
         }
-        for (const i of I)
-            if (!i.got) {
-                const x = i.x - cam;
-                if (x > -30 && x < 350) drawItem(x, i.y, i.n)
+        for (const item of collectibles)
+            if (!item.collected) {
+                const screenX = item.x - cameraX;
+                if (screenX > -30 && screenX < 350) drawCollectible(screenX, item.y, item.index)
             }
-        for (const c of CF) {
-            if (c.got) continue;
-            const x = c.x - cam;
-            if (x < -10 || x > 330) continue;
-            F("#fff", x, c.y, 7, 8);
-            F("#6b4a2a", x + 1, c.y + 1, 5, 2);
-            F("#fff", x + 7, c.y + 2, 2, 4);
-            F("rgba(255,255,255,.6)", x + 2, c.y - 4 - ((t >> 3) % 3), 1, 2)
+        for (const cup of coffeeCups) {
+            if (cup.collected) continue;
+            const screenX = cup.x - cameraX;
+            if (screenX < -10 || screenX > 330) continue;
+            drawRect("#fff", screenX, cup.y, 7, 8);
+            drawRect("#6b4a2a", screenX + 1, cup.y + 1, 5, 2);
+            drawRect("#fff", screenX + 7, cup.y + 2, 2, 4);
+            drawRect("rgba(255,255,255,.6)", screenX + 2, cup.y - 4 - ((frameTick >> 3) % 3), 1, 2)
         }
-        for (const e of E) {
-            if (!e.alive) continue;
-            const T = e.T,
-                x = e.x - cam;
-            if (x > 330 || x < -40) continue;
-            if (e.inv > 0 && (t >> 2) & 1) continue;
-            spr(T.rows, T.pal, x, e.y, T.s);
-            if (T.hp > 1)
-                for (let h = 0; h < e.hp; h++) F("#d33", x + h * 5, e.y - 5, 4, 3)
+        for (const enemy of enemies) {
+            if (!enemy.isAlive) continue;
+            const enemyType = enemy.type,
+                screenX = enemy.x - cameraX;
+            if (screenX > 330 || screenX < -40) continue;
+            if (enemy.invulnerableTimer > 0 && (frameTick >> 2) & 1) continue;
+            drawSprite(enemyType.rows, enemyType.palette, screenX, enemy.y, enemyType.scale);
+            if (enemyType.maxHp > 1)
+                for (let hpIndex = 0; hpIndex < enemy.hp; hpIndex++) drawRect("#d33", screenX + hpIndex * 5, enemy.y - 5, 4, 3)
         }
-        if (!(k.inv > 0 && (t >> 2) & 1)) {
-            const mv = k.vx && ((t >> 3) & 1);
-            spr(!k.on ? KA : mv ? KB : KA, KP, k.x - 1 - cam, k.y, 1, k.dir < 0)
+        if (!(player.invulnerableTimer > 0 && (frameTick >> 2) & 1)) {
+            const isWalkFrame = player.vx && ((frameTick >> 3) & 1);
+            drawSprite(!player.onGround ? PLAYER_FRAME_IDLE : isWalkFrame ? PLAYER_FRAME_WALK : PLAYER_FRAME_IDLE, PLAYER_PALETTE, player.x - 1 - cameraX, player.y, 1, player.direction < 0)
         }
-        for (const p of parts) F(p.c, p.x - cam, p.y, 2, 2);
-        cx.font = "bold 7px Arial";
-        pops = pops.filter(o => --o.l > 0);
-        for (const o of pops) {
-            o.y -= .25;
-            const x = o.x - cam;
-            cx.fillStyle = "#000";
-            cx.fillText(o.s, x + 1, o.y + 1);
-            cx.fillStyle = "#fff";
-            cx.fillText(o.s, x, o.y)
+        for (const particle of particles) drawRect(particle.color, particle.x - cameraX, particle.y, 2, 2);
+        context.font = "bold 7px Arial";
+        floatingTexts = floatingTexts.filter(floatingText => --floatingText.life > 0);
+        for (const floatingText of floatingTexts) {
+            floatingText.y -= .25;
+            const screenX = floatingText.x - cameraX;
+            context.fillStyle = "#000";
+            context.fillText(floatingText.text, screenX + 1, floatingText.y + 1);
+            context.fillStyle = "#fff";
+            context.fillText(floatingText.text, screenX, floatingText.y)
         }
-        const h = "Level " + (lv + 1) + "/6 · " + P[lv].t + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + got + "/" + I.length;
-        if (h != lh) {
-            lh = h;
-            $("#hud").textContent = h
+        const hudText = "Level " + (currentLevelIndex + 1) + "/6 · " + STRATEGY_PILLARS[currentLevelIndex].title + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length;
+        if (hudText != lastHudText) {
+            lastHudText = hudText;
+            querySelector("#hud").textContent = hudText
         }
     }
 
     /* ===== Eingabe und Loop ===== */
-    addEventListener("keydown", e => {
-        const c = e.code;
-        if (c == "Enter" && closeCb) {
-            closeCb();
+    addEventListener("keydown", event => {
+        const keyCode = event.code;
+        if (keyCode == "Enter" && overlayCloseCallback) {
+            overlayCloseCallback();
             return
         }
-        if (c == "ArrowLeft" || c == "KeyA") K.l = 1;
-        if (c == "ArrowRight" || c == "KeyD") K.r = 1;
-        if (c == "ArrowUp" || c == "KeyW" || c == "Space") {
-            jb = 8;
-            if (!paused) e.preventDefault()
+        if (keyCode == "ArrowLeft" || keyCode == "KeyA") inputState.left = 1;
+        if (keyCode == "ArrowRight" || keyCode == "KeyD") inputState.right = 1;
+        if (keyCode == "ArrowUp" || keyCode == "KeyW" || keyCode == "Space") {
+            jumpBufferFrames = 8;
+            if (!isPaused) event.preventDefault()
         }
-        if (c.startsWith("Arrow")) e.preventDefault()
+        if (keyCode.startsWith("Arrow")) event.preventDefault()
     });
-    addEventListener("keyup", e => {
-        const c = e.code;
-        if (c == "ArrowLeft" || c == "KeyA") K.l = 0;
-        if (c == "ArrowRight" || c == "KeyD") K.r = 0
+    addEventListener("keyup", event => {
+        const keyCode = event.code;
+        if (keyCode == "ArrowLeft" || keyCode == "KeyA") inputState.left = 0;
+        if (keyCode == "ArrowRight" || keyCode == "KeyD") inputState.right = 0
     });
-    const hold = (id, f) => {
-        const b = $(id);
-        b.onpointerdown = e => {
-            e.preventDefault();
-            f(1)
+    const bindHoldButton = (selector, onStateChange) => {
+        const button = querySelector(selector);
+        button.onpointerdown = event => {
+            event.preventDefault();
+            onStateChange(1)
         };
-        ["pointerup", "pointerleave", "pointercancel"].forEach(v => b.addEventListener(v, () => f(0)))
+        ["pointerup", "pointerleave", "pointercancel"].forEach(eventName => button.addEventListener(eventName, () => onStateChange(0)))
     };
-    hold("#bl", v => K.l = v);
-    hold("#br", v => K.r = v);
-    hold("#bj", v => {
-        if (v) jb = 8
+    bindHoldButton("#bl", isPressed => inputState.left = isPressed);
+    bindHoldButton("#br", isPressed => inputState.right = isPressed);
+    bindHoldButton("#bj", isPressed => {
+        if (isPressed) jumpBufferFrames = 8
     });
-    for (let n = 0; n < 6; n++) {
-        const b = document.createElement("button");
-        b.textContent = n + 1;
-        b.title = "Level " + (n + 1);
-        b.onclick = () => startLevel(n);
-        $("#nav").appendChild(b)
+    for (let levelIndex = 0; levelIndex < 6; levelIndex++) {
+        const button = document.createElement("button");
+        button.textContent = levelIndex + 1;
+        button.title = "Level " + (levelIndex + 1);
+        button.onclick = () => startLevel(levelIndex);
+        querySelector("#nav").appendChild(button)
     }
-    let last = 0,
-        acc = 0;
+    let lastTimestamp = 0,
+        accumulatedTimeMs = 0;
 
-    function loop(ts) {
-        acc += Math.min(50, ts - last);
-        last = ts;
-        while (acc >= 16.7) {
-            if (!paused) upd();
-            acc -= 16.7
+    function gameLoop(timestamp) {
+        accumulatedTimeMs += Math.min(50, timestamp - lastTimestamp);
+        lastTimestamp = timestamp;
+        while (accumulatedTimeMs >= 16.7) {
+            if (!isPaused) updateGame();
+            accumulatedTimeMs -= 16.7
         }
-        draw();
-        requestAnimationFrame(loop)
+        renderFrame();
+        requestAnimationFrame(gameLoop)
     }
-    title();
-    requestAnimationFrame(loop);
+    showTitleScreen();
+    requestAnimationFrame(gameLoop);
 })();
