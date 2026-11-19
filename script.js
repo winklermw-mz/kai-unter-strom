@@ -9,6 +9,18 @@
 
     const PILLARS = [
         {
+            title: "Die Vergangenheit",
+            summary: "Anno 1899: Strom entsteht auf einer Rheininsel außerhalb der Stadt, mit Kohle, Dampf und viel Muskelkraft. Von Strategie 2030 oder gar KI ist noch lange keine Rede.",
+            bullets: [
+                ["1899: Stromerzeugung auf der Ingelheimer Aue in Mainz beginnt"],
+                ["1931: Die beiden heutigen Landeshauptstädte erkennen in der Weltwirtschaftskrise ihr gemeinsames Potenzial und gründen die Kraftwerke Mainz-Wiesbaden AG"],
+                ["1958: Der erste Block unseres Kohlekraftwerks geht ans Netz, der zweite Block folgt 1963, der dritte schließlich 1966."],
+                ["1977: Das Kombikraftwerk wird in Betrieb genommen, noch heute steht es als Reserve bereit."],
+                ["1984: Wir beginnen mit der Lieferung von Heißwasser in das Netz der Mainzer Fernwärme GmbH, die u.a. die Mainzer Innenstadt mit Fernwärme versorgt."],
+                ["2000: Das Kohlekraftwerk wird vom Netz genommen, 2001 wird es durch das Gas- & Dampfkraftwerk mit 400 MW Leistung ersetzt."],
+            ]
+        },
+        {
             title: "Konventionelle Kraftwerke",
             summary: "Den Kern der Stromerzeugung bei KMW bilden die konventionellen Gaskraftwerke auf der Ingelheimer Aue.",
             bullets: [
@@ -73,6 +85,17 @@
     ];
 
     const LEVEL_THEMES = [{
+        name: "Die Vergangenheit",
+        startSign: "ELEKTRICITÄTSWERK · ANNO 1899",
+        skyColors: ["#6f5d4b", "#a58c68", "#d8c294"],
+        groundColor: "#3b3029",
+        groundTopColor: "#6e5a46",
+        liquidColor: "#2f4044",
+        platformColor: "#8a6a42",
+        hazardType: 0,
+        introMessage: "Anno 1899: Kohle, Dampf und Ruß. Strom gibt es nur für Licht und Straßenbahn. Und KI? Davon ahnt noch niemand etwas.",
+        signs: ["KOHLENLAGER", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN"]
+    }, {
         name: "Konventionelle Kraftwerke",
         skyColors: ["#5aa2e0", "#8cc4f0", "#c8e4f8"],
         groundColor: "#8d97a3",
@@ -133,6 +156,7 @@
         introMessage: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
         signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
     }];
+    const LEVEL_COUNT = LEVEL_THEMES.length;
     const GROUND_Y = 150,
         PLAYER_HEIGHT = 17;
 
@@ -479,7 +503,10 @@
         currentLevelIndex = levelIndex;
         const theme = LEVEL_THEMES[levelIndex],
             bulletCount = PILLARS[levelIndex].bullets.length,
-            seededRandom = createSeededRng(levelIndex * 977 + 13);
+            seededRandom = createSeededRng(levelIndex ? (levelIndex - 1) * 977 + 13 : 1899),
+            isPastLevel = levelIndex == 0,
+            isFinalLevel = levelIndex == LEVEL_COUNT - 1,
+            difficulty = Math.max(0, levelIndex - 1);
         levelWidth = 1500 + bulletCount * 420;
         const collectibleXPositions = [];
         for (let index = 0; index < bulletCount; index++) collectibleXPositions.push(Math.round((520 + index * (levelWidth - 1040) / (bulletCount - 1)) / 20) * 20);
@@ -531,12 +558,12 @@
                 phase: seededRandom() * 6
             })
         };
-        collectibleXPositions.forEach((x, index) => spawnEnemy(levelIndex == 5 ? (index == bulletCount - 1 ? 5 : Math.floor(seededRandom() * 5)) : levelIndex, x, levelIndex == 5 && index == bulletCount - 1 ? 80 : 60));
-        const extraEnemiesPerGap = 1 + (levelIndex >> 1);
+        collectibleXPositions.forEach((x, index) => spawnEnemy(isPastLevel ? Math.floor(seededRandom() * 3) : isFinalLevel ? (index == bulletCount - 1 ? 5 : Math.floor(seededRandom() * 5)) : levelIndex - 1, x, isFinalLevel && index == bulletCount - 1 ? 80 : 60));
+        const extraEnemiesPerGap = 1 + (difficulty >> 1);
         for (let index = -1; index < bulletCount; index++) {
             const rangeStart = index < 0 ? 300 : collectibleXPositions[index],
                 rangeEnd = index < bulletCount - 1 ? collectibleXPositions[index + 1] : levelWidth - 300;
-            for (let subIndex = 0; subIndex < extraEnemiesPerGap; subIndex++) spawnEnemy(seededRandom() < .3 + .05 * levelIndex ? 6 : Math.floor(seededRandom() * 5), rangeStart + (rangeEnd - rangeStart) * (subIndex + 1) / (extraEnemiesPerGap + 1), 50)
+            for (let subIndex = 0; subIndex < extraEnemiesPerGap; subIndex++) spawnEnemy(seededRandom() < .3 + .05 * difficulty ? 6 : Math.floor(seededRandom() * 5), rangeStart + (rangeEnd - rangeStart) * (subIndex + 1) / (extraEnemiesPerGap + 1), 50)
         }
         hazards = [];
         for (let x = 420; x < levelWidth - 350; x += 420 + (seededRandom() * 200 | 0)) {
@@ -555,7 +582,7 @@
         }));
         checkpoints = [40, findSafeGroundX(.33), findSafeGroundX(.66)];
         signs = [
-            [10, "KMW · " + theme.name.toUpperCase()]
+            [10, theme.startSign || "KMW · " + theme.name.toUpperCase()]
         ];
         for (let x = 620, index = 0; x < levelWidth - 400; x += 820, index++) signs.push([x, theme.signs[index % theme.signs.length]]);
         signs.push([levelWidth - 170, "AUSGANG"]);
@@ -751,13 +778,13 @@
     function startLevel(levelIndex) {
         buildLevel(levelIndex);
         const pillar = PILLARS[levelIndex];
-        showOverlay("<div class=eb>Level " + (levelIndex + 1) + " von 6 · " + pillar.title + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1><p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
+        showOverlay("<div class=eb>Level " + (levelIndex + 1) + " von " + LEVEL_COUNT + " · " + pillar.title + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1><p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
         querySelector("#go").onclick = hideOverlay;
     }
 
     function showLevelCompleteOverlay() {
         const pillar = PILLARS[currentLevelIndex],
-            isLastLevel = currentLevelIndex == 5;
+            isLastLevel = currentLevelIndex == LEVEL_COUNT - 1;
         showOverlay(
             "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft</div>" +
             "<h1>" + pillar.title + "</h1>" +
@@ -833,7 +860,7 @@
             "<h1>KAI unter Strom ⚡</h1>" +
             "<h2>Begleite KAI durch die Anlagen und Baustellen der KMW</h2>" +
             "<img src='" + createPlayerPreviewDataUrl() + "' alt='Kai im Blaumann' style='width:36px;height:51px;image-rendering:pixelated;flex-shrink:0'>" +
-            "<p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level stellt dir ein weiteres Puzzleteil vor, jedes Item liefert dir weitere Details.</p>" +
+            "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus: Jedes Level stellt dir ein weiteres Puzzleteil vor, jedes Item liefert dir weitere Details.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
             "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken.</p>" +
@@ -863,14 +890,131 @@
         context.stroke()
     }
 
+    /* ===== Level "Die Vergangenheit" (1899): Kohlekraftwerk mit Dampfmaschine ===== */
+    function drawSmoke(baseX, baseY, seed, strength) {
+        for (let puffIndex = 0; puffIndex < 6; puffIndex++) {
+            const age = (frameTick / 2 + puffIndex * 22 + seed * 13) % 132,
+                size = 5 + age / 9;
+            drawRect("rgba(34,27,24," + (strength - age / 260).toFixed(2) + ")", baseX + age * .35 + Math.sin(age / 12 + seed) * 2 - size / 2, baseY - age * .45 - size / 2, size, size * .8)
+        }
+    }
+
+    function drawFlywheel(centerX, centerY, radius) {
+        const angle = frameTick / 14;
+        context.strokeStyle = "#1e1a18";
+        context.lineWidth = 3;
+        context.beginPath();
+        context.arc(centerX, centerY, radius, 0, 6.2832);
+        context.stroke();
+        context.strokeStyle = "#4a403a";
+        context.lineWidth = 1;
+        context.beginPath();
+        for (let spokeIndex = 0; spokeIndex < 6; spokeIndex++) {
+            context.moveTo(centerX, centerY);
+            context.lineTo(centerX + Math.cos(angle + spokeIndex * 1.047) * radius, centerY + Math.sin(angle + spokeIndex * 1.047) * radius)
+        }
+        context.stroke();
+        // Pleuelstange mit Kreuzkopf
+        const pinX = centerX + Math.cos(angle) * (radius * .6),
+            pinY = centerY + Math.sin(angle) * (radius * .6),
+            crossheadX = centerX - radius * 2 + Math.cos(angle) * (radius * .6);
+        context.strokeStyle = "#b8ab98";
+        context.beginPath();
+        context.moveTo(pinX, pinY);
+        context.lineTo(crossheadX, centerY);
+        context.stroke();
+        drawRect("#8c8274", crossheadX - 3, centerY - 3, 6, 6);
+        drawRect("#c9a040", centerX - 2, centerY - 2, 4, 4)
+    }
+
+    function drawPastBackground(cameraX) {
+        // fahle Sonne hinter dem Smog
+        drawCircle("#ecdcae", 250, 34, 11);
+        drawRect("rgba(120,98,74,.45)", 0, 24, 320, 16);
+        // Ebene 1: Stadtsilhouette mit Giebeldächern und Kirchturm
+        drawParallaxLayer(160, .25, cameraX, (index, screenX) => {
+            const variant = index % 4,
+                top = 106 + variant * 4;
+            drawRect("#8a7762", screenX, top, 56, 150 - top);
+            for (let step = 0; step < 9; step++) drawRect("#55453a", screenX - 2 + step * 3, top - 2 * (step + 1), 60 - step * 6, 2);
+            drawRect(index % 2 ? "#d9a844" : "#4a3c30", screenX + 10, top + 8, 6, 8);
+            drawRect("#4a3c30", screenX + 36, top + 8, 6, 8);
+            if (variant == 3) {
+                drawRect("#6e5d4d", screenX + 62, 62, 14, 88);
+                for (let step = 0; step < 10; step++) drawRect("#55453a", screenX + 62 + step * .7, 59 - step * 3, 14 - step * 1.4, 3)
+            }
+        });
+        // Ebene 2: Backstein-Schornsteine mit dichtem Rauch
+        drawParallaxLayer(260, .45, cameraX, (index, screenX) => {
+            const chimneyTop = 24 + (index % 3) * 14;
+            drawRect("#7a3d2e", screenX, chimneyTop, 12, 150 - chimneyTop);
+            drawRect("#5d2e22", screenX - 1, chimneyTop - 2, 14, 4);
+            for (let bandY = chimneyTop + 14; bandY < 140; bandY += 22) drawRect("#5d2e22", screenX, bandY, 12, 2);
+            drawSmoke(screenX + 6, chimneyTop - 2, index, .62)
+        });
+        // Ebene 3: Maschinenhaus mit Schwungrad, Rundbogenfenstern und Schriftzug
+        drawParallaxLayer(380, .6, cameraX, (index, screenX) => {
+            drawRect("#8c4b3a", screenX, 78, 150, 72);
+            drawRect("#4a3a34", screenX - 4, 72, 158, 6);
+            drawRect("#6e3a2d", screenX, 80, 150, 2);
+            for (let windowIndex = 0; windowIndex < 3; windowIndex++) {
+                const windowX = screenX + 10 + windowIndex * 26,
+                    isFlicker = ((frameTick >> 3) + windowIndex + index) % 11 == 0;
+                drawRect("#2a1e18", windowX, 94, 14, 28);
+                drawRect("#2a1e18", windowX + 2, 92, 10, 2);
+                drawRect(isFlicker ? "#f2c04e" : "#d99a30", windowX + 2, 96, 10, 24)
+            }
+            drawRect("#1c1512", screenX + 92, 88, 50, 62);
+            drawRect("#1c1512", screenX + 96, 84, 42, 4);
+            drawFlywheel(screenX + 122, 124, 18);
+            context.fillStyle = "#e6d3a3";
+            context.font = "bold 6px Arial";
+            context.fillText("ELEKTRICITÄTSWERK", screenX + 8, 88);
+            drawRect("#5a4a40", screenX + 140, 40, 8, 38);
+            drawSmoke(screenX + 144, 40, index + 3, .5)
+        });
+        // Smogschleier
+        drawRect("rgba(110,90,60,.14)", 0, 0, 320, 150);
+        // Ebene 4: Vordergrund mit Kohlehalde, Kohlenwagen und Gaslaterne
+        drawParallaxLayer(300, .85, cameraX, (index, screenX) => {
+            const variant = index % 3;
+            if (variant == 0) {
+                for (let row = 0; row < 10; row++) drawRect("#1a1512", screenX + row * 3.5, 147 - row * 3, 80 - row * 7, 3);
+                for (let glint = 0; glint < 4; glint++) drawRect("#5a5048", screenX + 14 + glint * 12, 140 - glint * 4, 2, 1)
+            } else if (variant == 1) {
+                drawRect("#3a322c", screenX - 10, 147, 110, 2);
+                drawRect("#4a3a30", screenX, 132, 50, 14);
+                drawRect("#2a2018", screenX, 132, 50, 2);
+                for (let lump = 0; lump < 6; lump++) drawRect("#14100d", screenX + 2 + lump * 8, 127 - (lump % 2) * 2, 8, 6);
+                drawRect("#222", screenX + 6, 143, 7, 7);
+                drawRect("#222", screenX + 36, 143, 7, 7)
+            } else {
+                const isFlicker = ((frameTick >> 3) + index) % 13 == 0;
+                drawRect("#2a2420", screenX + 10, 104, 2, 46);
+                drawRect("#2a2420", screenX + 7, 98, 8, 7);
+                drawRect(isFlicker ? "#ffe9a8" : "#ffd77a", screenX + 9, 100, 4, 4);
+                drawRect("rgba(255,210,120,.10)", screenX - 4, 90, 30, 26);
+                drawRect("rgba(255,210,120,.12)", screenX + 2, 95, 18, 16)
+            }
+        });
+        // aufsteigende Funken und Ruß
+        for (let emberIndex = 0; emberIndex < 12; emberIndex++) {
+            const emberX = (emberIndex * 53 + frameTick * .3) % 320,
+                emberY = 150 - (frameTick * .4 + emberIndex * 37) % 120;
+            drawRect(emberIndex % 3 ? "#ff8a30" : "#2a211b", emberX, emberY, 1, 1)
+        }
+    }
+
     function drawBackground(cameraX) {
         const theme = LEVEL_THEMES[currentLevelIndex],
             skyColors = theme.skyColors,
+            sceneIndex = currentLevelIndex - 1,
             accentColors = ["#e84a5f", "#ff9f1c", "#2ec4b6", "#8cb81f", "#3a86ff", "#9b5de5"];
         drawRect(skyColors[0], 0, 0, 320, 60);
         drawRect(skyColors[1], 0, 60, 320, 50);
         drawRect(skyColors[2], 0, 110, 320, 40);
-        if (currentLevelIndex == 0) {
+        if (sceneIndex < 0) drawPastBackground(cameraX);
+        if (sceneIndex == 0) {
             drawRect("#3f7fb5", 0, 128, 320, 22);
             for (let x = 0; x < 340; x += 18) drawRect("#8cc4f0", x + ((frameTick >> 4) % 18), 134 + (x / 18 % 3 | 0) * 4, 6, 1);
             const shipX = ((frameTick / 4) % 1400) - 100;
@@ -900,7 +1044,7 @@
                 }
             });
         }
-        if (currentLevelIndex == 1) {
+        if (sceneIndex == 1) {
             drawRect("#552a30", 0, 120, 320, 30);
             drawParallaxLayer(200, .6, cameraX, (index, screenX) => {
                 drawRect("#2a2030", screenX, 70, 90, 80);
@@ -919,7 +1063,7 @@
                 drawRect("#7a5a40", screenX + 130, 112, 20, 6)
             });
         }
-        if (currentLevelIndex == 2) drawParallaxLayer(150, .6, cameraX, (index, screenX) => {
+        if (sceneIndex == 2) drawParallaxLayer(150, .6, cameraX, (index, screenX) => {
             const buildingHeight = 70 + (index % 3) * 18;
             drawRect("#e8edf2", screenX, 150 - buildingHeight, 62, buildingHeight);
             drawRect("#7fb523", screenX, 146 - buildingHeight, 62, 4);
@@ -932,7 +1076,7 @@
                 context.fillText("GREEN ROCKS", screenX + 1, 142 - buildingHeight)
             }
         });
-        if (currentLevelIndex == 3) {
+        if (sceneIndex == 3) {
             for (let x = 0; x < 320; x += 4) {
                 const hillHeight = 22 + Math.sin((x + cameraX * .3) * .03) * 10;
                 drawRect("#6fa84a", x, 150 - hillHeight, 4, hillHeight)
@@ -944,7 +1088,7 @@
                 drawRect("#556", screenX + 4, 124, 18, 4)
             });
         }
-        if (currentLevelIndex == 4) {
+        if (sceneIndex == 4) {
             drawParallaxLayer(260, .6, cameraX, (index, screenX) => {
                 for (let row = 0; row < 4; row++) drawRect("#9aa0a8", screenX, 50 + row * 26, 120, 4);
                 for (let col = 0; col < 4; col++) drawRect("#8a9098", screenX + col * 38, 50, 4, 100);
@@ -966,7 +1110,7 @@
                 drawRect("#2ec4b6", screenX + 40, 126, 34, 12)
             });
         }
-        if (currentLevelIndex == 5) {
+        if (sceneIndex == 5) {
             drawParallaxLayer(300, .4, cameraX, (index, screenX) => {
                 drawRect("#556", screenX, 46, 3, 104);
                 drawRect("#556", screenX - 18, 54, 39, 2);
@@ -1031,7 +1175,8 @@
     function renderFrame() {
         frameTick++;
         const cameraX = Math.max(0, Math.min(levelWidth - 320, Math.round(player.x - 140))),
-            theme = LEVEL_THEMES[currentLevelIndex];
+            theme = LEVEL_THEMES[currentLevelIndex],
+            sceneIndex = currentLevelIndex - 1;
         drawBackground(cameraX);
         for (let worldX = Math.floor(cameraX / 20) * 20; worldX < cameraX + 340; worldX += 20) {
             const screenX = worldX - cameraX,
@@ -1039,9 +1184,14 @@
             if (groundSegments.some(segment => worldX >= segment[0] && worldX < segment[1])) {
                 drawRect(theme.groundColor, screenX, GROUND_Y, 20, 30);
                 drawRect(theme.groundTopColor, screenX, GROUND_Y, 20, 3);
-                if (currentLevelIndex == 0) drawRect(isAlternateTile ? "#222" : "#fdd835", screenX, GROUND_Y + 3, 20, 2);
-                if (currentLevelIndex == 5) drawRect(isAlternateTile ? "#3c6" : "#222", screenX, GROUND_Y + 3, 20, 2);
-                if (currentLevelIndex == 3) drawRect("#6aab3a", screenX + isAlternateTile * 10, GROUND_Y - 2, 2, 3);
+                if (sceneIndex == 0) drawRect(isAlternateTile ? "#222" : "#fdd835", screenX, GROUND_Y + 3, 20, 2);
+                if (sceneIndex == 5) drawRect(isAlternateTile ? "#3c6" : "#222", screenX, GROUND_Y + 3, 20, 2);
+                if (sceneIndex == 3) drawRect("#6aab3a", screenX + isAlternateTile * 10, GROUND_Y - 2, 2, 3);
+                if (sceneIndex < 0) {
+                    drawRect(isAlternateTile ? "#2a211b" : "#5b4a3b", screenX, GROUND_Y + 3, 20, 2);
+                    drawRect("#0f0c0a", screenX + isAlternateTile * 9 + 3, GROUND_Y - 1, 3, 2);
+                    drawRect("#0f0c0a", screenX + 12 - isAlternateTile * 6, GROUND_Y - 2, 2, 2)
+                }
                 drawRect("rgba(0,0,0,.22)", screenX + isAlternateTile * 8, 162, 6, 2)
             } else {
                 drawRect(theme.liquidColor, screenX, GROUND_Y + 9 + Math.round(Math.sin(frameTick / 10 + worldX)), 20, 30);
@@ -1144,7 +1294,7 @@
             context.fillStyle = "#fff";
             context.fillText(floatingText.text, screenX, floatingText.y)
         }
-        const hudText = "Level " + (currentLevelIndex + 1) + "/6 · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length + " · Score: " + totalScore;
+        const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length + " · Score: " + totalScore;
         if (hudText != lastHudText) {
             lastHudText = hudText;
             querySelector("#hud").textContent = hudText
@@ -1184,7 +1334,7 @@
     bindHoldButton("#bj", isPressed => {
         if (isPressed) jumpBufferFrames = 8
     });
-    for (let levelIndex = 0; levelIndex < 6; levelIndex++) {
+    for (let levelIndex = 0; levelIndex < LEVEL_COUNT; levelIndex++) {
         const button = document.createElement("button");
         button.textContent = levelIndex + 1;
         button.title = "Level " + (levelIndex + 1);
