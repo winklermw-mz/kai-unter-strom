@@ -7,77 +7,76 @@
     const getRandomElement = array => array[Math.random() * array.length | 0],
         createSeededRng = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-    const STRATEGY_PILLARS = [
+    const PILLARS = [
         {
-            title: "Zielbild und Nutzen",
-            summary: "Bis 2029 ist KI ein etablierter Hebel zur Verbesserung von Effizienz, Qualität und Entscheidungsfähigkeit sowie zur Entwicklung neuer Leistungen. KI-Initiativen werden konsequent an ihrem nachweisbaren Nutzen für KMW ausgerichtet.",
+            title: "Konventionelle Kraftwerke",
+            summary: "Den Kern der Stromerzeugung bei KMW bilden konventionelle Gaskraftwerke auf der Ingelheimer Aue sowie die Müllverbrennungsanlage.",
             bullets: [
-                ["KI dient der Wertschöpfung", "Einsatz dort, wo sie Prozesse vereinfacht, die Qualität verbessert, Entscheidungen unterstützt oder neue Leistungen ermöglicht"],
-                ["Nutzen vor Technologie", "Anwendungsfälle werden anhand einheitlicher Kriterien für Nutzen, Risiko, Aufwand, Datenverfügbarkeit und strategische Bedeutung bewertet. Erfolgreiche Anwendungen werden skaliert, Vorhaben ohne ausreichenden Nutzen konsequent beendet"],
-                ["Menschliche Verantwortung", "KI darf Aufgaben und Entscheidungen innerhalb eindeutig definierter Grenzen selbstständig übernehmen. Für wesentliche und kritische Entscheidungen bleiben menschliche Verantwortung, Eingriffsmöglichkeiten und geeignete Kontrollmechanismen erhalten"]
+                ["Gas- und Dampfturbinenkraftwerk mit 406 MW Leistung, Wirkungsgrad > 58%"],
+                ["Einsparung CO2 jährlich ca. 1.500.000 t"],
+                ["Blockheizkraftwerk für Strom und Fernwärme, 10 x 10 MW, Wirkungsgrad > 45%"],
+                ["Startzeit 3 Minuten für Blockheizkraftwerk"],
+                ["Motorenkraftwerk - bereits H2-ready - mit 12 x 4,5 MW Leistung, Notstromversorgung des Rechenzentrums"],
+                ["33%ig Beteiligung am Konsortium Energieversorgung Opel (KEO) für die Energieversorgung des Openwerks in Rüsselsheim mit ca. 245 MW Leistung"],
             ]
         },
         {
-            title: "Daten und Wissen",
-            summary: "Bis 2029 kann KMW relevante Daten und Unternehmenswissen kontrolliert, sicher und automatisiert für KI-Anwendungen nutzbar machen. Datenqualität, Verantwortlichkeiten, Schutzbedarf und Zugriffsrechte sind dabei transparent geregelt.",
+            title: "Müllheizkraftwerke",
+            summary: "Jährlich werden ca. 350.000 t Müll aus der Region in unserem Müllheizkraftwerk in Strom und Wärme umgewandelt. Wir leisten dabei einen großen Beitrag zur Müllentsorgung von Mainz und Umgebung.",
             bullets: [
-                ["Datenreife als Voraussetzung", "Datenqualität, Metadaten, Klassifikation und klare Verantwortlichkeiten bilden die Grundlage für verlässliche KI."],
-                ["Unternehmenswissen erschließen", "Dokumente, Fachdaten und weitere Wissensquellen sollen kontrolliert für KI nutzbar gemacht werden."],
-                ["Kontext gezielt bereitstellen", "KI-Systeme und Agenten erhalten nur die Informationen, die sie für ihre jeweilige Aufgabe benötigen. Berechtigungen und Schutzbedarf gelten dabei unverändert."],
-                ["Interoperabilität und Datenräume", "KMW gestaltet Datenmodelle und Schnittstellen so, dass relevante Daten künftig kontrolliert und standardisiert mit Partnern sowie deutschen und europäischen Datenräumen ausgetauscht werden können."],
-                ["Potenziale im Kerngeschäft erschließen", "Besonderes Potenzial besteht in domänenspezifischer KI auf Basis von Anlagen-, Prozess- und Betriebsdaten sowie perspektivisch in Industrial und Physical AI."],
+                ["Müllverwertung für eine Region mit rund 500.000 Einwohnern"],
+                ["Stromproduktion 20 MW, Fernwärmeproduktion 25 MW"],
+                ["Mülldurchsatz ca. 1.000 t pro Tag"],
+                ["Ausspeisung ins Mainzer Fernwärmenetz"],
+                ["Heißdampftemperatur 400 °C, Abgastemperatur 190-230 °C"],
+                ["Inbetriebnahme 2004 durch Tochter EGM"],
             ]
         },
         {
-            title: "Technologie und Architektur",
-            summary: "Bis 2029 verfügt KMW über eine standardisierte und zugleich offene KI-Architektur, in der Assistenten, Modelle und KI-Agenten sicher integriert, betrieben und bei Bedarf ausgetauscht werden können.",
+            title: "Rechenzentrum",
+            summary: "Gemeinsam mit unserem Partner, dem norwegischen Rechenzentrums-Unternehmen Green Mountain, bauen wir als Green Rocks auf unserem Betriebsgelände auf der Ingelheimer Aue ein Rechenzentrum.",
             bullets: [
-                ["Zentrale KI-Plattformen", "KMW verfolgt einen Plattformansatz mit möglichst wenigen, standardisierten und integrierbaren KI-Plattformen."],
-                ["Offenheit bewahren", "Andere Modelle, lokale Lösungen oder spezialisierte KI-Dienste bleiben möglich, wenn Datenschutz, Schutzbedarf, Kosten oder fachliche Anforderungen dies rechtigen."],
-                ["KI-Agenten berücksichtigen", "Neben klassischen Assistenten werden zunehmend Systeme relevant, die Aufgaben selbstständig planen und ausführen. Darauf sollte die Architektur von Beginn an vorbereitet sein."]
+                ["Betrieb durch Green Rocks als Joint Venture mit Green Mountain aus Norwegen"],
+                ["Grundstücksfläche von 25.000 Quadratmetern mit drei Gebäuden und 80 MW Gesamtleistung"],
+                ["Baustart 2023, Fertigstellung 1. Bauabschnitt Q4/2026"],
+                ["Kühlung durch Fernwärmeauskopplung, Rheinwasserkühlung und Dachkühlung"],
+                ["Abwärme für das Mainzer Fernwärmenetz, Temperaturhub von ca. 30°C auf 125°C über zusätzlich Wärmepumpe mit 30 MW Leistung"],
             ]
         },
         {
-            title: "Steuerung, Sicherheit und Qualität",
-            summary: "Bis 2029 verfügt KMW über ein verbindliches Governance-, Risiko- und Betriebsmodell für KI. Umfang von Kontrolle, Freigabe und Überwachung richten sich nach den möglichen Auswirkungen einer Anwendung.",
+            title: "Windparks",
+            summary: "Zur Umsetzung unserer Strategie 2030 setzen wir vermehr auf Wind- und Solarenergie. Zusammen mit unserer Tochter Altus erzeugen wir so bis zu 150 MW.",
             bullets: [
-                ["Klare Regeln", "Zuständigkeiten, zulässige Daten, Freigaben, Schutzbedarf und Grenzen der Automatisierung werden verbindlich festgelegt."],
-                ["Abgestufte Autonomie", "Je größer die möglichen Auswirkungen eines KI-Agenten sind, desto stärker müssen Bereigchtigungen, Überwachung und menschliche Freigaben sein."],
-                ["Sicherheit von Anfang an", "Minimale Berechtigungen, abgeschottete Ausführungsumgebungen und systematische Bedrohungsanalysen werden insbesondere für KI-Agenten zum Standard."],
-                ["Fortlaufende Qualitätskontrolle", "Genauigkeit, Fehlverhalten, Zuverlässigkeit und Sicherheit werden nicht nur bei der Einführung geprüft, sondern auch im laufenden Betrieb."],
-                ["Regulatorische Anforderungen berücksichtigen", "KI-Systeme werden entsprechend ihrer rechtlichen und betrieblichen Risiken klassifiziert. Relevante Anforderungen werden bereits bei Auswahl und Entwicklung berücksichtigt."],
-                ["Nachvollziehbarkeit sicherstellen", "Für relevante KI-Anwendungen muss nachvollziehbar bleiben, welche Modelle, Datenquellen, Anweisungen und Werkzeuge eingesetzt wurden und welche wesentlichen Aktionen das System ausgeführt hat."],
-                ["KI-Systeme über ihren Lebenszyklus steuern", "Modelle, Agenten und Anwendungen werden versioniert, regelmäßig neu bewertet und bei verändertem Risiko, mangelndem Nutzen oder veralteter Technik kontrolliert ersetzt oder außer Betrieb genommen."],
-                ["KI beherrschbar betreiben", "Für produktive KI-Anwendungen werden Verantwortlichkeiten, Überwachung, Protokollierung, Störungsmanagement und Rückfallverfahren festgelegt. Kritische Prozesse müssen auch bei Ausfall oder Fehlverhalten der KI kontrollierbar bleiben."],
-                ["Kritische Infrastruktur besonders schützen", "Der Einsatz von KI in oder mit Zugriff auf betriebs- und versorgungskritische Systeme unterliegt erhöhten Anforderungen. Übergänge zwischen KI-Systemen, Unternehmens-IT und OT werden besonders abgesichert; autonome Eingriffe in kritische Prozesse bedürfen einer gesonderten Freigabe."]
+                ["Mit frischem Wind in die Zukunft"],
+                ["Insgesamt fast 140 MW Leistung verteilt auf 11 Anlagen werden über KMW und die 100%ig Tochter Altus erzeugt"],
+                ["Unterstützung für Strategie 2030 und ein wichtiger Bestandteil für die Energiewende"],
+                ["Zusätzlich zwei Solarparks mit insgesamt ca. 10 MW Leistung"],
             ]
         },
         {
-            title: "Wirtschaftlichkeit und digitale Souveränität",
-            summary: "Bis 2029 kann KMW Kosten, Nutzen und technologische Abhängigkeiten seiner wesentlichen KI-Anwendungen transparent bewerten und behält die Fähigkeit, Modelle, Technologien und Dienstleister bei Bedarf zu wechseln.",
+            title: "Campus",
+            summary: "Neubau des Bürogebäude - hier entsteht eine neue Art des Zusammenarbeitens: Werkstätten, Verwaltung und Technik kommen unter einem Dach zusammen",
             bullets: [
-                ["Kosten transparent machen", "Lizenz-, Rechen-, Token- und Betriebskosten möglichst je Anwendungsfall erfassen, in Echtzeit auswerten und dem tatsächlichen Nutzen gegenüberstellen."],
-                ["Abhängigkeiten begrenzen", "Daten, Wissen und Schnittstellen so gestalten, dass ein Wechsel von Modellen oder Anbietern grundsätzlich möglich bleibt."],
-                ["Eigenes Wissen erhalten", "Kritisches Wissen über KI-Architektur, Daten, Sicherheit und Betrieb darf nicht vollständig bei externen Dienstleistern liegen."]
+                ["Ersetzt das in die Jahre gekommene Verwaltungsgebäude"],
+                ["Gesamtfläche: 16.000 m², davon 2.500 m² für Werkstätten und 1.500 m² Büros"],
+                ["Durch Verzögerungen beim Bau Fertigstellung voraussichtlich erst 2029"],
             ]
         },
         {
-            title: "Organisation, Befähigung und Innovation",
-            summary: "Bis 2029 verfügen Mitarbeitende, Führungskräfte und IT entsprechend ihrer Aufgaben über die notwendige KI-Kompetenz. Verantwortlichkeiten für Entwicklung, Freigabe und Betrieb von KI sind dauerhaft in der Organisation verankert.",
+            title: "Batteriespeicher",
+            summary: "Mit unserem geplanten Batteriespeicher erweitern wir unsere KMW-Anlagen um eine zentrale Zukunftstechnologie. Ziel ist es, erneuerbare Energien noch besser in das Energiesystem zu integrieren, Lastspitzen abzufedern und damit die Voraussetzungen für eine stabile und sichere Energieversorgung in der Region Mainz und Wiesbaden zu unterstützen.",
             bullets: [
-                ["KI-Kompetenz breit aufbauen", "Mitarbeitende benötigen Kenntnisse über Möglichkeiten, Grenzen, Datenschutz und die kritische Bewertung von KI-Ergebnissen."],
-                ["Spezialwissen gezielt entwickeln", "Die IT benötigt zusätzlich Kompetenz für KI-Architektur, Agenten, Modellbewertung, Datenintegration und sicheren Betrieb."],
-                ["Experimentieren ermöglichen", "Neue Ansätze zunächst in kontrollierten Umgebungen erproben und erfolgreiche Lösungen anschließend standardisieren."],
-                ["Externe Innovationspotenziale nutzen", "KMW nutzt gezielt Kooperationen mit Technologieanbietern, Startups, Hochschulen, Forschungseinrichtungen und anderen Unternehmen der Energiewirtschaft, wenn dadurch Zugang zu spezialisiertem Know-how, Daten, Technologien oder gemeinsamen KI-Lösungen entsteht."],
-                ["Technologiebeobachtung etablieren", "Modelle, Agententechnologien, Standards und Plattformen regelmäßig bewerten und die KI-Strategie entsprechend weiterentwickeln."],
-                ["Arbeitsprozesse bewusst weiterentwickeln", "KI soll nicht nur bestehende Arbeitsschritte beschleunigen. Prozesse, Rollen und Verantwortlichkeiten werden dort neu gestaltet, wo KI grundlegend andere Arbeitsweisen ermöglicht."],
-                ["Verantwortung verbindlich organisieren", "Für KI-Anwendungen werden klare Rollen für fachliche Verantwortung, technische Verantwortung, Informationssicherheit, Datenschutz, Freigabe und Betrieb definiert. Verantwortung bleibt auch bei zunehmender Automatisierung eindeutig zugeordnet."]
+                ["Batteriespeicher als Schlüsseltechnologie unserer Strategie 2030"],
+                ["Elektrische Leistung: 22 MW, Speicherkapazität: 60 MWh"],
+                ["Besteht aus 12 Batteriecontainer"],
+                ["Sekundenschnelle Stabilität für das Stromnetz"],
+                ["Inbetriebnahme Q2/2027"],
             ]
         }
     ];
 
     const LEVEL_THEMES = [{
-        name: "Kraftwerk",
+        name: "Konventionelle Kraftwerke",
         skyColors: ["#5aa2e0", "#8cc4f0", "#c8e4f8"],
         groundColor: "#8d97a3",
         groundTopColor: "#fdd835",
@@ -142,7 +141,7 @@
 
     /* ===== Gegner mit individuellen 16x16 Pixel-Art-Designs ===== */
     const ENEMY_TYPES = [{
-        name: "DSGVO-Drache",
+        name: "Regulatorik-Drache",
         speed: .6,
         points: 100,
         defeatMessage: "Rechtsgrundlage geklärt!",
@@ -190,11 +189,11 @@
             "..ddddd..ddddd.."
         ]
     }, {
-        name: "Token-Krake",
+        name: "Gaspreis-Krake",
         speed: .5,
         canHop: 1,
         points: 150,
-        defeatMessage: "Budget genehmigt!",
+        defeatMessage: "Gasspeicher gefüllt!",
         palette: { p: "#9e47d8", d: "#662894", l: "#c785f2", y: "#ffd33d", o: "#d29922", w: "#ffffff", k: "#111111" },
         rows: [
             ".....pppppp.....",
@@ -215,11 +214,11 @@
             "dd.....dd.....dd"
         ]
     }, {
-        name: "Datensumpf-Monster",
+        name: "EEG-Monster",
         speed: .4,
         maxHp: 2,
         points: 200,
-        defeatMessage: "Daten bereinigt!",
+        defeatMessage: "Förderung genehmigt!",
         palette: { m: "#6e5638", d: "#463520", g: "#56d364", l: "#2ea043", y: "#e3b341", k: "#111111" },
         rows: [
             "....gg..........",
@@ -240,11 +239,11 @@
             "d.ddd.dddd.ddd.d"
         ]
     }, {
-        name: "Skill-Lücken-Gespenst",
+        name: "Fachkräfte-Engpass-Gespenst",
         speed: .7,
         canFly: 1,
         points: 150,
-        defeatMessage: "Schulung gebucht!",
+        defeatMessage: "Mitarbeiter gefunden!",
         palette: { w: "#f0f6fc", s: "#c9d1d9", b: "#8b949e", k: "#161b22", p: "#a371f7" },
         rows: [
             ".....wwwwww.....",
@@ -292,7 +291,7 @@
             "....d..dd..d...."
         ]
     }, {
-        name: "Der IT-Dienstleister",
+        name: "Träger IT-Dienstleister",
         speed: .15,
         maxHp: 3,
         points: 250,
@@ -482,7 +481,7 @@
     function buildLevel(levelIndex) {
         currentLevelIndex = levelIndex;
         const theme = LEVEL_THEMES[levelIndex],
-            bulletCount = STRATEGY_PILLARS[levelIndex].bullets.length,
+            bulletCount = PILLARS[levelIndex].bullets.length,
             seededRandom = createSeededRng(levelIndex * 977 + 13);
         levelWidth = 1500 + bulletCount * 420;
         const collectibleXPositions = [];
@@ -712,7 +711,6 @@
                         color: index % 3 ? "#ffd84a" : "#fff"
                     })
                 }
-                showItemOverlay(item.index)
             }
         for (const cup of coffeeCups)
             if (!cup.collected && player.x + 10 > cup.x && player.x < cup.x + 8 && player.y + PLAYER_HEIGHT > cup.y) {
@@ -751,26 +749,17 @@
         isPaused = 0;
         overlayCloseCallback = null
     }
-    const renderBulletList = pillar => "<ul>" + pillar.bullets.map(bullet => "<li><b>" + bullet[0] + "</b>: " + bullet[1] + "</li>").join("") + "</ul>";
-
-    function showItemOverlay(itemIndex) {
-        const bullet = STRATEGY_PILLARS[currentLevelIndex].bullets[itemIndex];
-        showOverlay("<div class=eb>" + STRATEGY_PILLARS[currentLevelIndex].title + " · Detail " + (itemIndex + 1) + " von " + collectibles.length + "</div><h1>" + bullet[0] + "</h1><h2>" + bullet[1] + "</h2><p><button id=nx>Weiter (Enter)</button></p>", () => {
-            hideOverlay();
-            if (collectedCount == collectibles.length) showBanner("Alle Details gesammelt! Ab zum Ausgang!", 4000)
-        });
-        querySelector("#nx").onclick = overlayCloseCallback;
-    }
+    const renderBulletList = pillar => "<ul>" + pillar.bullets.map(bullet => "<li>" + bullet + "</li>").join("") + "</ul>";
 
     function startLevel(levelIndex) {
         buildLevel(levelIndex);
-        const pillar = STRATEGY_PILLARS[levelIndex];
-        showOverlay("<div class=eb>Level " + (levelIndex + 1) + " von 6 · " + pillar.title + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1><p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p>Sammle die " + pillar.bullets.length + " Details dieses Punktes und erreiche den Ausgang.</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
+        const pillar = PILLARS[levelIndex];
+        showOverlay("<div class=eb>Level " + (levelIndex + 1) + " von 6 · " + pillar.title + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1><p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
         querySelector("#go").onclick = hideOverlay;
     }
 
     function showLevelCompleteOverlay() {
-        const pillar = STRATEGY_PILLARS[currentLevelIndex],
+        const pillar = PILLARS[currentLevelIndex],
             isLastLevel = currentLevelIndex == 5;
         showOverlay(
             "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft</div>" +
@@ -786,11 +775,10 @@
 
     function showGameCompleteOverlay() {
         showOverlay(
-            "<div class=eb>Strategie komplett</div>" +
-            "<h1>KAI hat die Ingelheimer Aue KI-fit gemacht</h1>" +
+            "<div class=eb>Rundgang abgeschlossen</div>" +
+            "<h1>KAI hat seinen Rundgang über unser Gelände abgeschlossen</h1>" +
             "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong></p>" +
-            "<ol>" + STRATEGY_PILLARS.map(pillar => "<li><b>" + pillar.title + "</b>: " + pillar.summary + "</li>").join("") + "</ol>" +
-            "<p>Herzlichen Glückwunsch! Der War-schon-immer-so-Geist ist besiegt. Der IT-Dienstleister hat sich zurückgemeldet. Betriebsrat, ISB und DSB wurden informiert.</p>" +
+            "<ol>" + PILLARS.map(pillar => "<li><b>" + pillar.title + "</b>: " + pillar.summary + "</li>").join("") + "</ol>" +
             "<p><button id=ag>Nochmal spielen</button></p>"
         );
         querySelector("#ag").onclick = showTitleScreen;
@@ -844,11 +832,11 @@
         ).join("") + "</div>";
 
         showOverlay(
-            "<div class=eb>Das Abenteuer KI-Strategie</div>" +
+            "<div class=eb>Das Abenteuer KMW</div>" +
             "<h1>KAI unter Strom ⚡</h1>" +
-            "<h2>Begleite KAI durch die sechs Level der KI-Strategie</h2>" +
+            "<h2>Begleite KAI durch die Anlagen und Baustellen der KMW</h2>" +
             "<img src='" + createPlayerPreviewDataUrl() + "' alt='Kai im Blaumann' style='width:36px;height:51px;image-rendering:pixelated;flex-shrink:0'>" +
-            "<p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level steht für einen Punkt der KI-Strategie, jedes Item liefert dir weitere Details.</p>" +
+            "<p>Von unseren konventionellen Kraftwerken, über das MHKW und das Rechenzentrum hin zur Baustelle des Campus: Jedes Level stellt dir ein weiteres Puzzleteil vor, jedes Item liefert dir weitere Details.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
             "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken.</p>" +
