@@ -11,7 +11,7 @@
     // Inhaltliche Säulen/Level-Beschreibungen (Historie, Anlagen, Projekte und Ausblick 2050)
     const PILLARS = [
         {
-            title: "Die Vergangenheit",
+            title: "Vergangenheit",
             summary: "Anno 1899: Strom entsteht auf einer Rheininsel außerhalb der Stadt, mit Kohle, Dampf und viel Muskelkraft. Von Strategie 2030 oder gar KI ist noch lange keine Rede.",
             bullets: [
                 ["1899: Stromerzeugung auf der Ingelheimer Aue in Mainz beginnt"],
@@ -89,7 +89,7 @@
             ]
         },
         {
-            title: "Die Zukunft: Fusionsenergie",
+            title: "Eine mögliche Zukunft mit Fusionsenergie",
             summary: "Blick nach vorn ins Jahr 2050: Auf der Ingelheimer Aue liefert ein modernes Kernfusionskraftwerk nahezu unbegrenzte, saubere Grundlastenergie für die Metropolregion Mainz-Wiesbaden.",
             bullets: [
                 ["Kommerzieller Fusionsreaktor nach dem Tokamak-Prinzip mit 1.200 MW elektrischer Leistung"],
@@ -911,7 +911,7 @@
     function showGameCompleteOverlay() {
         showOverlay(
             "<div class=eb>Rundgang abgeschlossen</div>" +
-            "<h1>KAI hat seinen Rundgang über unser Gelände abgeschlossen</h1>" +
+            "<h1>KAI hat seinen Rundgang durch die Geschichte der KMW und ihrer Anlagen abgeschlossen</h1>" +
             "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong></p>" +
             "<ol>" + PILLARS.map(pillar => "<li><b>" + pillar.title + "</b>: " + pillar.summary + "</li>").join("") + "</ol>" +
             "<p><button id=ag>Nochmal spielen</button></p>"
