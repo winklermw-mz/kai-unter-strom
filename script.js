@@ -1,4 +1,5 @@
 (() => {
+    // DOM-Referenzen und Hilfsfunktionen für Zufallswerte (inkl. deterministischem Seed-RNG)
     const querySelector = selector => document.querySelector(selector),
         canvas = querySelector("#c"),
         context = canvas.getContext("2d"),
@@ -7,6 +8,7 @@
     const getRandomElement = array => array[Math.random() * array.length | 0],
         createSeededRng = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
+    // Inhaltliche Säulen/Level-Beschreibungen (Historie, Anlagen, Projekte und Ausblick 2050)
     const PILLARS = [
         {
             title: "Die Vergangenheit",
@@ -100,6 +102,7 @@
         },
     ];
 
+    // Visuelle Level-Themen, Farben, Gefahrentypen (0: Dampf, 1: Flammen, 2: Funken) und Schildtexte
     const LEVEL_THEMES = [{
         name: "Die Vergangenheit",
         startSign: "ELEKTRICITÄTSWERK · ANNO 1899",
@@ -184,6 +187,7 @@
         signs: ["FUSIONSREAKTOR", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.length;
+    // Basis-Koordinaten (interne virtuelle Auflösung: 320px Breite) und Spielerhöhe
     const GROUND_Y = 150,
         PLAYER_HEIGHT = 17;
 
@@ -365,6 +369,8 @@
             ".ddddddddddddd.."
         ]
     }];
+
+    // Sprüche bei Treffern gegen den Spieler oder Gegner
     const DAMAGE_QUOTES = [
         "Bitte erstellen Sie ein Ticket!", 
         "Das muss der Betriebsrat sehen!", 
@@ -382,6 +388,7 @@
     ];
 
     /* ===== Sprites ===== */
+    // Pixel-genaue Zeichenhelfer auf dem Canvas
     const drawRect = (color, x, y, width, height) => {
         context.fillStyle = color;
         context.fillRect(Math.round(x), Math.round(y), width, height)
@@ -391,6 +398,7 @@
             for (let deltaX = -radius; deltaX <= radius; deltaX++)
                 if (deltaX * deltaX + deltaY * deltaY <= radius * radius) drawRect(color, centerX + deltaX, centerY + deltaY, 1, 1)
     };
+    // Rendert ein ASCII-Sprite anhand einer Farbpalette (optional horizontal gespiegelt)
     const drawSprite = (rows, palette, x, y, scale, flipHorizontal) => rows.forEach((row, rowIndex) => {
         const rowLength = row.length;
         for (let colIndex = 0; colIndex < rowLength; colIndex++) {
@@ -399,6 +407,7 @@
         }
     });
     
+    // Gemeinsamer Kopf von Spielerfigur KAI (Helm, Gesicht, Augen, Mund)
     const PLAYER_HEAD = [
         "...yyyyyy...",
         "..yyyyyyyy..",
@@ -499,12 +508,14 @@
         k: "#222"      // Arbeitsschuhe
     };
     
+    // Standardwerte für Skalierung und Lebenspunkte der Gegnertypen setzen
     ENEMY_TYPES.forEach(enemyType => {
         enemyType.scale = enemyType.scale || 1;
         enemyType.maxHp = enemyType.maxHp || 1
     });
 
     /* ===== Zustand und Levelaufbau ===== */
+    // Globale Spiel-, Fortschritts- und Animationsvariablen
     let currentLevelIndex = 0,
         levelWidth = 3000,
         gaps, groundSegments, platforms, signs, enemies, collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
@@ -524,8 +535,10 @@
             left: 0,
             right: 0
         },
+        // Liefert das Bodenstück an der X-Position (mit 8px Randpuffer zu Abgründen)
         getGroundSegmentAt = x => groundSegments.find(segment => x >= segment[0] + 8 && x < segment[1] - 8);
 
+    // Generiert prozedural Bodenabschnitte, Plattformen, Sammelobjekte, Gegner, Gefahren und Checkpoints
     function buildLevel(levelIndex) {
         currentLevelIndex = levelIndex;
         const theme = LEVEL_THEMES[levelIndex],
@@ -535,13 +548,19 @@
             isFinalLevel = levelIndex == LEVEL_COUNT - 1,
             difficulty = Math.max(0, levelIndex - 1);
         levelWidth = 1500 + bulletCount * 420;
+
+        // X-Positionen der Level-Details (Sammelobjekte) gleichmäßig im Level verteilen
         const collectibleXPositions = [];
         for (let index = 0; index < bulletCount; index++) collectibleXPositions.push(Math.round((520 + index * (levelWidth - 1040) / (bulletCount - 1)) / 20) * 20);
+
+        // Abgründe einfügen, dabei Sammelobjekte aussparen
         gaps = [];
         for (let x = 640; x < levelWidth - 560; x += 380 + (seededRandom() * 220 | 0)) {
             const gapStart = Math.round(x / 20) * 20;
             if (!collectibleXPositions.some(itemX => Math.abs(itemX - gapStart) < 110)) gaps.push([gapStart, gapStart + 40])
         }
+
+        // Zusammenhängende Bodensegmente zwischen den Abgründen ableiten
         groundSegments = [];
         let segmentStart = 0;
         gaps.forEach(gap => {
@@ -549,8 +568,12 @@
             segmentStart = gap[1]
         });
         groundSegments.push([segmentStart, levelWidth]);
+
+        // Boden als begehbare Plattformen übernehmen und zusätzliche Sprungplattformen ergänzen
         platforms = groundSegments.map(segment => [segment[0], GROUND_Y, segment[1] - segment[0]]);
         for (let index = 0; 140 + index * 230 < levelWidth - 300; index++) platforms.push([140 + index * 230, index % 2 ? 110 : 116, 40 + (index % 3) * 8]);
+
+        // Sammelobjekte (jedes zweite erhöht mit Hilfsplattformen) anlegen
         collectibles = collectibleXPositions.map((x, index) => {
             const isHigh = index % 2 == 1;
             if (isHigh) platforms.push([x - 30, 116, 40], [x - 10, 84, 44]);
@@ -561,6 +584,8 @@
                 collected: 0
             }
         });
+
+        // Hilfsfunktion zum Spawnen eines Gegners innerhalb eines sicheren Bodensegments
         enemies = [];
         const spawnEnemy = (enemyTypeIndex, centerX, patrolHalfWidth) => {
             const segment = getGroundSegmentAt(centerX);
@@ -585,35 +610,43 @@
                 phase: seededRandom() * 6
             })
         };
+
+        // Gegner bei den Sammelobjekten platzieren (im Finale am Ende den Bossgegner Typ 5)
         collectibleXPositions.forEach((x, index) => {
             let enemyTypeIndex;
             if (isPastLevel) {
                 enemyTypeIndex = Math.floor(seededRandom() * 3);
             } else if (isFinalLevel) {
-                // Endgegner (5: Schon-immer-so-Geist) nur beim allerletzten Detail in Level 8
                 enemyTypeIndex = (index === bulletCount - 1) ? 5 : Math.floor(seededRandom() * 5);
             } else {
-                // Level 2-6 -> Typen 0-4; Level 7 (Batteriespeicher) -> Typ 6 (Träger IT-Dienstleister)
                 enemyTypeIndex = (levelIndex === 6) ? 6 : levelIndex - 1;
             }
             spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
         });
+
+        // Zusätzliche Patrouillen-Gegner zwischen den Sammelobjekten verteilen
         const extraEnemiesPerGap = 1 + (difficulty >> 1);
         for (let index = -1; index < bulletCount; index++) {
             const rangeStart = index < 0 ? 300 : collectibleXPositions[index],
                 rangeEnd = index < bulletCount - 1 ? collectibleXPositions[index + 1] : levelWidth - 300;
             for (let subIndex = 0; subIndex < extraEnemiesPerGap; subIndex++) spawnEnemy(seededRandom() < .3 + .05 * difficulty ? 6 : Math.floor(seededRandom() * 5), rangeStart + (rangeEnd - rangeStart) * (subIndex + 1) / (extraEnemiesPerGap + 1), 50)
         }
+
+        // Zyklische Gefahrenstellen (Dampf/Flammen/Funken) auf festem Boden platzieren
         hazards = [];
         for (let x = 420; x < levelWidth - 350; x += 420 + (seededRandom() * 200 | 0)) {
             const hazardX = Math.round(x / 20) * 20;
             if (getGroundSegmentAt(hazardX) && getGroundSegmentAt(hazardX + 14) && !collectibleXPositions.some(itemX => Math.abs(itemX - hazardX) < 70)) hazards.push([hazardX, theme.hazardType])
         }
+
+        // Sucht die nächste sichere Boden-X-Position ausgehend von einem relativen Anteil der Levelbreite
         const findSafeGroundX = fraction => {
             let x = Math.round(levelWidth * fraction / 20) * 20 + 10;
             while (!getGroundSegmentAt(x)) x += 20;
             return x
         };
+
+        // Kaffeebecher (Heilung/Motivation), Kontrollpunkte und Hinweisschilder anlegen
         coffeeCups = [.3, .55, .8].map(fraction => ({
             x: findSafeGroundX(fraction),
             y: 138,
@@ -625,6 +658,8 @@
         ];
         for (let x = 620, index = 0; x < levelWidth - 400; x += 820, index++) signs.push([x, theme.signs[index % theme.signs.length]]);
         signs.push([levelWidth - 170, "AUSGANG"]);
+
+        // Level-Zustand und Spieler zurücksetzen
         collectedCount = 0;
         hearts = 3;
         levelScore = 0;
@@ -643,12 +678,15 @@
         };
     }
 
+    // Blendet eine zeitgesteuerte Banner-Meldung ein
     function showBanner(text, durationMs) {
         bannerElement.textContent = text;
         bannerElement.style.display = "block";
         clearTimeout(bannerTimeoutId);
         bannerTimeoutId = setTimeout(() => bannerElement.style.display = "none", durationMs || 2500)
     }
+
+    // Erzeugt einen nach oben steigenden Hinweistext in der Spielwelt
     const spawnFloatingText = (x, y, text) => floatingTexts.push({
         x,
         y,
@@ -656,6 +694,7 @@
         life: 80
     });
 
+    // Verarbeitet Schaden am Spieler inkl. Unverwundbarkeits-Cooldown und Respawn bei 0 Herzen
     function damagePlayer() {
         if (player.invulnerableTimer > 0) return;
         player.invulnerableTimer = 90;
@@ -669,22 +708,28 @@
         }
     }
 
+    // Setzt den Spieler an den zuletzt aktivierten Kontrollpunkt zurück
     function respawnPlayer() {
         player.x = activeCheckpointX;
         player.y = 100;
         player.vy = 0;
         player.vx = 0
     }
+
+    // Berechnet den aktuellen Gefahrenzustand (0 = aus, 1 = Vorwarnung, 2 = aktiv/schädlich)
     const getHazardState = hazard => {
         const cycle = (frameTick + hazard[0] * 7) % 200;
         return cycle < 110 ? 0 : cycle < 140 ? 1 : 2
     };
 
     /* ===== Update ===== */
+    // Aktualisiert Physik, Kollisionen, Gegner-KI, Sammelobjekte und Levelziel
     function updateGame() {
         const wasOnGround = player.onGround;
         player.vx = (inputState.right - inputState.left) * 1.7;
         if (player.vx) player.direction = player.vx > 0 ? 1 : -1;
+
+        // Gepufferten Sprung ausführen, sobald der Spieler Bodenkontakt hat
         if (jumpBufferFrames > 0) {
             jumpBufferFrames--;
             if (wasOnGround) {
@@ -692,8 +737,12 @@
                 jumpBufferFrames = 0
             }
         }
+
+        // Gravitation anwenden und horizontale Bewegung begrenzen
         player.vy = Math.min(6, player.vy + .28);
         player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx));
+
+        // Vertikale Bewegung und One-Way-Plattform-Kollision beim Fallen prüfen
         const previousBottom = player.y + PLAYER_HEIGHT;
         player.y += player.vy;
         player.onGround = 0;
@@ -704,19 +753,28 @@
                     player.vy = 0;
                     player.onGround = 1
                 }
+
         if (player.invulnerableTimer > 0) player.invulnerableTimer--;
+
+        // Absturz in einen Abgrund prüfen
         if (player.y > 200) {
             player.invulnerableTimer = 0;
             damagePlayer();
             respawnPlayer()
         }
+
+        // Kontrollpunkte freischalten
         for (const checkpointX of checkpoints)
             if (player.x > checkpointX && checkpointX > activeCheckpointX) {
                 activeCheckpointX = checkpointX;
                 spawnFloatingText(checkpointX, GROUND_Y - 40, "Kontrollpunkt!")
             }
+
+        // Kollision mit aktiven Gefahrenstellen prüfen
         for (const hazard of hazards)
             if (getHazardState(hazard) == 2 && player.x + 10 > hazard[0] && player.x < hazard[0] + 14 && player.y + PLAYER_HEIGHT > GROUND_Y - 44) damagePlayer();
+
+        // Gegner bewegen und Sprung-Angriffe von oben ("Stomp") auswerten
         for (const enemy of enemies) {
             if (!enemy.isAlive) continue;
             const enemyType = enemy.type,
@@ -758,6 +816,8 @@
                 } else damagePlayer();
             }
         }
+
+        // Sammelobjekte einsammeln und Partikel-Explosion auslösen
         for (const item of collectibles)
             if (!item.collected && player.x + 10 > item.x && player.x < item.x + 12 && player.y + PLAYER_HEIGHT > item.y && player.y < item.y + 14) {
                 item.collected = 1;
@@ -775,6 +835,8 @@
                     })
                 }
             }
+
+        // Kaffeebecher für Motivation/Herzen einsammeln
         for (const cup of coffeeCups)
             if (!cup.collected && player.x + 10 > cup.x && player.x < cup.x + 8 && player.y + PLAYER_HEIGHT > cup.y) {
                 cup.collected = 1;
@@ -783,6 +845,8 @@
                     spawnFloatingText(cup.x, cup.y - 6, "+1 Motivation")
                 } else spawnFloatingText(cup.x, cup.y - 6, "Lecker!")
             }
+
+        // Partikelbewegung und Lebensdauer aktualisieren
         particles.forEach(particle => {
             particle.x += particle.vx;
             particle.y += particle.vy;
@@ -790,6 +854,8 @@
             particle.life--
         });
         particles = particles.filter(particle => particle.life > 0);
+
+        // Ausgangstür am Ende des Levels prüfen (erfordert alle Details des Levels)
         if (player.x > levelWidth - 50) {
             if (collectedCount < collectibles.length) {
                 player.x = levelWidth - 52;
@@ -799,6 +865,7 @@
     }
 
     /* ===== Overlays ===== */
+    // Zeigt ein modales Overlay an und pausiert das Spielgeschehen
     function showOverlay(htmlContent, onClose) {
         overlayElement.innerHTML = "<div class=card>" + htmlContent + "</div>";
         overlayElement.style.display = "block";
@@ -807,13 +874,16 @@
         inputState.left = inputState.right = 0
     }
 
+    // Schließt das aktive Overlay und setzt das Spiel fort
     function hideOverlay() {
         overlayElement.style.display = "none";
         isPaused = 0;
         overlayCloseCallback = null
     }
+
     const renderBulletList = pillar => "<ul>" + pillar.bullets.map(bullet => "<li>" + bullet + "</li>").join("") + "</ul>";
 
+    // Baut das gewählte Level auf und zeigt den Intro-Dialog
     function startLevel(levelIndex) {
         buildLevel(levelIndex);
         const pillar = PILLARS[levelIndex];
@@ -821,6 +891,7 @@
         querySelector("#go").onclick = hideOverlay;
     }
 
+    // Zeigt nach Abschluss eines Levels Punktzahl und inhaltliche Fakten zur Säule
     function showLevelCompleteOverlay() {
         const pillar = PILLARS[currentLevelIndex],
             isLastLevel = currentLevelIndex == LEVEL_COUNT - 1;
@@ -836,6 +907,7 @@
         querySelector("#nx").onclick = overlayCloseCallback;
     }
 
+    // Zeigt den Abschlussbildschirm nach dem letzten Level
     function showGameCompleteOverlay() {
         showOverlay(
             "<div class=eb>Rundgang abgeschlossen</div>" +
@@ -847,6 +919,7 @@
         querySelector("#ag").onclick = showTitleScreen;
     }
 
+    // Erzeugt ein kleines Data-URL-Vorschaubild eines Gegners für die Titelgalerie
     function createEnemyPreviewDataUrl(enemyType) {
         const previewCanvas = document.createElement("canvas");
         previewCanvas.width = 16;
@@ -864,6 +937,7 @@
         return previewCanvas.toDataURL();
     }
 
+    // Erzeugt ein Data-URL-Vorschaubild von KAI für den Startbildschirm
     function createPlayerPreviewDataUrl() {
         const previewCanvas = document.createElement("canvas");
         previewCanvas.width = 12;
@@ -881,6 +955,7 @@
         return previewCanvas.toDataURL();
     }
 
+    // Zeigt den Startbildschirm inklusive Gegnerübersicht und Steuerungshinweisen
     function showTitleScreen() {
         totalScore = 0;
         buildLevel(0);
@@ -911,11 +986,13 @@
     }
 
     /* ===== Zeichnen ===== */
+    // Wiederholt Hintergrund-Elemente mit Parallax-Versatz im sichtbaren Bereich
     function drawParallaxLayer(spacing, parallaxFactor, cameraX, drawCallback) {
         const startIndex = Math.floor((cameraX * parallaxFactor - 130) / spacing);
         for (let index = startIndex; index < startIndex + Math.ceil(480 / spacing) + 2; index++) drawCallback(Math.abs(index), index * spacing - cameraX * parallaxFactor)
     }
 
+    // Zeichnet eine animierte Windkraftanlage mit drei rotierenden Rotorblättern
     function drawWindTurbine(baseX, hubY, bladeRadius, phaseOffset) {
         drawRect("#eee", baseX, hubY, 2, GROUND_Y - hubY);
         context.strokeStyle = "#fff";
@@ -938,6 +1015,7 @@
         }
     }
 
+    // Zeichnet ein rotierendes Schwungrad samt Pleuelstange und Kreuzkopf
     function drawFlywheel(centerX, centerY, radius) {
         const angle = frameTick / 14;
         context.strokeStyle = "#1e1a18";
@@ -966,6 +1044,7 @@
         drawRect("#c9a040", centerX - 2, centerY - 2, 4, 4)
     }
 
+    // Mehrstufiger Parallax-Hintergrund für das historische Level 1899
     function drawPastBackground(cameraX) {
         // fahle Sonne hinter dem Smog
         drawCircle("#ecdcae", 250, 34, 11);
@@ -1139,6 +1218,7 @@
         });
     }
     
+    // Wählt und zeichnet den Himmel sowie die levelabhängige Hintergrundkulisse
     function drawBackground(cameraX) {
         const theme = LEVEL_THEMES[currentLevelIndex],
             skyColors = theme.skyColors,
@@ -1149,6 +1229,7 @@
         drawRect(skyColors[2], 0, 110, 320, 40);
         if (sceneIndex < 0) drawPastBackground(cameraX);
         if (sceneIndex == 6) drawFutureBackground(cameraX);
+        // Level 2: Konventionelle Kraftwerke (Rhein, Schiff, Windräder, Anlagen)
         if (sceneIndex == 0) {
             drawRect("#3f7fb5", 0, 128, 320, 22);
             for (let x = 0; x < 340; x += 18) drawRect("#8cc4f0", x + ((frameTick >> 4) % 18), 134 + (x / 18 % 3 | 0) * 4, 6, 1);
@@ -1179,6 +1260,7 @@
                 }
             });
         }
+        // Level 3: Müllheizkraftwerk (Kran, Rauch, Müllberge)
         if (sceneIndex == 1) {
             drawRect("#552a30", 0, 120, 320, 30);
             drawParallaxLayer(200, .6, cameraX, (index, screenX) => {
@@ -1198,6 +1280,7 @@
                 drawRect("#7a5a40", screenX + 130, 112, 20, 6)
             });
         }
+        // Level 4: Rechenzentrum Green Rocks
         if (sceneIndex == 2) drawParallaxLayer(150, .6, cameraX, (index, screenX) => {
             const buildingHeight = 70 + (index % 3) * 18;
             drawRect("#e8edf2", screenX, 150 - buildingHeight, 62, buildingHeight);
@@ -1211,6 +1294,7 @@
                 context.fillText("GREEN ROCKS", screenX + 1, 142 - buildingHeight)
             }
         });
+        // Level 5: Windpark (Hügelkette, Windräder, Trafohäuschen)
         if (sceneIndex == 3) {
             for (let x = 0; x < 320; x += 4) {
                 const hillHeight = 22 + Math.sin((x + cameraX * .3) * .03) * 10;
@@ -1223,6 +1307,7 @@
                 drawRect("#556", screenX + 4, 124, 18, 4)
             });
         }
+        // Level 6: Baustelle Campus (Rohbau, Kran, Baucontainer)
         if (sceneIndex == 4) {
             drawParallaxLayer(260, .6, cameraX, (index, screenX) => {
                 for (let row = 0; row < 4; row++) drawRect("#9aa0a8", screenX, 50 + row * 26, 120, 4);
@@ -1245,6 +1330,7 @@
                 drawRect("#2ec4b6", screenX + 40, 126, 34, 12)
             });
         }
+        // Level 7: Batteriespeicher (Strommasten, Batteriecontainer, Schaltschränke)
         if (sceneIndex == 5) {
             drawParallaxLayer(300, .4, cameraX, (index, screenX) => {
                 drawRect("#556", screenX, 46, 3, 104);
@@ -1286,6 +1372,7 @@
         }
     }
 
+    // Zeichnet ein animiertes Sammelobjekt (Detail-Marke) mit Lichtkegel, Glühen und Funken
     function drawCollectible(x, y, itemIndex) {
         const bobOffset = Math.round(Math.sin(frameTick / 12 + itemIndex) * 2),
             centerX = x + 6,
@@ -1307,12 +1394,16 @@
         }
     }
 
+    // Rendert einen kompletten Frame inklusive Kamera, Boden, Plattformen, Entitäten und HUD
     function renderFrame() {
         frameTick++;
+        // Kamera dem Spieler mit horizontalem Offset folgen lassen und an Levelgrenzen klemmen
         const cameraX = Math.max(0, Math.min(levelWidth - 320, Math.round(player.x - 140))),
             theme = LEVEL_THEMES[currentLevelIndex],
             sceneIndex = currentLevelIndex - 1;
         drawBackground(cameraX);
+
+        // Kachelbasierten Boden und animierte Flüssigkeit in Abgründen zeichnen
         for (let worldX = Math.floor(cameraX / 20) * 20; worldX < cameraX + 340; worldX += 20) {
             const screenX = worldX - cameraX,
                 isAlternateTile = (worldX / 20) & 1;
@@ -1334,6 +1425,8 @@
                 drawRect("rgba(255,255,255,.4)", screenX, GROUND_Y + 9, 20, 1)
             }
         }
+
+        // Hochgelegene Plattformen mit Stützen zeichnen
         for (const platform of platforms) {
             if (platform[1] >= GROUND_Y) continue;
             const screenX = platform[0] - cameraX;
@@ -1343,12 +1436,16 @@
             drawRect("rgba(0,0,0,.35)", screenX + 3, platform[1] + 7, 3, GROUND_Y - platform[1] - 7);
             drawRect("rgba(0,0,0,.35)", screenX + platform[2] - 6, platform[1] + 7, 3, GROUND_Y - platform[1] - 7)
         }
+
+        // Kontrollpunkt-Fahnen zeichnen (rot = aktiv/erreicht, grau = noch offen)
         for (const checkpointX of checkpoints) {
             const screenX = checkpointX - cameraX;
             if (screenX < -10 || screenX > 330) continue;
             drawRect("#ddd", screenX, GROUND_Y - 26, 2, 26);
             drawRect(checkpointX <= activeCheckpointX ? "#d52b2b" : "#4b5262", screenX + 2, GROUND_Y - 26, 12, 8)
         }
+
+        // Hinweisschilder im Level zeichnen
         context.font = "bold 7px Arial";
         signs.forEach(sign => {
             const screenX = sign[0] - cameraX,
@@ -1359,6 +1456,8 @@
             context.fillStyle = "#fff";
             context.fillText(sign[1], screenX + 4, 98)
         });
+
+        // Gefahrenstellen je nach Zustand (Vorwarnung vs. aktiver Ausstoß) zeichnen
         for (const hazard of hazards) {
             const screenX = hazard[0] - cameraX;
             if (screenX < -20 || screenX > 330) continue;
@@ -1379,12 +1478,16 @@
                 }
             }
         }
+
+        // Ausgangstür mit Statusampel (rot = Details fehlen, grün = bereit)
         const exitDoorScreenX = levelWidth - 45 - cameraX;
         if (exitDoorScreenX < 340) {
             drawRect("#445", exitDoorScreenX, 98, 30, 52);
             drawRect("#223", exitDoorScreenX + 3, 102, 24, 48);
             drawRect(collectedCount == collectibles.length ? "#7fb523" : "#f33", exitDoorScreenX + 10, 106, 10, 6)
         }
+
+        // Noch nicht eingesammelte Sammelobjekte und Kaffeebecher zeichnen
         for (const item of collectibles)
             if (!item.collected) {
                 const screenX = item.x - cameraX;
@@ -1399,6 +1502,8 @@
             drawRect("#fff", screenX + 7, cup.y + 2, 2, 4);
             drawRect("rgba(255,255,255,.6)", screenX + 2, cup.y - 4 - ((frameTick >> 3) % 3), 1, 2)
         }
+
+        // Aktive Gegner inkl. Treffer-Blinken und Lebensbalken zeichnen
         for (const enemy of enemies) {
             if (!enemy.isAlive) continue;
             const enemyType = enemy.type,
@@ -1409,6 +1514,8 @@
             if (enemyType.maxHp > 1)
                 for (let hpIndex = 0; hpIndex < enemy.hp; hpIndex++) drawRect("#d33", screenX + hpIndex * 5, enemy.y - 5, 4, 3)
         }
+
+        // Spielerfigur KAI je nach Zustand (Sprung, Laufanimation, Stand) mit Blinken bei Unverwundbarkeit zeichnen
         if (!(player.invulnerableTimer > 0 && (frameTick >> 2) & 1)) {
             let currentSprite = PLAYER_FRAME_IDLE;
             if (!player.onGround) {
@@ -1419,6 +1526,8 @@
             }
             drawSprite(currentSprite, PLAYER_PALETTE, player.x - 1 - cameraX, player.y, 1, player.direction < 0);
         }
+
+        // Partikel und aufsteigende Floating-Texte zeichnen
         for (const particle of particles) drawRect(particle.color, particle.x - cameraX, particle.y, 2, 2);
         context.font = "bold 7px Arial";
         floatingTexts = floatingTexts.filter(floatingText => --floatingText.life > 0);
@@ -1430,6 +1539,8 @@
             context.fillStyle = "#fff";
             context.fillText(floatingText.text, screenX, floatingText.y)
         }
+
+        // HUD nur aktualisieren, wenn sich der Anzeigetext geändert hat
         const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length + " · Score: " + totalScore;
         if (hudText != lastHudText) {
             lastHudText = hudText;
@@ -1438,6 +1549,7 @@
     }
 
     /* ===== Eingabe und Loop ===== */
+    // Tastatursteuerung für Bewegung, Sprungpuffer und Overlay-Bestätigung per Enter
     addEventListener("keydown", event => {
         const keyCode = event.code;
         if (keyCode == "Enter" && overlayCloseCallback) {
@@ -1457,6 +1569,8 @@
         if (keyCode == "ArrowLeft" || keyCode == "KeyA") inputState.left = 0;
         if (keyCode == "ArrowRight" || keyCode == "KeyD") inputState.right = 0
     });
+
+    // Bindet Touch-/Pointer-Steuerbuttons mit sauberem Loslassen auch außerhalb des Buttons
     const bindHoldButton = (selector, onStateChange) => {
         const button = querySelector(selector);
         button.onpointerdown = event => {
@@ -1470,6 +1584,8 @@
     bindHoldButton("#bj", isPressed => {
         if (isPressed) jumpBufferFrames = 8
     });
+
+    // Direkte Level-Schnellwahl-Buttons in der Navigation aufbauen
     for (let levelIndex = 0; levelIndex < LEVEL_COUNT; levelIndex++) {
         const button = document.createElement("button");
         button.textContent = levelIndex + 1;
@@ -1480,6 +1596,8 @@
         };
         querySelector("#nav").appendChild(button);
     }
+
+    // Fixed-Timestep-Loop (~60 Hz Logik-Ticks, entkoppelt von der Monitor-Bildwiederholrate)
     let lastTimestamp = 0,
         accumulatedTimeMs = 0;
 
@@ -1493,6 +1611,8 @@
         renderFrame();
         requestAnimationFrame(gameLoop)
     }
+
+    // Startbildschirm anzeigen und Hauptschleife starten
     showTitleScreen();
     requestAnimationFrame(gameLoop);
 })();
