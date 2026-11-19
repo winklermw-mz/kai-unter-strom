@@ -18,6 +18,10 @@
                 ["1977: Das Kombikraftwerk wird in Betrieb genommen, noch heute steht es als Reserve bereit."],
                 ["1984: Wir beginnen mit der Lieferung von Heißwasser in das Netz der Mainzer Fernwärme GmbH, die u.a. die Mainzer Innenstadt mit Fernwärme versorgt."],
                 ["2000: Das Kohlekraftwerk wird vom Netz genommen, 2001 wird es durch das Gas- & Dampfkraftwerk mit 400 MW Leistung ersetzt."],
+                ["2004: Wir verfolgen unseren Erweiterungs- und Investitionskurs weiter und nehmen unser neues Müllheizkraftwerk in Betrieb."],
+                ["2012: Ein Investment in die Zukunft: Wir steigen bei der ALTUS renewables GmbH ein, einem Projektentwickler für Windenergie- und Photovoltaikanlagen aus Karlsruhe."],
+                ["2015: In der Nähe von Biedesheim (Rheinland-Pfalz) geht die erste eigene KMW-Windkraftanlage in Betrieb"],
+                ["2020: Unser neues Gas-Motoren-Kraftwerk geht in Betrieb. Das Blockheizkraftwerk ergänzt unseren Anlagenpark perfekt. Parallel dazu Wir übernehmen die Wind to Gas Energy GmbH & Co. KG und erschließen weitere Geschäftsfelder im Bereich Wasserstofferzeugung sowie Batteriespeicherung."],
             ]
         },
         {
@@ -81,7 +85,19 @@
                 ["Sekundenschnelle Stabilität für das Stromnetz"],
                 ["Inbetriebnahme Q2/2027"],
             ]
-        }
+        },
+        {
+            title: "Die Zukunft: Fusionsenergie",
+            summary: "Blick nach vorn ins Jahr 2050: Auf der Ingelheimer Aue liefert ein modernes Kernfusionskraftwerk nahezu unbegrenzte, saubere Grundlastenergie für die Metropolregion Mainz-Wiesbaden.",
+            bullets: [
+                ["Kommerzieller Fusionsreaktor nach dem Tokamak-Prinzip mit 1.200 MW elektrischer Leistung"],
+                ["Brennstoff aus Deuterium und Lithium – emissionsfrei, grundlastfähig und ohne langlebige Abfälle"],
+                ["Direkte Versorgung von Elektrolyseuren, KI-Rechenzentren und dem Fernwärmenetz der Zukunft"],
+                ["Vollautomatische KI-Netzsteuerung regelt Stromflüsse in Echtzeit für Stadt und Mobilität"],
+                ["KAI ist mittlerweile Chef-Ingenieur für Plasmastabilität"],
+                ["Oder vielleicht kommt es aber auch ganz anders..."],
+            ]
+        },
     ];
 
     const LEVEL_THEMES = [{
@@ -155,6 +171,17 @@
         hazardType: 2,
         introMessage: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
         signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
+    }, {
+        name: "Fusionskraftwerk",
+        startSign: "KMW FUSION · ANNO 2050",
+        skyColors: ["#070b1e", "#122147", "#1e3f6e"],
+        groundColor: "#263042",
+        groundTopColor: "#00f0ff",
+        liquidColor: "#00b8d4",
+        platformColor: "#3a506b",
+        hazardType: 2,
+        introMessage: "Anno 2050: Willkommen in der Zukunft! Fusionskraftwerke liefern saubere Energie im Überfluss – und die Autos haben endlich fliegen gelernt.",
+        signs: ["FUSIONSREAKTOR", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.length;
     const GROUND_Y = 150,
@@ -558,7 +585,19 @@
                 phase: seededRandom() * 6
             })
         };
-        collectibleXPositions.forEach((x, index) => spawnEnemy(isPastLevel ? Math.floor(seededRandom() * 3) : isFinalLevel ? (index == bulletCount - 1 ? 5 : Math.floor(seededRandom() * 5)) : levelIndex - 1, x, isFinalLevel && index == bulletCount - 1 ? 80 : 60));
+        collectibleXPositions.forEach((x, index) => {
+            let enemyTypeIndex;
+            if (isPastLevel) {
+                enemyTypeIndex = Math.floor(seededRandom() * 3);
+            } else if (isFinalLevel) {
+                // Endgegner (5: Schon-immer-so-Geist) nur beim allerletzten Detail in Level 8
+                enemyTypeIndex = (index === bulletCount - 1) ? 5 : Math.floor(seededRandom() * 5);
+            } else {
+                // Level 2-6 -> Typen 0-4; Level 7 (Batteriespeicher) -> Typ 6 (Träger IT-Dienstleister)
+                enemyTypeIndex = (levelIndex === 6) ? 6 : levelIndex - 1;
+            }
+            spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
+        });
         const extraEnemiesPerGap = 1 + (difficulty >> 1);
         for (let index = -1; index < bulletCount; index++) {
             const rangeStart = index < 0 ? 300 : collectibleXPositions[index],
@@ -860,7 +899,7 @@
             "<h1>KAI unter Strom ⚡</h1>" +
             "<h2>Begleite KAI durch die Anlagen und Baustellen der KMW</h2>" +
             "<img src='" + createPlayerPreviewDataUrl() + "' alt='Kai im Blaumann' style='width:36px;height:51px;image-rendering:pixelated;flex-shrink:0'>" +
-            "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus: Jedes Level stellt dir ein weiteres Puzzleteil vor, jedes Item liefert dir weitere Details.</p>" +
+            "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
             "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken.</p>" +
@@ -1005,6 +1044,101 @@
         }
     }
 
+/* ===== Level "Die Zukunft" (2050): Fusionskraftwerke & fliegende Autos ===== */
+    function drawFutureBackground(cameraX) {
+        // Sterne & entfernter Mond/Planet
+        for (let starIndex = 0; starIndex < 28; starIndex++) {
+            const starX = (starIndex * 73 + Math.floor(cameraX * .05)) % 320,
+                starY = (starIndex * 29) % 75;
+            if (((frameTick >> 4) + starIndex) % 9 !== 0) {
+                drawRect(starIndex % 3 ? "#a8dadc" : "#ffffff", starX, starY, 1, 1);
+            }
+        }
+        drawCircle("rgba(0, 240, 255, 0.12)", 265, 32, 18);
+        drawCircle("#b8f2ff", 265, 32, 10);
+
+        // Ebene 1: Entfernte futuristische Megastadt-Skyline (Parallax 0.25)
+        drawParallaxLayer(140, .25, cameraX, (index, screenX) => {
+            const variant = index % 3,
+                height = 55 + variant * 18,
+                top = 150 - height;
+            // Hochhauskörper
+            drawRect("#14223d", screenX, top, 36, height);
+            drawRect("#1d3258", screenX + 2, top + 2, 10, height - 2);
+            // Antenne / Spitze
+            drawRect("#00f0ff", screenX + 17, top - 14, 2, 14);
+            drawRect("#ff2a85", screenX + 16, top - 16, 4, 2);
+            // Leuchtende vertikale Fensterbänder
+            for (let wy = top + 8; wy < 142; wy += 8) {
+                drawRect((wy + index) % 16 === 0 ? "#00f0ff" : "#3a6ea5", screenX + 6, wy, 24, 2);
+            }
+            // Futuristische Kuppel auf jedem 3. Gebäude
+            if (variant === 2) {
+                drawCircle("rgba(0, 240, 255, 0.25)", screenX + 68, 128, 22);
+                drawRect("#1b3156", screenX + 46, 128, 44, 22);
+                drawRect("#00f0ff", screenX + 46, 128, 44, 2);
+            }
+        });
+
+        // Ebene 2: Fusionskraftwerke mit Torus-Kuppeln & pulsierendem Plasmakern (Parallax 0.5)
+        drawParallaxLayer(320, .5, cameraX, (index, screenX) => {
+            // Hauptgebäude des Fusionsreaktors
+            drawRect("#1e2d4a", screenX, 86, 130, 64);
+            drawRect("#2c4268", screenX - 4, 82, 138, 4);
+            // Kühl- & Energietürme
+            drawRect("#263859", screenX + 104, 44, 18, 106);
+            drawRect("#00f0ff", screenX + 104, 52, 18, 2);
+            drawRect("#00f0ff", screenX + 104, 68, 18, 2);
+
+            // Gläserne Reaktorkammer mit pulsierendem Plasma-Torus
+            drawRect("#0b1326", screenX + 16, 94, 72, 42);
+            const pulse = Math.sin(frameTick / 8 + index) * 2;
+            drawCircle("rgba(0, 240, 255, 0.25)", screenX + 52, 115, 16 + pulse);
+            drawCircle("rgba(255, 42, 133, 0.45)", screenX + 52, 115, 11);
+            drawCircle("#ffffff", screenX + 52, 115, 5);
+            // Magnetspulen-Ringe
+            drawRect("#5c7cfa", screenX + 26, 94, 4, 42);
+            drawRect("#5c7cfa", screenX + 50, 94, 4, 42);
+            drawRect("#5c7cfa", screenX + 74, 94, 4, 42);
+
+            // Leuchtschrift
+            context.fillStyle = "#00f0ff";
+            context.font = "bold 6px Arial";
+            context.fillText("KMW FUSION", screenX + 28, 90);
+        });
+
+        // Ebene 3: Fliegende Autos in verschiedenen Höhen & Richtungen
+        for (let carIndex = 0; carIndex < 7; carIndex++) {
+            const goesRight = carIndex % 2 === 0,
+                speed = 1.1 + (carIndex % 3) * 0.45,
+                laneY = 36 + (carIndex * 15) % 68 + Math.round(Math.sin(frameTick / 16 + carIndex) * 2),
+                span = 460,
+                rawX = ((frameTick * speed + carIndex * 95) % span) - 70,
+                carX = goesRight ? rawX : (320 - rawX),
+                bodyColor = carIndex % 3 === 0 ? "#e6edf3" : carIndex % 3 === 1 ? "#ff2a85" : "#ffd33d";
+
+            // Antriebs-Leuchtspur (Schweif)
+            drawRect("rgba(0, 240, 255, 0.35)", goesRight ? carX - 14 : carX + 14, laneY + 2, 14, 2);
+            drawRect("rgba(0, 240, 255, 0.15)", goesRight ? carX - 24 : carX + 28, laneY + 2, 10, 1);
+
+            // Karosserie & Cockpit-Kuppel
+            drawRect(bodyColor, carX, laneY + 1, 14, 4);
+            drawRect("#00f0ff", carX + 3, laneY - 1, 8, 2);
+            // Scheinwerfer / Rücklicht
+            drawRect(goesRight ? "#ffffff" : "#ff2a85", goesRight ? carX + 13 : carX, laneY + 2, 2, 2);
+            // Schwebetriebwerke unten
+            drawRect("#00f0ff", carX + 2, laneY + 5, 3, 1);
+            drawRect("#00f0ff", carX + 9, laneY + 5, 3, 1);
+        }
+
+        // Ebene 4: Vordergrund-Leitplanken & Energie-Pylone (Parallax 0.85)
+        drawParallaxLayer(280, .85, cameraX, (index, screenX) => {
+            drawRect("#1c2b45", screenX, 126, 6, 24);
+            drawRect("#00f0ff", screenX + 1, 128, 4, 4);
+            drawRect("rgba(0, 240, 255, 0.3)", screenX + 6, 130, 60, 1);
+        });
+    }
+    
     function drawBackground(cameraX) {
         const theme = LEVEL_THEMES[currentLevelIndex],
             skyColors = theme.skyColors,
@@ -1014,6 +1148,7 @@
         drawRect(skyColors[1], 0, 60, 320, 50);
         drawRect(skyColors[2], 0, 110, 320, 40);
         if (sceneIndex < 0) drawPastBackground(cameraX);
+        if (sceneIndex == 6) drawFutureBackground(cameraX);
         if (sceneIndex == 0) {
             drawRect("#3f7fb5", 0, 128, 320, 22);
             for (let x = 0; x < 340; x += 18) drawRect("#8cc4f0", x + ((frameTick >> 4) % 18), 134 + (x / 18 % 3 | 0) * 4, 6, 1);
@@ -1186,6 +1321,7 @@
                 drawRect(theme.groundTopColor, screenX, GROUND_Y, 20, 3);
                 if (sceneIndex == 0) drawRect(isAlternateTile ? "#222" : "#fdd835", screenX, GROUND_Y + 3, 20, 2);
                 if (sceneIndex == 5) drawRect(isAlternateTile ? "#3c6" : "#222", screenX, GROUND_Y + 3, 20, 2);
+                if (sceneIndex == 6) drawRect(isAlternateTile ? "#00f0ff" : "#ff2a85", screenX, GROUND_Y + 3, 20, 2);
                 if (sceneIndex == 3) drawRect("#6aab3a", screenX + isAlternateTile * 10, GROUND_Y - 2, 2, 3);
                 if (sceneIndex < 0) {
                     drawRect(isAlternateTile ? "#2a211b" : "#5b4a3b", screenX, GROUND_Y + 3, 20, 2);
