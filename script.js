@@ -10,25 +10,23 @@
     const PILLARS = [
         {
             title: "Konventionelle Kraftwerke",
-            summary: "Den Kern der Stromerzeugung bei KMW bilden konventionelle Gaskraftwerke auf der Ingelheimer Aue sowie die Müllverbrennungsanlage.",
+            summary: "Den Kern der Stromerzeugung bei KMW bilden die konventionellen Gaskraftwerke auf der Ingelheimer Aue.",
             bullets: [
-                ["Gas- und Dampfturbinenkraftwerk mit 406 MW Leistung, Wirkungsgrad > 58%"],
-                ["Einsparung CO2 jährlich ca. 1.500.000 t"],
-                ["Blockheizkraftwerk für Strom und Fernwärme, 10 x 10 MW, Wirkungsgrad > 45%"],
-                ["Startzeit 3 Minuten für Blockheizkraftwerk"],
+                ["Gas- und Dampfturbinenkraftwerk mit 406 MW Leistung, Wirkungsgrad > 58%, Einsparung CO2 jährlich ca. 1.500.000 t"],
+                ["Blockheizkraftwerk für Strom und Fernwärme, 10 x 10 MW, Wirkungsgrad > 45%, Startzeit 3 Minuten für Blockheizkraftwerk"],
                 ["Motorenkraftwerk - bereits H2-ready - mit 12 x 4,5 MW Leistung, Notstromversorgung des Rechenzentrums"],
                 ["33%ig Beteiligung am Konsortium Energieversorgung Opel (KEO) für die Energieversorgung des Openwerks in Rüsselsheim mit ca. 245 MW Leistung"],
+                ["Kombikraftwerk als wichtige Notreserve"],
             ]
         },
         {
             title: "Müllheizkraftwerke",
-            summary: "Jährlich werden ca. 350.000 t Müll aus der Region in unserem Müllheizkraftwerk in Strom und Wärme umgewandelt. Wir leisten dabei einen großen Beitrag zur Müllentsorgung von Mainz und Umgebung.",
+            summary: "Das Müllheizkraftwerk leistet einen wesentlichen Beitrag zur Abfallentsorgung von Mainz und Umgebung.",
             bullets: [
                 ["Müllverwertung für eine Region mit rund 500.000 Einwohnern"],
                 ["Stromproduktion 20 MW, Fernwärmeproduktion 25 MW"],
                 ["Mülldurchsatz ca. 1.000 t pro Tag"],
                 ["Ausspeisung ins Mainzer Fernwärmenetz"],
-                ["Heißdampftemperatur 400 °C, Abgastemperatur 190-230 °C"],
                 ["Inbetriebnahme 2004 durch Tochter EGM"],
             ]
         },
@@ -36,9 +34,8 @@
             title: "Rechenzentrum",
             summary: "Gemeinsam mit unserem Partner, dem norwegischen Rechenzentrums-Unternehmen Green Mountain, bauen wir als Green Rocks auf unserem Betriebsgelände auf der Ingelheimer Aue ein Rechenzentrum.",
             bullets: [
-                ["Betrieb durch Green Rocks als Joint Venture mit Green Mountain aus Norwegen"],
-                ["Grundstücksfläche von 25.000 Quadratmetern mit drei Gebäuden und 80 MW Gesamtleistung"],
                 ["Baustart 2023, Fertigstellung 1. Bauabschnitt Q4/2026"],
+                ["Grundstücksfläche von 25.000 Quadratmetern mit drei Gebäuden und 80 MW Gesamtleistung"],
                 ["Kühlung durch Fernwärmeauskopplung, Rheinwasserkühlung und Dachkühlung"],
                 ["Abwärme für das Mainzer Fernwärmenetz, Temperaturhub von ca. 30°C auf 125°C über zusätzlich Wärmepumpe mit 30 MW Leistung"],
             ]
@@ -48,14 +45,14 @@
             summary: "Zur Umsetzung unserer Strategie 2030 setzen wir vermehr auf Wind- und Solarenergie. Zusammen mit unserer Tochter Altus erzeugen wir so bis zu 150 MW.",
             bullets: [
                 ["Mit frischem Wind in die Zukunft"],
-                ["Insgesamt fast 140 MW Leistung verteilt auf 11 Anlagen werden über KMW und die 100%ig Tochter Altus erzeugt"],
+                ["Mehr als 10 Windparks sowie zwei Solarparks in ganz Deutschland"],
                 ["Unterstützung für Strategie 2030 und ein wichtiger Bestandteil für die Energiewende"],
                 ["Zusätzlich zwei Solarparks mit insgesamt ca. 10 MW Leistung"],
             ]
         },
         {
             title: "Campus",
-            summary: "Neubau des Bürogebäude - hier entsteht eine neue Art des Zusammenarbeitens: Werkstätten, Verwaltung und Technik kommen unter einem Dach zusammen",
+            summary: "Neubau des Bürogebäude - hier entsteht eine neue Art des Zusammenarbeitens: Werkstätten, Verwaltung und Technik kommen unter einem Dach zusammen.",
             bullets: [
                 ["Ersetzt das in die Jahre gekommene Verwaltungsgebäude"],
                 ["Gesamtfläche: 16.000 m², davon 2.500 m² für Werkstätten und 1.500 m² Büros"],
@@ -214,7 +211,7 @@
             "dd.....dd.....dd"
         ]
     }, {
-        name: "EEG-Monster",
+        name: "NIS2-Monster",
         speed: .4,
         maxHp: 2,
         points: 200,
