@@ -12,93 +12,43 @@
     const PILLARS = [
         {
             title: "Vergangenheit",
-            summary: "Anno 1899: Strom entsteht auf einer Rheininsel außerhalb der Stadt, mit Kohle, Dampf und viel Muskelkraft. Von Strategie 2030 oder gar KI ist noch lange keine Rede.",
-            bullets: [
-                ["1899: Stromerzeugung auf der Ingelheimer Aue in Mainz beginnt"],
-                ["1931: Die beiden heutigen Landeshauptstädte erkennen in der Weltwirtschaftskrise ihr gemeinsames Potenzial und gründen die Kraftwerke Mainz-Wiesbaden AG"],
-                ["1958: Der erste Block unseres Kohlekraftwerks geht ans Netz, der zweite Block folgt 1963, der dritte schließlich 1966."],
-                ["1977: Das Kombikraftwerk wird in Betrieb genommen, noch heute steht es als Reserve bereit."],
-                ["1984: Wir beginnen mit der Lieferung von Heißwasser in das Netz der Mainzer Fernwärme GmbH, die u.a. die Mainzer Innenstadt mit Fernwärme versorgt."],
-                ["2000: Das Kohlekraftwerk wird vom Netz genommen, 2001 wird es durch das Gas- & Dampfkraftwerk mit 400 MW Leistung ersetzt."],
-                ["2004: Wir verfolgen unseren Erweiterungs- und Investitionskurs weiter und nehmen unser neues Müllheizkraftwerk in Betrieb."],
-                ["2012: Ein Investment in die Zukunft: Wir steigen bei der ALTUS renewables GmbH ein, einem Projektentwickler für Windenergie- und Photovoltaikanlagen aus Karlsruhe."],
-                ["2015: In der Nähe von Biedesheim geht die erste eigene KMW-Windkraftanlage in Betrieb"],
-                ["2020: Unser neues Gas-Motoren-Kraftwerk geht in Betrieb. Das Blockheizkraftwerk ergänzt unseren Anlagenpark perfekt. Parallel dazu Wir übernehmen die Wind to Gas Energy GmbH & Co. KG und erschließen weitere Geschäftsfelder im Bereich Wasserstofferzeugung sowie Batteriespeicherung."],
-            ]
+            summary: "Die KMW (Kraftwerke Mainz-Wiesbaden AG) blickt auf eine lange Geschichte der Energieversorgung zurück. Ende des 19. Jahrhunderts entstand auf der Ingelheimer Aue ein Elektrizitätswerk, 1899 begann dort die Stromerzeugung. 1931 wurde die KMW gegründet, um die Energieversorgung von Mainz und Wiesbaden gemeinsam zu sichern. Im Laufe der Jahrzehnte wurden neue Kraftwerke gebaut und alte Anlagen stillgelegt. Neben Kohle und Gas setzte KMW zunehmend auf moderne, effizientere Technologien. Seit 2015 investiert das Unternehmen verstärkt in erneuerbare Energien wie Windkraft und Photovoltaik. Heute setzt KMW auch auf Wasserstoff und Batteriespeicher, um die Energieversorgung nachhaltiger und zukunftsfähiger zu gestalten.",
+            bullets: 10,
         },
         {
             title: "Konventionelle Kraftwerke",
-            summary: "Den Kern der Stromerzeugung bei KMW bilden die konventionellen Gaskraftwerke auf der Ingelheimer Aue.",
-            bullets: [
-                ["Gas- und Dampfturbinenkraftwerk mit 406 MW Leistung, Wirkungsgrad > 58%, Einsparung CO2 jährlich ca. 1.500.000 t"],
-                ["Blockheizkraftwerk für Strom und Fernwärme, 10 x 10 MW, Wirkungsgrad > 45%, Startzeit 3 Minuten für Blockheizkraftwerk"],
-                ["Motorenkraftwerk - bereits H2-ready - mit 12 x 4,5 MW Leistung, Notstromversorgung des Rechenzentrums"],
-                ["33%ige Beteiligung am Konsortium Energieversorgung Opel (KEO) für die Energieversorgung des Openwerks in Rüsselsheim mit ca. 245 MW Leistung"],
-                ["Kombikraftwerk als wichtige Notreserve"],
-            ]
+            summary: "KMW betreibt mehrere konventionelle Kraftwerke, die eine zuverlässige Strom- und Wärmeversorgung sicherstellen. Das 2020 fertiggestellte Blockheizkraftwerk erzeugt mit zehn Gasmotoren Strom und Fernwärme und kann innerhalb weniger Minuten hochgefahren werden. Das Gas- und Dampfturbinenkraftwerk (GuD) auf der Ingelheimer Aue ist seit 2001 in Betrieb und erzeugt durch die Kombination von Gas- und Dampfturbine besonders effizient Strom. Das ältere Kombikraftwerk von 1977 dient heute als Netzreserve und wird bei Engpässen eingesetzt. Die Anlagen ergänzen erneuerbare Energien und sichern die Versorgung, wenn Wind und Sonne nicht ausreichend Energie liefern.",
+            bullets: 5,
         },
         {
             title: "Müllheizkraftwerke",
-            summary: "Das Müllheizkraftwerk leistet einen wesentlichen Beitrag zur Abfallentsorgung von Mainz und Umgebung.",
-            bullets: [
-                ["Müllverwertung für eine Region mit rund 500.000 Einwohnern"],
-                ["Stromproduktion 20 MW, Fernwärmeproduktion 25 MW"],
-                ["Mülldurchsatz ca. 1.000 t pro Tag"],
-                ["Ausspeisung ins Mainzer Fernwärmenetz"],
-                ["Inbetriebnahme 2004 durch Tochter EGM"],
-            ]
+            summary: "Das Müllheizkraftwerk der KMW ist seit 2004 in Betrieb und sorgt für die Abfallentsorgung von rund 500.000 Menschen. Jährlich werden etwa 350.000 Tonnen Hausmüll und Gewerbeabfälle verbrannt. Die dabei entstehende Energie wird genutzt, um Strom und Fernwärme zu erzeugen. Das Kraftwerk verfügt über drei Verbrennungslinien und produziert etwa 20 MW Strom sowie 25 MW Fernwärme. Auch die verbleibende Schlacke wird weiterverwertet, beispielsweise im Straßenbau. Dadurch verbindet das Müllheizkraftwerk Abfallentsorgung mit Energiegewinnung und trägt zur effizienten Nutzung von Ressourcen bei.",
+            bullets: 5,
         },
         {
             title: "Rechenzentrum",
-            summary: "Gemeinsam mit unserem Partner, dem norwegischen Rechenzentrums-Unternehmen Green Mountain, bauen wir als Green Rocks auf unserem Betriebsgelände auf der Ingelheimer Aue ein Rechenzentrum.",
-            bullets: [
-                ["Baustart 2023, Fertigstellung 1. Bauabschnitt Q4/2026"],
-                ["Grundstücksfläche von 25.000 Quadratmetern mit drei Gebäuden und 80 MW Gesamtleistung"],
-                ["Kühlung durch Fernwärmeauskopplung, Rheinwasserkühlung und Dachkühlung"],
-                ["Abwärme für das Mainzer Fernwärmenetz, Temperaturhub von ca. 30°C auf 125°C über zusätzlich Wärmepumpe mit 30 MW Leistung"],
-            ]
+            summary: "Das Rechenzentrum **Green Rocks** entsteht gemeinsam von KMW und dem norwegischen Unternehmen Green Mountain auf der Ingelheimer Aue. Auf 25.000 m² Grundstücksfläche werden drei Gebäude mit insgesamt 80 MW Leistung errichtet. Das Rechenzentrum soll besonders sicher und energieeffizient sein, indem alle wichtigen Systeme redundant vorhanden sind. Die Strom- und Notstromversorgung wird durch KMW-Kraftwerke gesichert. Zur Kühlung werden Rheinwasser, Dachkühlung und Fernwärme genutzt. Außerdem soll die entstehende Abwärme in das Mainzer Fernwärmenetz eingespeist werden, wodurch digitale Infrastruktur und nachhaltige Energieversorgung miteinander verbunden werden.",
+            bullets: 5,
         },
         {
             title: "Windparks",
-            summary: "Zur Umsetzung unserer Strategie 2030 setzen wir vermehr auf Wind- und Solarenergie. Zusammen mit unserer Tochter Altus erzeugen wir so bis zu 150 MW.",
-            bullets: [
-                ["Mit frischem Wind in die Zukunft"],
-                ["Mehr als 10 Windparks sowie zwei Solarparks in ganz Deutschland"],
-                ["Unterstützung für Strategie 2030 und ein wichtiger Bestandteil für die Energiewende"],
-                ["Zusätzlich zwei Solarparks mit insgesamt ca. 10 MW Leistung"],
-            ]
+            summary: "KMW engagiert sich gemeinsam mit seiner Tochtergesellschaft ALTUS renewables für den Ausbau erneuerbarer Energien, insbesondere der Windkraft. Das Unternehmen ist an 46 Windenergieanlagen beteiligt und verfügt über eine anteilige Leistung von 102,1 MW. Zusätzlich betreibt KMW seit 2020 einen Wind-to-Gas-Park in Brunsbüttel. Dort wird überschüssiger Windstrom mithilfe von Elektrolyse in Wasserstoff umgewandelt und dadurch speicherbar gemacht. Der Wasserstoff kann anschließend ins Erdgasnetz eingespeist werden. Ergänzend wird ein Batteriespeicher mit 2 MW Leistung genutzt. Damit trägt KMW durch Windenergie und moderne Speichertechnologien zur Energiewende bei.",
+            bullets: 4,
         },
         {
             title: "Campus",
-            summary: "Neubau des Bürogebäude - hier entsteht eine neue Art des Zusammenarbeitens: Werkstätten, Verwaltung und Technik kommen unter einem Dach zusammen.",
-            bullets: [
-                ["Ersetzt das in die Jahre gekommene Verwaltungsgebäude"],
-                ["Gesamtfläche: 16.000 m², davon 2.500 m² für Werkstätten und 1.500 m² Büros"],
-                ["Durch Verzögerungen beim Bau Fertigstellung voraussichtlich erst 2029"],
-            ]
+            summary: "Der KMW Campus ist ein Zukunftsprojekt, das die Arbeitswelt bei KMW modernisieren soll. Bis voraussichtlich 2027 entsteht auf 16.000 m² ein gemeinsamer Standort für Werkstätten, Verwaltung und Technik. Ziel ist es, die Zusammenarbeit und den Austausch zwischen den verschiedenen Abteilungen zu verbessern. Dafür werden offene Kommunikationsbereiche, moderne Besprechungsräume und flexible Arbeitsplätze geschaffen. Gleichzeitig bleiben Rückzugsorte für konzentriertes Arbeiten erhalten. Der Campus soll den Teamgeist, das gegenseitige Verständnis und eine gemeinsame Unternehmenskultur stärken. Damit investiert KMW nicht nur in neue Gebäude, sondern auch in die Mitarbeiter und die Zukunft des Unternehmens.",
+            bullets: 3,
         },
         {
             title: "Batteriespeicher",
-            summary: "Mit unserem geplanten Batteriespeicher erweitern wir unsere KMW-Anlagen um eine zentrale Zukunftstechnologie. Ziel ist es, erneuerbare Energien noch besser in das Energiesystem zu integrieren, Lastspitzen abzufedern und damit die Voraussetzungen für eine stabile und sichere Energieversorgung in der Region Mainz und Wiesbaden zu unterstützen.",
-            bullets: [
-                ["Batteriespeicher als Schlüsseltechnologie unserer Strategie 2030"],
-                ["Elektrische Leistung: 22 MW, Speicherkapazität: 60 MWh"],
-                ["Besteht aus 12 Batteriecontainer"],
-                ["Sekundenschnelle Stabilität für das Stromnetz"],
-                ["Inbetriebnahme Q2/2027"],
-            ]
+            summary: "KMW plant, bis 2027 einen großen Batteriespeicher mit 22 MW Leistung und 60 MWh Speicherkapazität zu errichten. Dieser soll überschüssigen Strom aus erneuerbaren Energien speichern und bei höherem Bedarf wieder ins Stromnetz einspeisen. Dadurch können Lastspitzen ausgeglichen und Netzschwankungen innerhalb weniger Sekunden abgefangen werden. Der Speicher besteht aus zwölf Batteriecontainern und soll die Versorgungssicherheit in Mainz und Wiesbaden verbessern. Gleichzeitig ist er ein wichtiger Bestandteil der KMW-Strategie 2030, da er die Energiewende unterstützt, CO₂-Emissionen reduzieren hilft und neue wirtschaftliche Möglichkeiten schafft.",
+            bullets: 6,
         },
         {
             title: "Eine mögliche Zukunft mit Fusionsenergie",
-            summary: "Blick nach vorn ins Jahr 2050: Auf der Ingelheimer Aue liefert ein modernes Kernfusionskraftwerk nahezu unbegrenzte, saubere Grundlastenergie für die Metropolregion Mainz-Wiesbaden.",
-            bullets: [
-                ["Kommerzieller Fusionsreaktor nach dem Tokamak-Prinzip mit 1.200 MW elektrischer Leistung"],
-                ["Brennstoff aus Deuterium und Lithium – emissionsfrei, grundlastfähig und ohne langlebige Abfälle"],
-                ["Direkte Versorgung von Elektrolyseuren, KI-Rechenzentren und dem Fernwärmenetz der Zukunft"],
-                ["Vollautomatische KI-Netzsteuerung regelt Stromflüsse in Echtzeit für Stadt und Mobilität"],
-                ["KAI ist mittlerweile Chef-Ingenieur für Plasmastabilität"],
-                ["Oder vielleicht kommt es aber auch ganz anders..."],
-            ]
+            summary: "Im Jahr 2050 betreibt KMW auf der Ingelheimer Aue ein modernes Fusionskraftwerk, das nahezu unerschöpfliche und CO₂-arme Energie erzeugt. Mithilfe der Kernfusion, bei der leichte Atomkerne miteinander verschmelzen, wird Wärme freigesetzt, die zur Strom- und Fernwärmeversorgung genutzt wird. Das Kraftwerk ergänzt Wind- und Solarenergie und sorgt gemeinsam mit Batteriespeichern und Wasserstofftechnologien für eine zuverlässige Energieversorgung in Mainz und Wiesbaden. Die Ingelheimer Aue entwickelt sich dadurch zu einem hochmodernen Energiezentrum. Mit dem Fusionskraftwerk setzt KMW ein Zeichen für Innovation, Klimaschutz und eine nachhaltige Energieversorgung zukünftiger Generationen (Fiktion).",
+            bullets: 7,
         },
     ];
 
@@ -1152,7 +1102,7 @@
     function buildLevel(levelIndex) {
         currentLevelIndex = levelIndex;
         const theme = LEVEL_THEMES[levelIndex],
-            bulletCount = PILLARS[levelIndex].bullets.length,
+            bulletCount = PILLARS[levelIndex].bullets,
             seededRandom = createSeededRng(levelIndex ? (levelIndex - 1) * 977 + 13 : 1899),
             isPastLevel = levelIndex == 0,
             isFinalLevel = levelIndex == LEVEL_COUNT - 1,
@@ -1838,8 +1788,6 @@
         overlayCloseCallback = null
     }
 
-    const renderBulletList = pillar => "<ul>" + pillar.bullets.map(bullet => "<li>" + bullet + "</li>").join("") + "</ul>";
-
     // Baut das gewählte Level auf und zeigt den Intro-Dialog
     function startLevel(levelIndex) {
         buildLevel(levelIndex);
@@ -1861,7 +1809,6 @@
                 " &nbsp;|&nbsp; <strong>Geheimraum:</strong> " + foundSecretsCount + "/" + secretRooms.length +
             "</p>" +
             "<h2>" + pillar.summary + "</h2>" +
-            renderBulletList(pillar) +
             "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : "Weiter zu Level " + (currentLevelIndex + 2)) + " (Enter)</button></p>",
             () => isLastLevel ? showGameCompleteOverlay() : startLevel(currentLevelIndex + 1)
         );
@@ -1874,7 +1821,6 @@
             "<div class=eb>Rundgang abgeschlossen · Stufe: " + getDiff().label + "</div>" +
             "<h1>KAI hat seinen Rundgang durch die Geschichte der KMW und ihrer Anlagen abgeschlossen</h1>" +
             "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong> &nbsp;|&nbsp; ⏱ <strong>Gesamt-Zeit: " + formatDuration(totalTimeMs) + "</strong></p>" +
-            "<ol>" + PILLARS.map(pillar => "<li><b>" + pillar.title + "</b>: " + pillar.summary + "</li>").join("") + "</ol>" +
             "<p><button id=ag>Nochmal spielen</button></p>"
         );
         querySelector("#ag").onclick = showTitleScreen;
