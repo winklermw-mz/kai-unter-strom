@@ -247,7 +247,7 @@
 
     /* ===== Gegner mit individuellen 16x16 Pixel-Art-Designs & Spezialverhalten ===== */
     const ENEMY_TYPES = [{
-        name: "Regulatorik-Drache",
+        name: "Regulator",
         speed: .6,
         points: 100,
         defeatMessage: "Rechtsgrundlage geklärt!",
@@ -271,7 +271,7 @@
             "..dddd..dddd...."
         ]
     }, {
-        name: "IT-Security-Wächter",
+        name: "Cyberspion",
         speed: 1,
         points: 150,
         defeatMessage: "Eindringlich abgewehrt!",
@@ -295,7 +295,7 @@
             "..ddddd..ddddd.."
         ]
     }, {
-        name: "Gaspreis-Krake",
+        name: "Gaspreis",
         speed: .5,
         canHop: 1,
         points: 150,
@@ -320,7 +320,7 @@
             "dd.....dd.....dd"
         ]
     }, {
-        name: "Monster aus dem Rhein",
+        name: "Rheinmonster",
         speed: .4,
         maxHp: 2,
         points: 200,
@@ -345,7 +345,7 @@
             "d.ddd.dddd.ddd.d"
         ]
     }, {
-        name: "Fachkräfte-Engpass-Gespenst",
+        name: "Fachkräftemangel",
         speed: .7,
         canFly: 1,
         points: 150,
@@ -370,13 +370,13 @@
             ".......bb......."
         ]
     }, {
-        name: "Schon-immer-so-Geist",
+        name: "Altlasten",
         speed: .9,
         canHop: 1,
-        maxHp: 4,
+        maxHp: 6,
         scale: 2,
         points: 500,
-        defeatMessage: "Ok, wir probieren’s mal anders!",
+        defeatMessage: "Lager ausgemistet!",
         palette: { g: "#8b949e", d: "#484f58", l: "#c9d1d9", w: "#f0f6fc", r: "#da3633", k: "#111111", b: "#30363d" },
         rows: [
             "....gggggggg....",
@@ -397,12 +397,12 @@
             "....d..dd..d...."
         ]
     }, {
-        name: "Prozess-Schnecke",
+        name: "Prozessschnecke",
         speed: .15,
         maxHp: 3,
         points: 250,
-        defeatMessage: "Ticket geschlossen! Nach nur 6 Wochen!",
-        tauntMessage: "Freigabe erteilt!",
+        defeatMessage: "Freigabe erteilt!",
+        tauntMessage: "Mach dich auf was gefasst!",
         palette: { y: "#ffd33d", o: "#d29922", b: "#9e6a03", s: "#79c0ff", d: "#388bfd", w: "#ffffff", k: "#111111" },
         rows: [
             "....yyyyyy......",
@@ -424,7 +424,7 @@
         ]
     }, {
         // Spezieller Gegner 1: Fliegende Drohne, die Kai anvisiert und Schüsse abfeuert (Level 2–8)
-        name: "Überwachungs-Drohne",
+        name: "Überwachungsdrohne",
         speed: .75,
         canFly: 1,
         aimDrone: 1,
@@ -443,13 +443,13 @@
             "......dd......dd..."
         ]
     }, {
-        // Spezieller Gegner 2: Mann in Schutzkleidung – blockt Stomps von vorn, verwundbar nur von hinten/oben
-        name: "Mann in Schutzkleidung",
+        // Spezieller Gegner 2: Sicherheitsinspektor – blockt Stomps von vorn, verwundbar nur von hinten/oben
+        name: "Sicherheitsinspektor",
         speed: .45,
         frontShield: 1,
         maxHp: 2,
         points: 250,
-        defeatMessage: "Verjagt!",
+        defeatMessage: "Audit bestanden!",
         palette: { s: "#8b949e", d: "#484f58", y: "#ffd33d", o: "#d29922", r: "#da3633", k: "#111111" },
         rows: [
             "....ssssss......",
@@ -494,7 +494,7 @@
         ]
     }, {
         // Kleiner Ableger des Fusionsteilers (wird beim Teilen erzeugt)
-        name: "Mini-Fusionskern",
+        name: "Minifusionskern",
         speed: 1.15,
         canHop: 1,
         isSplitChild: 1,
@@ -511,7 +511,7 @@
         ]
     }, {
         // Spezieller Gegner 4: Erzeugt in Intervallen Windböen, die Kai zur Seite schieben
-        name: "Böen-Wächter",
+        name: "Politik",
         speed: .55,
         canFly: 1,
         gustEmitter: 1,
@@ -1967,7 +1967,7 @@
             difficultyPickerHtml +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sie von oben an (Mann in Schutzkleidung von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
+            "<p>Springe sie von oben an (Sicherheitsinspektor von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
