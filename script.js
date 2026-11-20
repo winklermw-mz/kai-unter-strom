@@ -136,11 +136,11 @@
         signs: ["MÜLLHEIZKRAFTWERK", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
     }, {
         name: "Rechenzentrum Green Rocks",
-        skyColors: ["#102040", "#1c3a6a", "#2a5a8a"],
-        groundColor: "#aab6c2",
-        groundTopColor: "#7fb523",
-        liquidColor: "#2bd0f0",
-        platformColor: "#4a7a9a",
+        skyColors: ["#0a0e13", "#10161d", "#18212b"],
+        groundColor: "#262d35",
+        groundTopColor: "#59656f",
+        liquidColor: "#17465f",
+        platformColor: "#56616c",
         hazardType: 2,
         introMessage: "Green Rocks: Rheinwasser-Kühlung, Abwärme für 20.000 Haushalte. Beliebt auch bei Demonstranten.",
         signs: ["GREEN ROCKS", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
@@ -166,11 +166,11 @@
         signs: ["BAUSTELLE CAMPUS", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
     }, {
         name: "Batteriespeicher",
-        skyColors: ["#1b2c4f", "#2f5a86", "#7fb0cc"],
-        groundColor: "#6b727c",
-        groundTopColor: "#9aa3ad",
-        liquidColor: "#4a90c8",
-        platformColor: "#7d8896",
+        skyColors: ["#242a32", "#39424c", "#5d6873"],
+        groundColor: "#4b5158",
+        groundTopColor: "#7a828a",
+        liquidColor: "#25323c",
+        platformColor: "#363636",
         hazardType: 2,
         introMessage: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
         signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
@@ -1280,20 +1280,80 @@
                 drawRect("#7a5a40", screenX + 130, 112, 20, 6)
             });
         }
-        // Level 4: Rechenzentrum Green Rocks
-        if (sceneIndex == 2) drawParallaxLayer(150, .6, cameraX, (index, screenX) => {
-            const buildingHeight = 70 + (index % 3) * 18;
-            drawRect("#e8edf2", screenX, 150 - buildingHeight, 62, buildingHeight);
-            drawRect("#7fb523", screenX, 146 - buildingHeight, 62, 4);
-            for (let row = 0; row < buildingHeight / 10 - 1; row++) drawRect(accentColors[(row + index) % 6], screenX + 4 + (row % 2) * 26, 154 - buildingHeight + row * 10, 26, 6);
-            drawRect("#2bd0f0", screenX - 10, 140, 82, 3);
-            drawRect("#2bd0f0", screenX + 20, 128, 3, 12);
-            if (index % 3 == 1) {
-                context.fillStyle = "#14263a";
-                context.font = "bold 7px Arial";
-                context.fillText("GREEN ROCKS", screenX + 1, 142 - buildingHeight)
-            }
-        });
+        // Level 4: Rechenzentrum Green Rocks (nüchterne Serverhalle: Racks, Kabeltrassen, Kühlung)
+        if (sceneIndex == 2) {
+            // LED-Farbe eines Server-Einschubs: überwiegend grün, selten aus oder gelb
+            const serverLed = seed => {
+                const v = (seed * 37 + (frameTick >> 3) * (seed % 3 + 1)) % 29;
+                return v < 1 ? "#ffb020" : v < 4 ? "#16301f" : v < 6 ? "#3a9ad9" : "#3ddc84"
+            };
+            // Hallenwand und Decke
+            drawRect("#0d1218", 0, 0, 320, 24);
+            drawRect("#141b23", 0, 24, 320, 96);
+            drawRect("#1a232d", 0, 120, 320, 30);
+            // Deckenleuchten mit schwachem Lichtkegel
+            drawParallaxLayer(70, .3, cameraX, (index, screenX) => {
+                drawRect("rgba(190,220,255,.05)", screenX - 6, 16, 52, 60);
+                drawRect("#cfe4f8", screenX, 14, 40, 2)
+            });
+            // Hintere Rack-Reihe (dunkel, weit entfernt)
+            drawParallaxLayer(104, .4, cameraX, (index, screenX) => {
+                for (let rack = 0; rack < 4; rack++) {
+                    const rackX = screenX + rack * 26;
+                    drawRect("#10161d", rackX, 84, 24, 66);
+                    drawRect("#19222c", rackX, 84, 24, 2);
+                    for (let unit = 0; unit < 5; unit++) drawRect(serverLed(index * 11 + rack * 5 + unit) , rackX + 3, 91 + unit * 12, 2, 1)
+                }
+            });
+            // Kabeltrassen unter der Decke mit Kühlleitungen
+            drawRect("#2a323b", 0, 30, 320, 5);
+            drawRect("#1f5f82", 0, 36, 320, 2);
+            drawRect("#7a3a3a", 0, 38, 320, 1);
+            drawParallaxLayer(12, .6, cameraX, (index, screenX) => drawRect("#3a444f", screenX, 30, 1, 5));
+            // Vordere Rack-Reihen und Kühleinheiten
+            drawParallaxLayer(150, .6, cameraX, (index, screenX) => {
+                if (index % 3 == 2) {
+                    // Kühleinheit (CRAH) mit Ventilator und Rohranschluss zur Decke
+                    drawRect("#6c7885", screenX, 80, 46, 70);
+                    drawRect("#8a96a3", screenX, 80, 46, 3);
+                    drawRect("#4d5864", screenX + 4, 88, 38, 54);
+                    drawRect("#12181f", screenX + 8, 94, 30, 30);
+                    const fanPhase = (frameTick >> 2) & 1;
+                    drawRect(fanPhase ? "#46515d" : "#3a444f", screenX + 22, 96, 2, 26);
+                    drawRect(fanPhase ? "#3a444f" : "#46515d", screenX + 10, 108, 26, 2);
+                    drawRect("#2a8fb8", screenX + 40, 38, 4, 42);
+                    drawRect("#2a8fb8", screenX + 40, 76, 8, 3);
+                    drawRect("#3ddc84", screenX + 8, 130, 3, 3);
+                    drawRect("#0d1218", screenX + 14, 130, 22, 6)
+                } else {
+                    // Rack-Reihe mit Einschüben und Status-LEDs
+                    for (let rack = 0; rack < 5; rack++) {
+                        const rackX = screenX + rack * 28;
+                        drawRect("#2b3540", rackX, 64, 26, 86);
+                        drawRect("#3e4a57", rackX, 64, 26, 2);
+                        drawRect("#171e26", rackX + 2, 67, 22, 80);
+                        for (let unit = 0; unit < 6; unit++) {
+                            const unitY = 69 + unit * 13;
+                            drawRect("#252f3a", rackX + 3, unitY, 20, 10);
+                            drawRect("#10161d", rackX + 7, unitY + 3, 10, 1);
+                            drawRect("#10161d", rackX + 7, unitY + 6, 10, 1);
+                            drawRect(serverLed(index * 17 + rack * 7 + unit), rackX + 4, unitY + 2, 2, 2);
+                            drawRect(serverLed(index * 13 + rack * 5 + unit + 3), rackX + 4, unitY + 6, 2, 2)
+                        }
+                    }
+                    if (index % 3 == 1) {
+                        // Wandschild mit dezentem KMW-Grün
+                        drawRect("#0d1218", screenX + 6, 46, 62, 11);
+                        drawRect("#7fb523", screenX + 6, 46, 2, 11);
+                        context.fillStyle = "#cfd8e0";
+                        context.font = "bold 7px Arial";
+                        context.fillText("GREEN ROCKS", screenX + 12, 54)
+                    }
+                }
+            });
+            // Bodenlicht im Kaltgang
+            drawRect("rgba(60,150,220,.07)", 0, 136, 320, 14)
+        }
         // Level 5: Windpark (Hügelkette, Windräder, Trafohäuschen)
         if (sceneIndex == 3) {
             for (let x = 0; x < 320; x += 4) {
@@ -1330,44 +1390,76 @@
                 drawRect("#2ec4b6", screenX + 40, 126, 34, 12)
             });
         }
-        // Level 7: Batteriespeicher (Strommasten, Batteriecontainer, Schaltschränke)
+        // Level 7: Batteriespeicher (Industrieanlage: Gittermasten, Container, Zaun, Trafo, Flutlicht)
         if (sceneIndex == 5) {
+            // Dunstband am Horizont
+            drawRect("rgba(150,165,180,.12)", 0, 100, 320, 50);
+            // Gittermasten mit Leiterseilen (weit hinten)
             drawParallaxLayer(300, .4, cameraX, (index, screenX) => {
-                drawRect("#556", screenX, 46, 3, 104);
-                drawRect("#556", screenX - 18, 54, 39, 2);
-                drawRect("#556", screenX - 12, 70, 27, 2);
-                context.strokeStyle = "#223";
+                drawRect("#20262d", screenX, 46, 3, 104);
+                drawRect("#20262d", screenX - 18, 54, 39, 2);
+                drawRect("#20262d", screenX - 12, 70, 27, 2);
+                for (let brace = 0; brace < 6; brace++) drawRect("#2c333b", screenX - 2 + (brace % 2) * 3, 80 + brace * 12, 3, 2);
+                context.strokeStyle = "#1a1f25";
                 context.lineWidth = 1;
                 context.beginPath();
                 context.moveTo(screenX - 17, 56);
                 context.quadraticCurveTo(screenX + 150, 82, screenX + 283, 56);
                 context.stroke()
             });
+            // Flutlichtmasten
+            drawParallaxLayer(420, .5, cameraX, (index, screenX) => {
+                for (let beam = 0; beam < 5; beam++) drawRect("rgba(255,240,180,.035)", screenX - 8 - beam * 3, 40 + beam * 12, 19 + beam * 6, 12);
+                drawRect("#3a424a", screenX, 40, 3, 110);
+                drawRect("#262c33", screenX - 8, 34, 19, 5);
+                for (let lamp = 0; lamp < 3; lamp++) drawRect("#f0e6b4", screenX - 6 + lamp * 6, 38, 4, 2)
+            });
+            // Batteriecontainer (Wellblech, Klimageräte auf dem Dach)
             drawParallaxLayer(130, .6, cameraX, (index, screenX) => {
-                drawRect("#dfe4ea", screenX, 118, 104, 32);
-                drawRect("#9aa3ad", screenX, 118, 104, 2);
-                drawRect("#d52b2b", screenX, 142, 104, 3);
-                for (let cellIndex = 0; cellIndex < 4; cellIndex++) {
-                    drawRect("#9aa3ad", screenX + cellIndex * 26, 120, 1, 22);
-                    drawRect(((frameTick >> 4) + index + cellIndex) % 7 ? "#3c6" : "#fd3", screenX + 4 + cellIndex * 26, 126, 18, 3)
-                }
+                drawRect("#7a848e", screenX, 118, 104, 32);
+                drawRect("#a0a9b2", screenX, 118, 104, 2);
+                drawRect("#4b535b", screenX, 147, 104, 3);
+                for (let rib = 0; rib < 25; rib++) drawRect("#6a747d", screenX + 2 + rib * 4, 121, 1, 24);
+                drawRect("#3f464e", screenX + 51, 119, 2, 28);
+                drawRect("#2a3038", screenX + 44, 130, 3, 5);
+                drawRect("#2a3038", screenX + 57, 130, 3, 5);
+                drawRect("#c0651a", screenX, 143, 104, 2);
+                drawRect("#2a3038", screenX + 8, 124, 12, 8);
+                drawRect(((frameTick >> 5) + index) % 5 ? "#3ddc84" : "#e0a020", screenX + 10, 126, 2, 2);
+                drawRect("#16301f", screenX + 14, 126, 2, 2);
+                drawRect("#b8921a", screenX + 84, 124, 12, 9);
+                drawRect("#222", screenX + 86, 127, 8, 1);
+                drawRect("#222", screenX + 86, 129, 8, 1);
                 if (index % 2) {
-                    drawRect("#cfd6de", screenX + 10, 94, 84, 24);
-                    drawRect("#9aa3ad", screenX + 10, 94, 84, 2);
-                    for (let fanIndex = 0; fanIndex < 3; fanIndex++) drawRect((frameTick >> 2) & 1 ? "#667" : "#889", screenX + 18 + fanIndex * 26, 102, 12, 12)
+                    drawRect("#8c969f", screenX + 10, 96, 84, 22);
+                    drawRect("#aab3bb", screenX + 10, 96, 84, 2);
+                    for (let fan = 0; fan < 3; fan++) {
+                        drawRect("#262c33", screenX + 18 + fan * 26, 101, 14, 13);
+                        drawRect((frameTick >> 2) & 1 ? "#58626c" : "#444c55", screenX + 24 + fan * 26, 102, 2, 11);
+                        drawRect((frameTick >> 2) & 1 ? "#444c55" : "#58626c", screenX + 19 + fan * 26, 107, 12, 2)
+                    }
+                    drawRect("#3a424a", screenX + 96, 100, 3, 18)
                 }
             });
-            drawParallaxLayer(520, .8, cameraX, (index, screenX) => {
-                drawRect("#223", screenX, 64, 20, 86);
-                drawRect("#445", screenX + 2, 66, 16, 4);
-                for (let ledIndex = 0; ledIndex < 5; ledIndex++) drawRect(ledIndex < ((frameTick >> 5) + index) % 6 ? "#3c6" : "#1a3a2a", screenX + 3, 74 + ledIndex * 12, 14, 8)
+            // Maschendrahtzaun
+            drawParallaxLayer(24, .8, cameraX, (index, screenX) => {
+                drawRect("#2e343b", screenX, 126, 2, 24);
+                drawRect("#2e343b", screenX, 126, 24, 1);
+                drawRect("#2e343b", screenX, 148, 24, 1);
+                for (let mesh = 0; mesh < 7; mesh++) drawRect("rgba(170,180,190,.16)", screenX + 3 + mesh * 3, 127, 1, 21)
             });
+            // Leistungstransformator (Kühlrippen, Ausdehnungsgefäß, Durchführungen)
             drawParallaxLayer(340, .9, cameraX, (index, screenX) => {
-                drawRect("#778", screenX, 126, 30, 24);
-                drawRect("#556", screenX + 4, 122, 22, 4);
-                for (let finIndex = 0; finIndex < 4; finIndex++) drawRect("#99a", screenX + 3 + finIndex * 7, 132, 3, 16);
-                drawRect("#ddd", screenX + 4, 114, 3, 8);
-                drawRect("#ddd", screenX + 23, 114, 3, 8)
+                drawRect("#48505a", screenX, 126, 36, 24);
+                drawRect("#5a646e", screenX + 3, 118, 30, 8);
+                drawRect("#39414a", screenX, 126, 36, 2);
+                for (let fin = 0; fin < 8; fin++) drawRect("#343b43", screenX + 3 + fin * 4, 130, 2, 18);
+                for (let bushing = 0; bushing < 3; bushing++) {
+                    drawRect("#9a9078", screenX + 5 + bushing * 12, 104, 4, 14);
+                    drawRect("#b3a98f", screenX + 4 + bushing * 12, 108, 6, 2);
+                    drawRect("#b3a98f", screenX + 4 + bushing * 12, 113, 6, 2);
+                    drawRect("#2a3038", screenX + 5 + bushing * 12, 102, 4, 2)
+                }
             });
         }
     }
@@ -1411,9 +1503,18 @@
                 drawRect(theme.groundColor, screenX, GROUND_Y, 20, 30);
                 drawRect(theme.groundTopColor, screenX, GROUND_Y, 20, 3);
                 if (sceneIndex == 0) drawRect(isAlternateTile ? "#222" : "#fdd835", screenX, GROUND_Y + 3, 20, 2);
-                if (sceneIndex == 5) drawRect(isAlternateTile ? "#3c6" : "#222", screenX, GROUND_Y + 3, 20, 2);
+                if (sceneIndex == 5) {
+                    drawRect(isAlternateTile ? "#40464d" : "#5c636a", screenX, GROUND_Y + 3, 20, 2);
+                    drawRect("#2e3338", screenX, GROUND_Y + 3, 1, 27);
+                    if (isAlternateTile) drawRect("#b8921a", screenX + 3, GROUND_Y + 9, 14, 1)
+                }
                 if (sceneIndex == 6) drawRect(isAlternateTile ? "#00f0ff" : "#ff2a85", screenX, GROUND_Y + 3, 20, 2);
                 if (sceneIndex == 3) drawRect("#6aab3a", screenX + isAlternateTile * 10, GROUND_Y - 2, 2, 3);
+                if (sceneIndex == 2) {
+                    drawRect(isAlternateTile ? "#1c222a" : "#323b45", screenX, GROUND_Y + 3, 20, 2);
+                    drawRect("#0f1419", screenX, GROUND_Y + 3, 1, 27);
+                    for (let hole = 0; hole < 3; hole++) drawRect("#161c23", screenX + 4 + hole * 5, GROUND_Y + 10, 2, 2)
+                }
                 if (sceneIndex < 0) {
                     drawRect(isAlternateTile ? "#2a211b" : "#5b4a3b", screenX, GROUND_Y + 3, 20, 2);
                     drawRect("#0f0c0a", screenX + isAlternateTile * 9 + 3, GROUND_Y - 1, 3, 2);
