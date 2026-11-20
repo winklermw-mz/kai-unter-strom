@@ -348,7 +348,7 @@
         maxHp: 3,
         points: 250,
         defeatMessage: "Ticket geschlossen! Nach nur 6 Wochen!",
-        tauntMessage: "Ihr Ticket wird in 5–10 Werktagen bearbeitet.",
+        tauntMessage: "Freigabe erteilt!",
         palette: { y: "#ffd33d", o: "#d29922", b: "#9e6a03", s: "#79c0ff", d: "#388bfd", w: "#ffffff", k: "#111111" },
         rows: [
             "....yyyyyy......",
@@ -520,6 +520,9 @@
         levelWidth = 3000,
         gaps, groundSegments, platforms, signs, enemies, collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
         movingPlatforms = [], crumblers = [], springs = [], tokens = [],
+        conveyors = [], windZones = [], lasers = [], pendulums = [], fences = [], antigrav = [], pickups = [], npcs = [], boss = null, bossShots = [], deaths = [], ambient = [], pings = [],
+        fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 },
+        powers = { turbo: 0, helm: 0, jump2: 0, bot: 0 }, bot = { x: 0, y: 0 },
         hearts = 3,
         totalScore = 0,
         levelScore = 0,
@@ -538,6 +541,147 @@
         },
         // Liefert das Bodenstück an der X-Position (mit 8px Randpuffer zu Abgründen)
         getGroundSegmentAt = x => groundSegments.find(segment => x >= segment[0] + 8 && x < segment[1] - 8);
+
+    /* ===== Erweiterungen: Mini-Bosse, NPCs, Atmosphäre, Power-ups ===== */
+    const BOSSES = [["Aktenordner-Golem", "AKTE", "#7a6a50", "#d9c9a0"], ["Datenschutz-Koloss", "DSGVO", "#2f5f9f", "#ffd33d"], ["Firewall-Wächter", "SEC", "#9f2f2f", "#ff9f1c"], ["Token-Kraken", "TOKEN", "#6f3f9f", "#ffd84a"], ["Daten-Silo", "DATEN", "#3f7f5f", "#9be3c0"], ["Langsamer IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], ["Skill-Gap-Golem", "SKILL", "#9f5f2f", "#f0d090"]],
+        NPCS = [
+            [["Heinz", ["Früher alles ohne KI. Nur Muskeln!", "Das Schichtbuch? Hab ich im Kopf."]], ["Lotte", ["Spring auf die Kohlewagen!", "Schichtende ist erst um acht."]]],
+            [["Murat", ["Förderband: Gegenlaufen hilft!", "Fernwärme für halb Mainz. Gern!"]], ["Petra", ["Gegner stapeln gibt Kombos!", "Stomps ohne Pause = mehr Punkte."]]],
+            [["Jürgen", ["Der Greifer trägt dich. Hüpf drauf!", "Hier landet alles. Auch Altlasten."]], ["Sabine", ["Flammen warnen erst. Beobachten!", "Müll ist unser Rohstoff."]]],
+            [["Tim", ["Firewall-Laser: Takt abwarten!", "Die Lüfter schieben dich."]], ["Nora", ["Rheinwasser kühlt die Server.", "Token sind teuer. Sammle sie!"]]],
+            [["Olaf", ["Bei Böen nicht gegen den Wind!", "Wind liefert Strom, keinen Rückenwind."]], ["Mia", ["Das Silo am Ende: aufs Haupt springen!", "Data Readiness fängt bei Daten an."]]],
+            [["Karl", ["Kranlasten pendeln. Takt abpassen!", "Termin? Läuft... fast termingerecht."]], ["Jule", ["Der IT-Dienstleister kommt gleich.", "Ticket 4711: in Bearbeitung."]]],
+            [["Elif", ["Zäune stehen unter Strom. Warten!", "Wir speichern Sonne für den Winter."]], ["Ben", ["Power-ups einsammeln lohnt sich!", "Skill-Gap? Wir bilden aus!"]]],
+            [["Dr. Stein", ["Schwerelos! Spring, so hoch du willst.", "Fusion: in 30 Jahren. Immer."]], ["Kai-Fan", ["Flugautos? Endlich Taxi in der Luft.", "Letzter Boss: Gib alles!"]]]
+        ],
+        AMBIENT = [["ash", "rgba(120,85,40,.16)"], ["rain", "rgba(40,60,90,.18)"], ["ember", "rgba(120,40,10,.12)"], ["data", "rgba(0,30,50,.10)"], ["wind", "rgba(255,255,255,.04)"], ["dust", "rgba(255,140,40,.10)"], ["spark", "rgba(20,30,60,.14)"], ["mote", "rgba(0,200,255,.07)"]],
+        POWER_INFO = { turbo: ["T", "#ff8a1f", "Kaffee-Turbo"], helm: ["H", "#ffd33d", "Schutzhelm"], jump2: ["2", "#3a9ad9", "Doppelsprung"], bot: ["KI", "#3ddc84", "KI-Assistent"] };
+
+    const burst = (x, y, colors, count, speed) => {
+            for (let index = 0; index < count; index++) {
+                const angle = Math.random() * 6.28,
+                    velocity = (.3 + Math.random()) * (speed || 1.5);
+                particles.push({ x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity - .5, life: 20 + Math.random() * 20 | 0, color: colors[index % colors.length] })
+            }
+        },
+        bumpCombo = () => {
+            fx.combo++;
+            fx.comboTimer = 150;
+            if (fx.combo > 1) spawnFloatingText(player.x, player.y - 14, "x" + Math.min(5, fx.combo) + " KOMBO!")
+        },
+        addDeath = enemy => {
+            deaths.push({ type: enemy.type, x: enemy.x, y: enemy.y, dir: enemy.direction, t: 0 });
+            burst(enemy.x + 8 * enemy.type.scale, enemy.y + 8 * enemy.type.scale, Object.values(enemy.type.palette), 14, 2)
+        },
+        getWindPush = () => currentLevelIndex == 4 && frameTick % 600 >= 480 ? ((frameTick / 600 | 0) % 2 ? -1 : 1) * .9 : 0,
+        hazardCycle = (x, length, off, warn) => { const c = (frameTick + x * 5) % length; return c < off ? 0 : c < warn ? 1 : 2 },
+        pendulumPosition = pendulum => { const angle = Math.sin(frameTick * pendulum.speed + pendulum.phase) * .75; return [pendulum.x + Math.sin(angle) * pendulum.len, 16 + Math.cos(angle) * pendulum.len] },
+        overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && player.y < y + h;
+
+    // Tötet einen Gegner ohne Stomp (z. B. durch den KI-Assistenten)
+    function killEnemy(enemy) {
+        enemy.isAlive = 0;
+        addDeath(enemy);
+        const points = enemy.type.points || 100;
+        levelScore += points;
+        totalScore += points;
+        spawnFloatingText(enemy.x, enemy.y - 10, "+" + points + " Pkt.")
+    }
+
+    // Aktualisiert Mini-Boss, Mechaniken, Power-ups, NPCs und Effekte (wird von updateGame aufgerufen)
+    function updateExtras(previousBottom, wasOnGround, impactVy) {
+        if (player.onGround && !wasOnGround && impactVy > 2.5) burst(player.x + 5, player.y + PLAYER_HEIGHT, ["#bbb", "#888"], 5, .8);
+        if (powers.turbo > 0 && frameTick % 4 == 0 && player.vx) burst(player.x + 5, player.y + 15, ["#ff8a1f", "#ffd33d"], 2, .6);
+        for (const key in powers) if (powers[key] > 0 && key != "helm") powers[key]--;
+        if (fx.comboTimer > 0 && --fx.comboTimer == 0) fx.combo = 0;
+        // Level-Mechaniken
+        for (const laser of lasers) if (hazardCycle(laser.x, 240, 120, 170) == 2 && overlaps(laser.x, 0, 4, GROUND_Y)) damagePlayer();
+        for (const pendulum of pendulums) { const position = pendulumPosition(pendulum); if (overlaps(position[0] - 6, position[1] - 6, 12, 12)) damagePlayer() }
+        for (const fence of fences) if (hazardCycle(fence.x, 200, 100, 130) == 2 && overlaps(fence.x, GROUND_Y - 22, fence.w, 22)) damagePlayer();
+        if (currentLevelIndex == 4 && frameTick % 600 == 420) spawnFloatingText(player.x - 10, player.y - 20, "Windböe!");
+        if (currentLevelIndex == 1 && frameTick % 700 == 5) fx.lightning = 4;
+        // Power-ups
+        for (const pickup of pickups)
+            if (!pickup.collected && overlaps(pickup.x - 6, pickup.y - 6, 12, 12)) {
+                pickup.collected = 1;
+                powers[pickup.type] = pickup.type == "turbo" ? 480 : pickup.type == "helm" ? 1 : pickup.type == "jump2" ? 720 : 600;
+                spawnFloatingText(pickup.x - 20, pickup.y - 8, POWER_INFO[pickup.type][2] + "!");
+                burst(pickup.x, pickup.y, [POWER_INFO[pickup.type][1], "#fff"], 12, 1.8)
+            }
+        if (powers.bot > 0) {
+            bot.x += (player.x - 14 * player.direction - bot.x) * .08;
+            bot.y += (player.y - 12 + Math.sin(frameTick / 10) * 3 - bot.y) * .1;
+            if (frameTick % 70 == 0) {
+                const target = enemies.filter(enemy => enemy.isAlive && Math.abs(enemy.x - player.x) < 150).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
+                if (target) {
+                    pings.push({ x1: bot.x + 4, y1: bot.y + 4, x2: target.x + 8, y2: target.y + 8, life: 8 });
+                    if (--target.hp < 1) killEnemy(target); else spawnFloatingText(target.x, target.y - 4, "Ping!")
+                }
+            }
+        }
+        // NPCs
+        for (const npc of npcs) if (!npc.met && Math.abs(npc.x - player.x) < 60) {
+            npc.met = 1;
+            levelScore += 50;
+            totalScore += 50;
+            spawnFloatingText(npc.x - 10, GROUND_Y - 40, "+50 Smalltalk")
+        }
+        // Mini-Boss
+        if (boss && boss.isAlive) {
+            if (!boss.active && player.x > boss.x - 330) {
+                boss.active = 1;
+                showBanner("Mini-Boss: " + BOSSES[currentLevelIndex][0] + "!", 2500)
+            }
+            if (boss.active) {
+                const phase = boss.hp <= 1 ? 3 : boss.hp <= Math.ceil(boss.maxHp * .6) ? 2 : 1;
+                boss.dir = player.x + 5 < boss.x + 14 ? -1 : 1;
+                boss.x = Math.max(boss.minX, Math.min(boss.maxX, boss.x + boss.dir * (.4 + .3 * phase)));
+                boss.vy += .25;
+                boss.y += boss.vy;
+                if (boss.y >= GROUND_Y - boss.h) {
+                    boss.y = GROUND_Y - boss.h;
+                    boss.vy = 0;
+                    if (phase > 1 && --boss.jumpTimer <= 0) { boss.vy = -5; boss.jumpTimer = 110 - phase * 20 }
+                }
+                if (--boss.shotTimer <= 0) {
+                    boss.shotTimer = 130 - phase * 25;
+                    for (const vy of phase == 3 ? [-2.4, -1.4, -.4] : [-1.4]) bossShots.push({ x: boss.x + 14, y: boss.y + 8, vx: boss.dir * (1.2 + .3 * phase), vy })
+                }
+                if (boss.inv > 0) boss.inv--;
+                else if (overlaps(boss.x + 2, boss.y + 2, boss.w - 4, boss.h - 2)) {
+                    if (player.vy > 0 && previousBottom <= boss.y + 10) {
+                        boss.hp--;
+                        boss.inv = 45;
+                        player.vy = -6;
+                        bumpCombo();
+                        fx.hitStop = 5;
+                        fx.shake = 6;
+                        burst(boss.x + 14, boss.y + 4, [BOSSES[currentLevelIndex][3], "#fff"], 12, 2);
+                        if (boss.hp < 1) {
+                            boss.isAlive = 0;
+                            const points = 500 * Math.min(5, Math.max(1, fx.combo));
+                            levelScore += points;
+                            totalScore += points;
+                            fx.shake = 14;
+                            burst(boss.x + 14, boss.y + 15, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
+                            spawnFloatingText(boss.x, boss.y - 14, "+" + points + " Pkt.");
+                            showBanner("Mini-Boss besiegt! Die Tür ist frei.", 2500)
+                        } else spawnFloatingText(boss.x, boss.y - 10, "Autsch!")
+                    } else damagePlayer()
+                }
+            }
+        }
+        for (const shot of bossShots) {
+            shot.x += shot.vx;
+            shot.y += shot.vy;
+            shot.vy += .06;
+            if (overlaps(shot.x - 3, shot.y - 3, 6, 7)) { shot.dead = 1; damagePlayer() }
+            if (shot.y > GROUND_Y) shot.dead = 1
+        }
+        bossShots = bossShots.filter(shot => !shot.dead && Math.abs(shot.x - player.x) < 400);
+        deaths = deaths.filter(death => ++death.t < 30);
+        pings = pings.filter(ping => --ping.life > 0)
+    }
 
     // Generiert prozedural Bodenabschnitte, Plattformen, Sammelobjekte, Gegner, Gefahren und Checkpoints
     function buildLevel(levelIndex) {
@@ -742,6 +886,42 @@
             }
         }
 
+        // Level-spezifische Mechaniken, Power-ups, NPCs und Mini-Boss platzieren
+        conveyors = []; windZones = []; lasers = []; pendulums = []; fences = []; antigrav = []; pickups = []; npcs = []; bossShots = []; deaths = []; pings = [];
+        boss = null;
+        const used = [],
+            isFree = (fromX, toX) => fromX > 260 && toX < levelWidth - 440 && hasGroundBetween(fromX, toX) && !hasHazardBetween(fromX, toX) && !hasSignBetween(fromX, toX) && !hasCupBetween(fromX, toX) &&
+                !used.some(range => range[0] < toX + 20 && range[1] > fromX - 20) &&
+                !movingPlatforms.some(mover => (mover.axis == "x" ? mover.min : mover.x) < toX + 20 && (mover.axis == "x" ? mover.max + mover.w : mover.x + mover.w) > fromX - 20) &&
+                !crumblers.some(crumbler => crumbler.x < toX + 20 && crumbler.x + crumbler.w > fromX - 20) && !springs.some(spring => spring.x < toX + 20 && spring.x + 16 > fromX - 20) &&
+                !collectibleXPositions.some(itemX => itemX > fromX - 50 && itemX < toX + 50) && !checkpoints.some(checkpointX => checkpointX > fromX - 20 && checkpointX < toX + 20),
+            place = (count, width, callback, startFraction) => {
+                for (let index = 0; index < count; index++) {
+                    const target = Math.round((levelWidth * (startFraction || 0) + levelWidth * (1 - (startFraction || 0)) * (index + 1) / (count + 1)) / 20) * 20;
+                    for (let offset = 0; offset <= 600; offset += 40)
+                        for (const direction of [1, -1]) {
+                            const x = target + direction * offset;
+                            if (isFree(x, x + width)) { used.push([x, x + width]); callback(x, index); offset = 1e9; break }
+                        }
+                }
+            },
+            mover = (x, y, w, axis, min, max, speed, style) => movingPlatforms.push({ x, y, w, axis, min, max, speed, dir: 1, dx: 0, dy: 0, style });
+        if (levelIndex == 0) place(2, 130, x => mover(x, 138, 30, "x", x, x + 100, .7, "cart"));
+        if (levelIndex == 1) place(3, 120, (x, index) => conveyors.push({ x, w: 120, dir: index % 2 ? -1 : 1 }));
+        if (levelIndex == 2) place(2, 40, x => { mover(x, 110, 34, "y", 84, 130, .7, "grab"); tokens.push({ x: x + 17, y: 70, collected: 0 }) });
+        if (levelIndex == 3) { place(3, 24, x => lasers.push({ x: x + 10 })); place(2, 100, (x, index) => windZones.push({ x, w: 100, dir: index % 2 ? -1 : 1 })) }
+        if (levelIndex == 5) place(3, 190, (x, index) => pendulums.push({ x: x + 95, len: 120, speed: .03 + .005 * index, phase: index * 2 }));
+        if (levelIndex == 6) place(3, 36, x => fences.push({ x, w: 34 }));
+        if (levelIndex == 7) { place(3, 110, x => antigrav.push({ x, w: 100 })); place(2, 200, x => { mover(x, 100, 36, "x", x, x + 160, .9, "car"); tokens.push({ x: x + 18, y: 84, collected: 0 }) }) }
+        const powerTypes = ["turbo", "helm", "jump2", "bot"];
+        place(3, 16, (x, index) => pickups.push({ x: x + 8, y: 128, type: powerTypes[(index + levelIndex) % 4], collected: 0 }), .05);
+        place(2, 24, (x, index) => npcs.push({ x, name: NPCS[levelIndex][index][0], tips: NPCS[levelIndex][index][1], colors: [["#e8643c", "#2e7d4f"], ["#8a4fbf", "#c24a6b"], ["#2fa8a0", "#e0a020"]][(index + levelIndex) % 3], met: 0 }), .02);
+        if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - 30, w: 28, h: 30, hp: 4 + (levelIndex >> 1), maxHp: 4 + (levelIndex >> 1), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
+        ambient = Array.from({ length: 40 }, () => ({ x: Math.random() * 320, y: Math.random() * 150, v: .5 + Math.random() }));
+        powers = { turbo: 0, helm: 0, jump2: 0, bot: 0 };
+        fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 };
+        bot = { x: 40, y: 100 };
+
         // Level-Zustand und Spieler zurücksetzen
         collectedCount = 0;
         hearts = 3;
@@ -780,6 +960,16 @@
     // Verarbeitet Schaden am Spieler inkl. Unverwundbarkeits-Cooldown und Respawn bei 0 Herzen
     function damagePlayer() {
         if (player.invulnerableTimer > 0) return;
+        if (powers.helm) {
+            powers.helm = 0;
+            player.invulnerableTimer = 60;
+            spawnFloatingText(player.x - 8, player.y - 8, "Helm hält!");
+            burst(player.x + 5, player.y + 6, ["#ffd33d", "#fff"], 12, 2);
+            return
+        }
+        fx.flash = 12;
+        fx.shake = 8;
+        fx.combo = 0;
         player.invulnerableTimer = 90;
         player.vy = -3.5;
         hearts--;
@@ -809,7 +999,9 @@
     /* ===== Update ===== */
     // Aktualisiert Physik, Kollisionen, Gegner-KI, Sammelobjekte und Levelziel
     function updateGame() {
+        if (fx.hitStop > 0) { fx.hitStop--; return }
         const wasOnGround = player.onGround;
+        if (wasOnGround) player.usedDouble = 0;
         // Beweglichen Plattformen ihren Schritt machen lassen und den mitfahrenden Spieler mitnehmen
         const previousBottom = player.y + PLAYER_HEIGHT;
         for (const movingPlatform of movingPlatforms) {
@@ -845,7 +1037,7 @@
             } else if (crumbler.state == 2 && --crumbler.timer <= 0) crumbler.state = 0
         }
         for (const spring of springs) if (spring.cooldown > 0) spring.cooldown--; else if (spring.anim > 0) spring.anim--;
-        player.vx = (inputState.right - inputState.left) * 1.7;
+        player.vx = (inputState.right - inputState.left) * 1.7 * (powers.turbo > 0 ? 1.5 : 1);
         if (player.vx) player.direction = player.vx > 0 ? 1 : -1;
 
         // Gepufferten Sprung ausführen, sobald der Spieler Bodenkontakt hat
@@ -854,14 +1046,24 @@
             if (wasOnGround) {
                 player.vy = -5.4;
                 jumpBufferFrames = 0
+            } else if (powers.jump2 > 0 && !player.usedDouble) {
+                player.vy = -5;
+                player.usedDouble = 1;
+                jumpBufferFrames = 0;
+                burst(player.x + 5, player.y + 16, ["#3a9ad9", "#fff"], 8, 1)
             }
         }
 
         // Gravitation anwenden und horizontale Bewegung begrenzen
-        player.vy = Math.min(6, player.vy + .28);
-        player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx));
+        const inAntigrav = antigrav.some(zone => player.x + 5 > zone.x && player.x + 5 < zone.x + zone.w);
+        player.vy = Math.min(inAntigrav ? 2 : 6, player.vy + (inAntigrav ? .13 : .28));
+        let push = getWindPush() * (wasOnGround ? .5 : 1);
+        for (const conveyor of conveyors) if (wasOnGround && player.x + 5 > conveyor.x && player.x + 5 < conveyor.x + conveyor.w) push += conveyor.dir * .9;
+        for (const zone of windZones) if (player.x + 5 > zone.x && player.x + 5 < zone.x + zone.w) push += zone.dir * (wasOnGround ? .5 : 1);
+        player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx + push));
 
         // Vertikale Bewegung und One-Way-Plattform-Kollision beim Fallen prüfen
+        const impactVy = player.vy;
         player.y += player.vy;
         player.onGround = 0;
         // Sprungfedern: schleudern den Spieler nach oben
@@ -898,6 +1100,7 @@
                 }
         }
 
+        updateExtras(previousBottom, wasOnGround, impactVy);
         if (player.invulnerableTimer > 0) player.invulnerableTimer--;
 
         // Absturz in einen Abgrund prüfen
@@ -947,11 +1150,15 @@
             if (player.x + 10 > enemy.x + 2 && player.x < enemy.x + width - 2 && player.y + PLAYER_HEIGHT > enemy.y + 2 && player.y < enemy.y + width - 2) {
                 if (player.vy > 0 && previousBottom <= enemy.y + 6) {
                     enemy.hp--;
+                    bumpCombo();
+                    fx.hitStop = 3;
+                    fx.shake = 3;
                     player.vy = -4.5;
                     enemy.invulnerableTimer = 25;
                     if (enemy.hp < 1) {
                         enemy.isAlive = 0;
-                        const gainedPoints = enemyType.points || 100;
+                        addDeath(enemy);
+                        const gainedPoints = (enemyType.points || 100) * Math.min(5, fx.combo);
                         levelScore += gainedPoints;
                         totalScore += gainedPoints;
                         spawnFloatingText(enemy.x, enemy.y - 12, "+" + gainedPoints + " Pkt.");
@@ -1011,9 +1218,9 @@
 
         // Ausgangstür am Ende des Levels prüfen (erfordert alle Details des Levels)
         if (player.x > levelWidth - 50) {
-            if (collectedCount < collectibles.length) {
+            if (collectedCount < collectibles.length || (boss && boss.isAlive)) {
                 player.x = levelWidth - 52;
-                showBanner("Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Details!", 2500)
+                showBanner(collectedCount < collectibles.length ? "Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Details!" : "Tür verschlossen: Erst den Mini-Boss besiegen!", 2500)
             } else showLevelCompleteOverlay()
         }
     }
@@ -1131,7 +1338,7 @@
             "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte.</p>" +
+            "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
@@ -1640,14 +1847,156 @@
         }
     }
 
+    // Zeichnet Level-Mechaniken, NPCs, Power-ups, Mini-Boss und Todesanimationen
+    function drawMechs(cameraX) {
+        const sx = x => Math.round(x - cameraX);
+        for (const conveyor of conveyors) {
+            drawRect("#2a2f35", sx(conveyor.x), GROUND_Y - 3, conveyor.w, 3);
+            for (let i = 0; i < conveyor.w; i += 8) drawRect("#c9a21a", sx(conveyor.x) + ((i + frameTick * conveyor.dir * .5) % conveyor.w + conveyor.w) % conveyor.w, GROUND_Y - 3, 3, 3);
+            drawRect("#666", sx(conveyor.x) - 2, GROUND_Y - 4, 4, 4);
+            drawRect("#666", sx(conveyor.x + conveyor.w) - 2, GROUND_Y - 4, 4, 4)
+        }
+        for (const zone of windZones) {
+            drawRect("rgba(180,220,255,.07)", sx(zone.x), 60, zone.w, 90);
+            for (let k = 0; k < 6; k++) drawRect("rgba(220,240,255,.55)", sx(zone.x) + ((frameTick * zone.dir * 1.2 + k * zone.w / 6) % zone.w + zone.w) % zone.w, 70 + k * 13 % 70, 6, 1)
+        }
+        for (const laser of lasers) {
+            const state = hazardCycle(laser.x, 240, 120, 170);
+            drawRect("#3a424a", sx(laser.x) - 3, 0, 10, 5);
+            drawRect("#3a424a", sx(laser.x) - 3, GROUND_Y - 3, 10, 3);
+            if (state == 1 && (frameTick >> 2) & 1) drawRect("rgba(255,80,80,.5)", sx(laser.x) + 1, 5, 1, GROUND_Y - 8);
+            if (state == 2) { drawRect("rgba(255,60,60,.3)", sx(laser.x) - 1, 5, 6, GROUND_Y - 8); drawRect("#ff4040", sx(laser.x), 5, 4, GROUND_Y - 8); drawRect("#fff", sx(laser.x) + 1, 5, 2, GROUND_Y - 8) }
+        }
+        for (const pendulum of pendulums) {
+            const position = pendulumPosition(pendulum);
+            context.strokeStyle = "#222";
+            context.beginPath();
+            context.moveTo(sx(pendulum.x), 16);
+            context.lineTo(sx(position[0]), position[1]);
+            context.stroke();
+            drawRect("#444", sx(pendulum.x) - 3, 12, 6, 5);
+            drawRect("#e8b020", sx(position[0]) - 6, position[1] - 6, 12, 12);
+            drawRect("#222", sx(position[0]) - 6, position[1] - 1, 12, 3)
+        }
+        for (const fence of fences) {
+            const state = hazardCycle(fence.x, 200, 100, 130);
+            drawRect("#6b727c", sx(fence.x), GROUND_Y - 22, 3, 22);
+            drawRect("#6b727c", sx(fence.x + fence.w) - 3, GROUND_Y - 22, 3, 22);
+            drawRect(state == 1 && (frameTick >> 2) & 1 ? "#ffd84a" : "#3a424a", sx(fence.x) + 3, GROUND_Y - 20, fence.w - 6, 1);
+            if (state == 2) for (let x = 3; x < fence.w - 3; x += 3) drawRect(x % 2 ? "#fff" : "#7df", sx(fence.x) + x, GROUND_Y - 6 - (x * 7 + frameTick) % 14, 2, 3)
+        }
+        for (const zone of antigrav) {
+            drawRect("rgba(0,240,255,.08)", sx(zone.x), 40, zone.w, 110);
+            for (let k = 0; k < 6; k++) drawRect("rgba(180,255,255,.6)", sx(zone.x) + 8 + k * 16, 148 - (frameTick * .6 + k * 23) % 100, 2, 2)
+        }
+        for (const mover of movingPlatforms) {
+            if (!mover.style) continue;
+            const x = sx(mover.x), y = Math.round(mover.y);
+            if (mover.style == "cart") { drawRect("#111", x + 3, y + 8, 5, 4); drawRect("#111", x + mover.w - 8, y + 8, 5, 4); drawRect("#1c1c1c", x + 2, y - 3, mover.w - 4, 3) }
+            if (mover.style == "grab") { drawRect("#222", x + mover.w / 2, 0, 1, y); drawRect("#e8b020", x + mover.w / 2 - 3, y - 3, 7, 3) }
+            if (mover.style == "car") { drawRect("#7df", x + 4, y - 4, mover.w - 8, 4); drawRect("#fff", x + mover.w - 3, y + 2, 3, 2); drawRect("rgba(0,240,255,.5)", x + 6, y + 8, mover.w - 12, 2) }
+        }
+        for (const pickup of pickups) {
+            if (pickup.collected) continue;
+            const x = sx(pickup.x), y = Math.round(pickup.y + Math.sin(frameTick / 12 + pickup.x) * 2), info = POWER_INFO[pickup.type];
+            drawCircle("rgba(255,255,255,.25)", x, y, 8);
+            drawCircle(info[1], x, y, 6);
+            context.fillStyle = "#fff";
+            context.font = "bold 6px Arial";
+            context.fillText(info[0], x - info[0].length * 1.7, y + 2.5)
+        }
+        for (const npc of npcs) {
+            const x = sx(npc.x);
+            if (x < -30 || x > 340) continue;
+            drawSprite(PLAYER_FRAME_IDLE, Object.assign({}, PLAYER_PALETTE, { y: npc.colors[0], o: npc.colors[0], b: npc.colors[1] }), x, GROUND_Y - PLAYER_HEIGHT, 1, player.x < npc.x);
+            if (Math.abs(player.x - npc.x) < 80) {
+                const text = npc.tips[(frameTick / 360 | 0) % npc.tips.length], width = text.length * 3.6 + 8;
+                context.font = "bold 6px Arial";
+                drawRect("#222", x - width / 2 + 5, GROUND_Y - 41, width + 2, 15);
+                drawRect("#fff", x - width / 2 + 6, GROUND_Y - 40, width, 13);
+                drawRect("#fff", x + 3, GROUND_Y - 27, 3, 3);
+                context.fillStyle = "#888";
+                context.fillText(npc.name, x - width / 2 + 8, GROUND_Y - 36);
+                context.fillStyle = "#111";
+                context.fillText(text, x - width / 2 + 8, GROUND_Y - 30)
+            }
+        }
+        for (const death of deaths) if ((death.t >> 1) & 1) drawSprite(death.type.rows, death.type.palette, sx(death.x), death.y - death.t, death.type.scale, death.dir < 0);
+        if (boss && boss.isAlive && !(boss.inv > 0 && (frameTick >> 1) & 1)) {
+            const info = BOSSES[currentLevelIndex], x = sx(boss.x), y = Math.round(boss.y);
+            drawRect("#111", x + 3, y + 26, 8, 4);
+            drawRect("#111", x + 17, y + 26, 8, 4);
+            drawRect(info[2], x - 4, y + 10, 4, 10);
+            drawRect(info[2], x + 28, y + 10, 4, 10);
+            drawRect(info[2], x, y + 8, 28, 18);
+            drawRect(info[3], x + 2, y + 13, 24, 8);
+            context.font = "bold 6px Arial";
+            context.fillStyle = "#111";
+            context.fillText(info[1], x + 14 - info[1].length * 1.8, y + 20);
+            drawRect(info[2], x + 4, y, 20, 10);
+            drawRect(info[3], x + 3, y - 2, 22, 3);
+            drawRect("#fff", x + 8, y + 4, 4, 3);
+            drawRect("#fff", x + 16, y + 4, 4, 3);
+            drawRect("#c00", x + 9 + boss.dir, y + 5, 2, 2);
+            drawRect("#c00", x + 17 + boss.dir, y + 5, 2, 2);
+            drawRect("#111", x + 7, y + 2, 6, 1);
+            drawRect("#111", x + 15, y + 2, 6, 1);
+            drawRect("#300", x, y - 8, 28, 3);
+            drawRect("#e33", x, y - 8, 28 * boss.hp / boss.maxHp, 3);
+            if (boss.active) { context.fillStyle = "#fff"; context.fillText(info[0], x + 14 - info[0].length * 1.8, y - 11) }
+        }
+    }
+
+    // Zeichnet Boss-Projektile, Power-up-Effekte, Atmosphäre und Kombo-/Power-up-Anzeige
+    function drawFx(cameraX) {
+        const sx = x => Math.round(x - cameraX);
+        for (const shot of bossShots) { drawRect(BOSSES[currentLevelIndex][3], sx(shot.x) - 3, shot.y - 3, 6, 7); drawRect("#111", sx(shot.x) - 2, shot.y - 1, 4, 1) }
+        if (powers.helm) { context.strokeStyle = "rgba(255,211,61,.8)"; context.beginPath(); context.arc(sx(player.x) + 5, player.y + 9, 12, 0, 6.28); context.stroke() }
+        if (powers.bot > 0) { drawRect("#3ddc84", sx(bot.x), bot.y, 8, 7); drawRect("#111", sx(bot.x) + 2, bot.y + 2, 1, 2); drawRect("#111", sx(bot.x) + 5, bot.y + 2, 1, 2); drawRect("#3ddc84", sx(bot.x) + 3, bot.y - 3, 2, 3) }
+        for (const ping of pings) { context.strokeStyle = "rgba(61,220,132," + ping.life / 8 + ")"; context.beginPath(); context.moveTo(sx(ping.x1), ping.y1); context.lineTo(sx(ping.x2), ping.y2); context.stroke() }
+        const kind = AMBIENT[currentLevelIndex][0], wind = currentLevelIndex == 4 ? getWindPush() || -.4 : 0;
+        ambient.forEach((p, index) => {
+            if (kind == "ash") { p.y += .3 * p.v; p.x += Math.sin(frameTick / 40 + index) * .2 - .1; drawRect("rgba(40,35,30,.7)", p.x, p.y, 1 + index % 2, 1 + index % 2) }
+            if (kind == "rain") { p.y += 4 * p.v; p.x -= 1; drawRect("rgba(200,220,255,.5)", p.x, p.y, 1, 5) }
+            if (kind == "ember") { p.y -= .5 * p.v; p.x += Math.sin(frameTick / 20 + index) * .3; drawRect(index % 2 ? "#ff8a1f" : "#ffd33d", p.x, p.y, 1 + index % 2, 1 + index % 2) }
+            if (kind == "data") { p.y += 1.2 * p.v; drawRect(index % 2 ? "rgba(61,220,132,.6)" : "rgba(43,208,240,.6)", p.x, p.y, 1, 3) }
+            if (kind == "wind") { p.x += 3 * p.v * wind; drawRect("rgba(255,255,255," + (.15 + Math.abs(wind) * .3) + ")", p.x, p.y, 6, 1) }
+            if (kind == "dust") { p.y += .2; p.x -= .3; drawRect("rgba(220,190,130,.5)", p.x, p.y, 1, 1) }
+            if (kind == "spark") { p.y += .4 * p.v; if ((frameTick + index) % 20 < 3) drawRect("#ffe066", p.x, p.y, 1, 1) }
+            if (kind == "mote") { p.y -= .25 * p.v; p.x += Math.sin(frameTick / 30 + index) * .2; drawRect("rgba(120,255,255,.6)", p.x, p.y, 1, 1) }
+            if (p.y > 150) { p.y = 0; p.x = Math.random() * 320 } else if (p.y < 0) { p.y = 150; p.x = Math.random() * 320 }
+            if (p.x < 0) p.x = 320; else if (p.x > 320) p.x = 0
+        });
+        if (fx.lightning > 0) drawRect("rgba(255,255,255," + fx.lightning * .06 + ")", 0, 0, 320, 180), fx.lightning--;
+        if (fx.flash > 0) drawRect("rgba(255,40,40," + fx.flash * .02 + ")", 0, 0, 320, 180), fx.flash--;
+        context.font = "bold 7px Arial";
+        if (fx.combo > 1) {
+            context.fillStyle = "#ffd84a";
+            context.fillText("KOMBO x" + Math.min(5, fx.combo), 130, 12);
+            drawRect("#ffd84a", 130, 14, fx.comboTimer / 150 * 40, 2)
+        }
+        let row = 0;
+        for (const key in powers) if (powers[key] > 0) {
+            const info = POWER_INFO[key];
+            drawRect(info[1], 4, 20 + row * 10, 6, 6);
+            context.fillStyle = "#fff";
+            context.fillText(info[2], 13, 26 + row * 10);
+            if (key != "helm") drawRect(info[1], 70, 22 + row * 10, powers[key] / (key == "turbo" ? 480 : key == "jump2" ? 720 : 600) * 30, 2);
+            row++
+        }
+    }
+
     // Rendert einen kompletten Frame inklusive Kamera, Boden, Plattformen, Entitäten und HUD
     function renderFrame() {
         frameTick++;
+        context.save();
+        if (fx.shake > 0) { fx.shake--; context.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)) }
         // Kamera dem Spieler mit horizontalem Offset folgen lassen und an Levelgrenzen klemmen
         const cameraX = Math.max(0, Math.min(levelWidth - 320, Math.round(player.x - 140))),
             theme = LEVEL_THEMES[currentLevelIndex],
             sceneIndex = currentLevelIndex - 1;
         drawBackground(cameraX);
+        drawRect(AMBIENT[currentLevelIndex][1], 0, 0, 320, 150);
 
         // Kachelbasierten Boden und animierte Flüssigkeit in Abgründen zeichnen
         for (let worldX = Math.floor(cameraX / 20) * 20; worldX < cameraX + 340; worldX += 20) {
@@ -1790,7 +2139,7 @@
         if (exitDoorScreenX < 340) {
             drawRect("#445", exitDoorScreenX, 98, 30, 52);
             drawRect("#223", exitDoorScreenX + 3, 102, 24, 48);
-            drawRect(collectedCount == collectibles.length ? "#7fb523" : "#f33", exitDoorScreenX + 10, 106, 10, 6)
+            drawRect(collectedCount == collectibles.length && !(boss && boss.isAlive) ? "#7fb523" : "#f33", exitDoorScreenX + 10, 106, 10, 6)
         }
 
         // Noch nicht eingesammelte Sammelobjekte und Kaffeebecher zeichnen
@@ -1808,6 +2157,8 @@
             drawRect("#fff", screenX + 7, cup.y + 2, 2, 4);
             drawRect("rgba(255,255,255,.6)", screenX + 2, cup.y - 4 - ((frameTick >> 3) % 3), 1, 2)
         }
+
+        drawMechs(cameraX);
 
         // Aktive Gegner inkl. Treffer-Blinken und Lebensbalken zeichnen
         for (const enemy of enemies) {
@@ -1833,6 +2184,8 @@
             drawSprite(currentSprite, PLAYER_PALETTE, player.x - 1 - cameraX, player.y, 1, player.direction < 0);
         }
 
+        drawFx(cameraX);
+
         // Partikel und aufsteigende Floating-Texte zeichnen
         for (const particle of particles) drawRect(particle.color, particle.x - cameraX, particle.y, 2, 2);
         context.font = "bold 7px Arial";
@@ -1845,6 +2198,8 @@
             context.fillStyle = "#fff";
             context.fillText(floatingText.text, screenX, floatingText.y)
         }
+
+        context.restore();
 
         // HUD nur aktualisieren, wenn sich der Anzeigetext geändert hat
         const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length + " · Score: " + totalScore;
