@@ -114,6 +114,48 @@
         "Verstecktes Plasma-Labor"
     ];
 
+    // Wählbare Schwierigkeitsgrade
+    const DIFFICULTIES = {
+        einfach: {
+            label: "Einfach",
+            startHearts: 3,
+            respawnHearts: 3,
+            enemySpeedMult: 0.8,
+            projectileSpeedMult: 0.75,
+            shootCooldownMult: 1.35,
+            hazardSpeedMult: 0.8,
+            scoreMult: 0.8
+        },
+        mittel: {
+            label: "Mittel",
+            startHearts: 3,
+            respawnHearts: 3,
+            enemySpeedMult: 1.0,
+            projectileSpeedMult: 1.0,
+            shootCooldownMult: 1.0,
+            hazardSpeedMult: 1.0,
+            scoreMult: 1.0
+        },
+        schwer: {
+            label: "Schwer",
+            startHearts: 2,
+            respawnHearts: 2,
+            enemySpeedMult: 1.25,
+            projectileSpeedMult: 1.3,
+            shootCooldownMult: 0.72,
+            hazardSpeedMult: 1.2,
+            scoreMult: 1.35
+        }
+    };
+    let currentDifficultyKey = "mittel";
+    const getDiff = () => DIFFICULTIES[currentDifficultyKey] || DIFFICULTIES.mittel;
+    const awardPoints = basePoints => {
+        const pts = Math.max(1, Math.round(basePoints * getDiff().scoreMult));
+        levelScore += pts;
+        totalScore += pts;
+        return pts;
+    };
+
     // Visuelle Level-Themen, Farben, Gefahrentypen (0: Dampf, 1: Flammen, 2: Funken) und Schildtexte
     const LEVEL_THEMES = [{
         name: "Die Vergangenheit",
@@ -282,7 +324,7 @@
         speed: .4,
         maxHp: 2,
         points: 200,
-        defeatMessage: "Versunken in den Fluten!",
+        defeatMessage: "Zusammenhänge verstanden!",
         palette: { m: "#6e5638", d: "#463520", g: "#56d364", l: "#2ea043", y: "#e3b341", k: "#111111" },
         rows: [
             "....gg..........",
@@ -401,7 +443,7 @@
             "......dd......dd..."
         ]
     }, {
-        // Spezieller Gegner 2: Frontalschild – blockt Stomps von vorn, verwundbar nur von hinten/oben
+        // Spezieller Gegner 2: Aktivist mit Plakat – blockt Stomps von vorn, verwundbar nur von hinten/oben
         name: "Aktivist",
         speed: .45,
         frontShield: 1,
@@ -817,7 +859,11 @@
             return total;
         },
         ventState = vent => { const c = (frameTick + vent.phase) % 260; return c < 70 ? 0 : c < 130 ? 1 : 2 },
-        hazardCycle = (x, length, off, warn) => { const c = (frameTick + x * 5) % length; return c < off ? 0 : c < warn ? 1 : 2 },
+        hazardCycle = (x, length, off, warn) => {
+            const mult = getDiff().hazardSpeedMult,
+                c = ((frameTick * mult) + x * 5) % length;
+            return c < off ? 0 : c < warn ? 1 : 2
+        },
         pendulumPosition = pendulum => { const angle = Math.sin(frameTick * pendulum.speed + pendulum.phase) * .75; return [pendulum.x + Math.sin(angle) * pendulum.len, 16 + Math.cos(angle) * pendulum.len] },
         overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && player.y < y + h;
 
@@ -921,9 +967,7 @@
                     room.unlocked = 1;
                     room.discovered = 1;
                     foundSecretsCount++;
-                    const bonus = 150;
-                    levelScore += bonus;
-                    totalScore += bonus;
+                    const bonus = awardPoints(150);
                     fx.shake = 4;
                     burst(room.wallX + room.wallW / 2, room.platformY - 16, ["#ffd84a", "#00f0ff", "#ffffff"], 18, 2.2);
                     spawnFloatingText(room.wallX - 18, room.wallTop - 8, room.name + "! +" + bonus);
@@ -942,9 +986,8 @@
             for (const token of room.tokens) {
                 if (!token.collected && overlaps(token.x - 4, token.y - 4, 8, 8)) {
                     token.collected = 1;
-                    levelScore += 25;
-                    totalScore += 25;
-                    spawnFloatingText(token.x - 6, token.y - 6, "+25");
+                    const pts = awardPoints(25);
+                    spawnFloatingText(token.x - 6, token.y - 6, "+" + pts);
                     burst(token.x, token.y, ["#ffd84a", "#fff"], 6, 1.2);
                 }
             }
@@ -964,9 +1007,8 @@
                     hearts++;
                     spawnFloatingText(room.cup.x, room.cup.y - 6, "+1 Motivation");
                 } else {
-                    levelScore += 50;
-                    totalScore += 50;
-                    spawnFloatingText(room.cup.x, room.cup.y - 6, "+50 Kaffee!");
+                    const pts = awardPoints(50);
+                    spawnFloatingText(room.cup.x, room.cup.y - 6, "+" + pts + " Kaffee!");
                 }
             }
         }
@@ -1007,9 +1049,7 @@
         enemy.isAlive = 0;
         addDeath(enemy);
         if (enemy.type.splitsOnDeath) spawnSplitChildren(enemy);
-        const points = enemy.type.points || 100;
-        levelScore += points;
-        totalScore += points;
+        const points = awardPoints(enemy.type.points || 100);
         spawnFloatingText(enemy.x, enemy.y - 10, "+" + points + " Pkt.")
     }
 
@@ -1049,8 +1089,7 @@
         // NPCs
         for (const npc of npcs) if (!npc.met && Math.abs(npc.x - player.x) < 60) {
             npc.met = 1;
-            levelScore += 50;
-            totalScore += 50;
+            awardPoints(50);
             spawnFloatingText(npc.x - 10, GROUND_Y - 40, "+50 Smalltalk")
         }
         // Mini-Boss
@@ -1060,9 +1099,10 @@
                 showBanner("Mini-Boss: " + BOSSES[currentLevelIndex][0] + "!", 2500)
             }
             if (boss.active) {
+                const diff = getDiff();
                 const phase = boss.hp <= 1 ? 3 : boss.hp <= Math.ceil(boss.maxHp * .6) ? 2 : 1;
                 boss.dir = player.x + 5 < boss.x + 14 ? -1 : 1;
-                boss.x = Math.max(boss.minX, Math.min(boss.maxX, boss.x + boss.dir * (.4 + .3 * phase)));
+                boss.x = Math.max(boss.minX, Math.min(boss.maxX, boss.x + boss.dir * (.4 + .3 * phase) * diff.enemySpeedMult));
                 boss.vy += .25;
                 boss.y += boss.vy;
                 if (boss.y >= GROUND_Y - boss.h) {
@@ -1071,8 +1111,8 @@
                     if (phase > 1 && --boss.jumpTimer <= 0) { boss.vy = -5; boss.jumpTimer = 110 - phase * 20 }
                 }
                 if (--boss.shotTimer <= 0) {
-                    boss.shotTimer = 130 - phase * 25;
-                    for (const vy of phase == 3 ? [-2.4, -1.4, -.4] : [-1.4]) bossShots.push({ x: boss.x + 14, y: boss.y + 8, vx: boss.dir * (1.2 + .3 * phase), vy })
+                    boss.shotTimer = Math.max(45, Math.round((130 - phase * 25) * diff.shootCooldownMult));
+                    for (const vy of phase == 3 ? [-2.4, -1.4, -.4] : [-1.4]) bossShots.push({ x: boss.x + 14, y: boss.y + 8, vx: boss.dir * (1.2 + .3 * phase) * diff.projectileSpeedMult, vy })
                 }
                 if (boss.inv > 0) boss.inv--;
                 else if (overlaps(boss.x + 2, boss.y + 2, boss.w - 4, boss.h - 2)) {
@@ -1086,9 +1126,7 @@
                         burst(boss.x + 14, boss.y + 4, [BOSSES[currentLevelIndex][3], "#fff"], 12, 2);
                         if (boss.hp < 1) {
                             boss.isAlive = 0;
-                            const points = 500 * Math.min(5, Math.max(1, fx.combo));
-                            levelScore += points;
-                            totalScore += points;
+                            const points = awardPoints(500 * Math.min(5, Math.max(1, fx.combo)));
                             fx.shake = 14;
                             burst(boss.x + 14, boss.y + 15, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
                             spawnFloatingText(boss.x, boss.y - 14, "+" + points + " Pkt.");
@@ -1244,14 +1282,14 @@
         // - Drohne (7): NICHT im ersten Level (levelIndex === 0), dafür in allen anderen (1..7)
         // - Fusionsteiler (9): NUR im letzten Level (isFinalLevel)
         const getLevelSpecialEnemyIndex = (idx, rngVal) => {
-            if (levelIndex === 0) return rngVal < .65 ? 8 : 11; // Schildträger & Böen-Wächter (keine Drohne, kein Fusionsteiler)
+            if (levelIndex === 0) return rngVal < .65 ? 8 : 11; // Aktivist mit Plakat & Böen-Wächter (keine Drohne, kein Fusionsteiler)
             if (isFinalLevel) {
                 if (idx % 3 === 0) return 9; // Fusionsteiler nur hier
-                return rngVal < .55 ? 7 : 8; // Drohne & Schildträger
+                return rngVal < .55 ? 7 : 8; // Drohne & Aktivist mit Plakat
             }
-            // Level 2 bis 7 (levelIndex 1..6): Drohne immer dabei, kombiniert mit Schildträger / Böen-Wächter
+            // Level 2 bis 7 (levelIndex 1..6): Drohne immer dabei, kombiniert mit Aktivist / Böen-Wächter
             if (rngVal < .45) return 7; // Drohne
-            if (levelIndex === 1 || levelIndex === 2) return 8; // Bunker-Schildträger
+            if (levelIndex === 1 || levelIndex === 2) return 8; // Aktivist mit Plakat
             if (levelIndex === 4 || levelIndex === 6) return 11; // Böen-Wächter
             return idx % 2 === 0 ? 8 : 11;
         };
@@ -1399,7 +1437,7 @@
 
         // Level-Zustand und Spieler zurücksetzen
         collectedCount = 0;
-        hearts = 3;
+        hearts = getDiff().startHearts;
         levelScore = 0;
         levelTimeMs = 0;
         activeCheckpointX = 40;
@@ -1451,7 +1489,7 @@
         hearts--;
         spawnFloatingText(player.x, player.y - 6, getRandomElement(DAMAGE_QUOTES));
         if (hearts < 1) {
-            hearts = 3;
+            hearts = getDiff().respawnHearts;
             showBanner("Zu viele Arbeitskreise! Kaffee nachgefüllt.", 2500);
             respawnPlayer()
         }
@@ -1468,7 +1506,8 @@
 
     // Berechnet den aktuellen Gefahrenzustand (0 = aus, 1 = Vorwarnung, 2 = aktiv/schädlich)
     const getHazardState = hazard => {
-        const cycle = (frameTick + hazard[0] * 7) % 200;
+        const mult = getDiff().hazardSpeedMult,
+            cycle = ((frameTick * mult) + hazard[0] * 7) % 200;
         return cycle < 110 ? 0 : cycle < 140 ? 1 : 2
     };
 
@@ -1476,6 +1515,7 @@
     // Aktualisiert Physik, Kollisionen, Gegner-KI, Sammelobjekte und Levelziel
     function updateGame() {
         if (fx.hitStop > 0) { fx.hitStop--; return }
+        const diff = getDiff();
         const wasOnGround = player.onGround;
         if (wasOnGround) player.usedDouble = 0;
         // Beweglichen Plattformen ihren Schritt machen lassen und den mitfahrenden Spieler mitnehmen
@@ -1618,14 +1658,14 @@
             // Spezialverhalten 1: Ziel-Drohne richtet sich auf Kai aus und feuert Schüsse ab
             if (enemyType.aimDrone && distToKai < 210) {
                 enemy.direction = playerCenterX >= centerX ? 1 : -1;
-                enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x + enemy.direction * enemyType.speed * .65));
+                enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x + enemy.direction * enemyType.speed * .65 * diff.enemySpeedMult));
                 enemy.y = 88 + Math.sin(frameTick / 20 + enemy.phase) * 14 + (playerCenterY - 96) * .12;
                 if (--enemy.shootTimer <= 0) {
-                    enemy.shootTimer = 115;
+                    enemy.shootTimer = Math.max(45, Math.round(115 * diff.shootCooldownMult));
                     const dx = playerCenterX - centerX,
                         dy = playerCenterY - centerY,
                         len = Math.hypot(dx, dy) || 1,
-                        spd = 1.65;
+                        spd = 1.65 * diff.projectileSpeedMult;
                     enemyProjectiles.push({
                         x: centerX,
                         y: centerY,
@@ -1637,7 +1677,7 @@
                     burst(centerX, centerY, ["#ffd33d", "#ff4d4d"], 4, .8);
                 }
             } else {
-                enemy.x += enemy.direction * enemyType.speed;
+                enemy.x += enemy.direction * enemyType.speed * diff.enemySpeedMult;
                 if (enemy.x < enemy.minX || enemy.x + width > enemy.maxX) {
                     enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x));
                     enemy.direction *= -1;
@@ -1677,7 +1717,7 @@
             }
             if (player.x + 10 > enemy.x + 2 && player.x < enemy.x + width - 2 && player.y + PLAYER_HEIGHT > enemy.y + 2 && player.y < enemy.y + height - 2) {
                 if (player.vy > 0 && previousBottom <= enemy.y + 7) {
-                    // Spezialverhalten 2: Frontalschild blockt Angriffe von der Blickrichtung (Vorderseite) aus
+                    // Spezialverhalten 2: Demo-Plakat blockt Angriffe von der Blickrichtung (Vorderseite) aus
                     const isFrontHit = enemyType.frontShield && (
                         (enemy.direction > 0 && playerCenterX >= centerX - 1) ||
                         (enemy.direction < 0 && playerCenterX <= centerX + 1)
@@ -1686,8 +1726,8 @@
                         player.vy = -4.6;
                         enemy.invulnerableTimer = 18;
                         fx.shake = 3;
-                        burst(centerX + enemy.direction * (width / 2), enemy.y + 4, ["#ffd33d", "#c9d1d9"], 7, 1.3);
-                        spawnFloatingText(enemy.x - 10, enemy.y - 8, "Schild! Von hinten!");
+                        burst(centerX + enemy.direction * (width / 2), enemy.y + 4, ["#da3633", "#ffd33d", "#f0f6fc"], 7, 1.3);
+                        spawnFloatingText(enemy.x - 10, enemy.y - 8, "Plakat! Von hinten!");
                         continue;
                     }
 
@@ -1701,9 +1741,7 @@
                         enemy.isAlive = 0;
                         addDeath(enemy);
                         if (enemyType.splitsOnDeath) spawnSplitChildren(enemy);
-                        const gainedPoints = (enemyType.points || 100) * Math.min(5, fx.combo);
-                        levelScore += gainedPoints;
-                        totalScore += gainedPoints;
+                        const gainedPoints = awardPoints((enemyType.points || 100) * Math.min(5, fx.combo));
                         spawnFloatingText(enemy.x, enemy.y - 12, "+" + gainedPoints + " Pkt.");
                         spawnFloatingText(enemy.x, enemy.y - 4, enemyType.defeatMessage);
                     } else spawnFloatingText(enemy.x, enemy.y - 4, getRandomElement(ENEMY_HIT_QUOTES))
@@ -1750,9 +1788,8 @@
         for (const token of tokens)
             if (!token.collected && player.x + 10 > token.x - 4 && player.x < token.x + 4 && player.y + PLAYER_HEIGHT > token.y - 4 && player.y < token.y + 4) {
                 token.collected = 1;
-                levelScore += 25;
-                totalScore += 25;
-                spawnFloatingText(token.x - 6, token.y - 6, "+25");
+                const pts = awardPoints(25);
+                spawnFloatingText(token.x - 6, token.y - 6, "+" + pts);
                 for (let index = 0; index < 6; index++) particles.push({ x: token.x, y: token.y, vx: Math.cos(index * 1.05) * 1.2, vy: Math.sin(index * 1.05) * 1.2 - .5, life: 20, color: "#ffd84a" })
             }
 
@@ -1807,7 +1844,7 @@
     function startLevel(levelIndex) {
         buildLevel(levelIndex);
         const pillar = PILLARS[levelIndex];
-        showOverlay("<div class=eb>Level " + (levelIndex + 1) + " von " + LEVEL_COUNT + " · " + pillar.title + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1><p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
+        showOverlay("<div class=eb>Level " + (levelIndex + 1) + " von " + LEVEL_COUNT + " · " + pillar.title + " · Stufe: " + getDiff().label + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1><p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
         querySelector("#go").onclick = hideOverlay;
     }
 
@@ -1816,7 +1853,7 @@
         const pillar = PILLARS[currentLevelIndex],
             isLastLevel = currentLevelIndex == LEVEL_COUNT - 1;
         showOverlay(
-            "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft</div>" +
+            "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
             "<p class=score-box>" +
                 "<strong>Level-Score:</strong> +" + levelScore + " Punkte &nbsp;|&nbsp; <strong>Gesamt-Score:</strong> " + totalScore + " Punkte<br>" +
@@ -1834,7 +1871,7 @@
     // Zeigt den Abschlussbildschirm nach dem letzten Level inklusive Gesamt-Score und Gesamt-Zeit
     function showGameCompleteOverlay() {
         showOverlay(
-            "<div class=eb>Rundgang abgeschlossen</div>" +
+            "<div class=eb>Rundgang abgeschlossen · Stufe: " + getDiff().label + "</div>" +
             "<h1>KAI hat seinen Rundgang durch die Geschichte der KMW und ihrer Anlagen abgeschlossen</h1>" +
             "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong> &nbsp;|&nbsp; ⏱ <strong>Gesamt-Zeit: " + formatDuration(totalTimeMs) + "</strong></p>" +
             "<ol>" + PILLARS.map(pillar => "<li><b>" + pillar.title + "</b>: " + pillar.summary + "</li>").join("") + "</ol>" +
@@ -1879,7 +1916,7 @@
         return previewCanvas.toDataURL();
     }
 
-    // Zeigt den Startbildschirm inklusive Gegnerübersicht und Steuerungshinweisen
+    // Zeigt den Startbildschirm inklusive Schwierigkeitswahl (kleiner, mittlerer, großer KAI), Gegnerübersicht und Steuerungshinweisen
     function showTitleScreen() {
         totalScore = 0;
         totalTimeMs = 0;
@@ -1888,7 +1925,7 @@
         const enemyGalleryHtml = "<div class=enemy-gallery>" + visibleEnemyTypes.map(enemyType => {
             let extraTag = "";
             if (enemyType.aimDrone) extraTag = " · Schießt";
-            else if (enemyType.frontShield) extraTag = " · Schild vorn";
+            else if (enemyType.frontShield) extraTag = " · Plakat vorn";
             else if (enemyType.splitsOnDeath) extraTag = " · Teilt sich";
             else if (enemyType.gustEmitter) extraTag = " · Böen";
             return "<div class=enemy-card>" +
@@ -1900,19 +1937,55 @@
             "</div>";
         }).join("") + "</div>";
 
+        const kaiSrc = createPlayerPreviewDataUrl();
+        const kaiSizes = {
+            einfach: { w: 26, h: 37 },
+            mittel: { w: 38, h: 54 },
+            schwer: { w: 52, h: 74 }
+        };
+        const difficultyPickerHtml =
+            "<div class=diff-picker style='display:flex;align-items:flex-end;justify-content:center;gap:18px;flex-wrap:wrap;margin:12px 0 8px'>" +
+            Object.entries(DIFFICULTIES).map(([key, cfg]) => {
+                const selected = key === currentDifficultyKey;
+                const sz = kaiSizes[key] || kaiSizes.mittel;
+                return "<div role=button tabindex=0 class=diff-kai data-diff='" + key + "' aria-pressed='" + (selected ? "true" : "false") + "' style='" +
+                    "display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer;padding:8px 12px;border-radius:8px;user-select:none;" +
+                    (selected ? "background:rgba(255,216,74,.18);outline:2px solid #ffd84a" : "background:rgba(255,255,255,.04);opacity:.78") +
+                    "'>" +
+                    "<img src='" + kaiSrc + "' alt='" + cfg.label + " KAI' style='width:" + sz.w + "px;height:" + sz.h + "px;image-rendering:pixelated;display:block;margin-bottom:6px'>" +
+                    "<span style='font-size:12px;font-weight:" + (selected ? "700" : "600") + ";color:" + (selected ? "#ffd84a" : "#e6edf3") + "'>" + cfg.label + "</span>" +
+                "</div>";
+            }).join("") +
+            "</div>";
+
         showOverlay(
             "<div class=eb>Das Abenteuer KMW</div>" +
             "<h1>KAI unter Strom ⚡</h1>" +
             "<h2>Begleite KAI durch die Anlagen und Baustellen der KMW</h2>" +
-            "<img src='" + createPlayerPreviewDataUrl() + "' alt='Kai im Blaumann' style='width:36px;height:51px;image-rendering:pixelated;flex-shrink:0'>" +
             "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
+            "<p><strong>Wähle deinen KAI für die Schwierigkeit:</strong></p>" +
+            difficultyPickerHtml +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sie von oben an (Schildträger von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
+            "<p>Springe sie von oben an (Aktivist mit Plakat von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
         );
+        overlayElement.querySelectorAll(".diff-kai").forEach(el => {
+            const selectDiff = () => {
+                currentDifficultyKey = el.getAttribute("data-diff");
+                showTitleScreen();
+            };
+            el.onclick = selectDiff;
+            el.onkeydown = e => {
+                if (e.code === "Enter" || e.code === "Space") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    selectDiff();
+                }
+            };
+        });
         querySelector("#go").onclick = () => startLevel(0);
     }
 
@@ -2921,7 +2994,7 @@
 
             drawSprite(enemyType.rows, enemyType.palette, screenX, enemy.y, enemyType.scale, enemy.direction < 0);
 
-            // Visueller Frontalschild-Indikator auf der Vorderseite des Bunker-Schildträgers
+            // Visuelles Demo-Plakat auf der Vorderseite des Aktivisten
             if (enemyType.frontShield) {
                 const shieldX = enemy.direction > 0 ? screenX + spriteW - 2 : screenX - 1;
                 drawRect("#ffd33d", shieldX, enemy.y + 3, 3, spriteH - 5);
@@ -2968,7 +3041,7 @@
         context.restore();
 
         // HUD nur aktualisieren, wenn sich der Anzeigetext geändert hat
-        const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length + " · Zeit " + formatDuration(levelTimeMs) + " · Score: " + totalScore;
+        const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + getDiff().label + " · " + "♥".repeat(hearts) + "♡".repeat(Math.max(0, 3 - hearts)) + " · Details " + collectedCount + "/" + collectibles.length + " · Zeit " + formatDuration(levelTimeMs) + " · Score: " + totalScore;
         if (hudText != lastHudText) {
             lastHudText = hudText;
             querySelector("#hud").textContent = hudText
