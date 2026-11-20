@@ -232,7 +232,7 @@
         name: "IT-Security-Wächter",
         speed: 1,
         points: 150,
-        defeatMessage: "Zugriff gewährt!",
+        defeatMessage: "Eindringlich abgewehrt!",
         palette: { s: "#8b949e", d: "#484f58", l: "#c9d1d9", r: "#ff3b30", b: "#388bfd", y: "#ffd33d", k: "#111111" },
         rows: [
             "....ssssssss....",
@@ -278,11 +278,11 @@
             "dd.....dd.....dd"
         ]
     }, {
-        name: "NIS2-Monster",
+        name: "Monster aus dem Rhein",
         speed: .4,
         maxHp: 2,
         points: 200,
-        defeatMessage: "Förderung genehmigt!",
+        defeatMessage: "Versunken in den Fluten!",
         palette: { m: "#6e5638", d: "#463520", g: "#56d364", l: "#2ea043", y: "#e3b341", k: "#111111" },
         rows: [
             "....gg..........",
@@ -387,7 +387,7 @@
         canFly: 1,
         aimDrone: 1,
         points: 200,
-        defeatMessage: "Drohne abgeschaltet!",
+        defeatMessage: "Drohne außer Gefecht gesetzt!",
         palette: { d: "#363b42", m: "#6e7681", r: "#ff4d4d", y: "#ffd33d", c: "#79c0ff", k: "#111111" },
         rows: [
             "..mm..mmmmmm..mm..",
@@ -402,12 +402,12 @@
         ]
     }, {
         // Spezieller Gegner 2: Frontalschild – blockt Stomps von vorn, verwundbar nur von hinten/oben
-        name: "Bunker-Schildträger",
+        name: "Aktivist",
         speed: .45,
         frontShield: 1,
         maxHp: 2,
         points: 250,
-        defeatMessage: "Schild durchbrochen!",
+        defeatMessage: "Argumente in Luft aufgelöst!",
         palette: { s: "#8b949e", d: "#484f58", y: "#ffd33d", o: "#d29922", r: "#da3633", k: "#111111" },
         rows: [
             "....ssssss......",
@@ -474,7 +474,7 @@
         canFly: 1,
         gustEmitter: 1,
         points: 200,
-        defeatMessage: "Böe gestoppt!",
+        defeatMessage: "Sturm abgeflaut!",
         palette: { w: "#e6edf3", c: "#88d8ff", b: "#4b8bbe", y: "#ffd33d", k: "#111111" },
         rows: [
             ".....wwwwww.....",
@@ -724,19 +724,65 @@
         };
 
     /* ===== Erweiterungen: Mini-Bosse, NPCs, Atmosphäre, Power-ups ===== */
-    const BOSSES = [["Aktenordner-Golem", "AKTE", "#7a6a50", "#d9c9a0"], ["Datenschutz-Koloss", "DSGVO", "#2f5f9f", "#ffd33d"], ["Firewall-Wächter", "SEC", "#9f2f2f", "#ff9f1c"], ["Token-Kraken", "TOKEN", "#6f3f9f", "#ffd84a"], ["Daten-Silo", "DATEN", "#3f7f5f", "#9be3c0"], ["Langsamer IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], ["Skill-Gap-Golem", "SKILL", "#9f5f2f", "#f0d090"]],
-        NPCS = [
-            [["Heinz", ["Früher alles ohne KI. Nur Muskeln!", "Das Schichtbuch? Hab ich im Kopf."]], ["Lotte", ["Spring auf die Kohlewagen!", "Schichtende ist erst um acht."]]],
-            [["Murat", ["Förderband: Gegenlaufen hilft!", "Fernwärme für halb Mainz. Gern!"]], ["Petra", ["Gegner stapeln gibt Kombos!", "Stomps ohne Pause = mehr Punkte."]]],
-            [["Jürgen", ["Der Greifer trägt dich. Hüpf drauf!", "Hier landet alles. Auch Altlasten."]], ["Sabine", ["Flammen warnen erst. Beobachten!", "Müll ist unser Rohstoff."]]],
-            [["Tim", ["Firewall-Laser: Takt abwarten!", "Die Lüfter schieben dich."]], ["Nora", ["Rheinwasser kühlt die Server.", "Token sind teuer. Sammle sie!"]]],
-            [["Olaf", ["Bei Böen nicht gegen den Wind!", "Wind liefert Strom, keinen Rückenwind."]], ["Mia", ["Das Silo am Ende: aufs Haupt springen!", "Data Readiness fängt bei Daten an."]]],
-            [["Karl", ["Kranlasten pendeln. Takt abpassen!", "Termin? Läuft... fast termingerecht."]], ["Jule", ["Der IT-Dienstleister kommt gleich.", "Ticket 4711: in Bearbeitung."]]],
-            [["Elif", ["Zäune stehen unter Strom. Warten!", "Wir speichern Sonne für den Winter."]], ["Ben", ["Power-ups einsammeln lohnt sich!", "Skill-Gap? Wir bilden aus!"]]],
-            [["Dr. Stein", ["Schwerelos! Spring, so hoch du willst.", "Fusion: in 30 Jahren. Immer."]], ["Kai-Fan", ["Flugautos? Endlich Taxi in der Luft.", "Letzter Boss: Gib alles!"]]]
+    const BOSSES = [
+            ["Aktenordner-Golem", "AKTE", "#7a6a50", "#d9c9a0"], 
+            ["Datenschutz-Koloss", "DSGVO", "#2f5f9f", "#ffd33d"], 
+            ["Firewall-Wächter", "SEC", "#9f2f2f", "#ff9f1c"], 
+            ["Token-Kraken", "TOKEN", "#6f3f9f", "#ffd84a"], 
+            ["Daten-Silo", "DATEN", "#3f7f5f", "#9be3c0"], 
+            ["Langsamer IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
+            ["Skill-Gap-Golem", "SKILL", "#9f5f2f", "#f0d090"]
         ],
-        AMBIENT = [["ash", "rgba(120,85,40,.16)"], ["rain", "rgba(40,60,90,.18)"], ["ember", "rgba(120,40,10,.12)"], ["data", "rgba(0,30,50,.10)"], ["wind", "rgba(255,255,255,.04)"], ["dust", "rgba(255,140,40,.10)"], ["spark", "rgba(20,30,60,.14)"], ["mote", "rgba(0,200,255,.07)"]],
-        POWER_INFO = { turbo: ["T", "#ff8a1f", "Kaffee-Turbo"], helm: ["H", "#ffd33d", "Schutzhelm"], jump2: ["2", "#3a9ad9", "Doppelsprung"], bot: ["KI", "#3ddc84", "KI-Assistent"] };
+        NPCS = [
+            [
+                ["Heinz", ["Früher alles ohne KI. Nur Muskeln!", "Das Schichtbuch? Hab ich im Kopf."]], 
+                ["Lotte", ["Spring auf die Kohlewagen!", "Schichtende ist erst um acht."]]
+            ],
+            [
+                ["Murat", ["Förderband: Gegenlaufen hilft!", "Fernwärme für halb Mainz. Gern!"]], 
+                ["Petra", ["Gegner stapeln gibt Kombos!", "Stomps ohne Pause = mehr Punkte."]]
+            ],
+            [
+                ["Jürgen", ["Der Greifer trägt dich. Hüpf drauf!", "Hier landet alles. Auch Altlasten."]], 
+                ["Sabine", ["Flammen warnen erst. Beobachten!", "Müll ist unser Rohstoff."]]
+            ],
+            [
+                ["Tim", ["Firewall-Laser: Takt abwarten!", "Die Lüfter schieben dich."]], 
+                ["Nora", ["Rheinwasser kühlt die Server.", "Token sind teuer. Sammle sie!"]]
+            ],
+            [
+                ["Olaf", ["Bei Böen nicht gegen den Wind!", "Wind liefert Strom, keinen Rückenwind."]], 
+                ["Mia", ["Das Silo am Ende: aufs Haupt springen!", "Data Readiness fängt bei Daten an."]]
+            ],
+            [
+                ["Karl", ["Kranlasten pendeln. Takt abpassen!", "Termin? Läuft... fast termingerecht."]], 
+                ["Jule", ["Der IT-Dienstleister kommt gleich.", "Ticket 4711: in Bearbeitung."]]
+            ],
+            [
+                ["Elif", ["Zäune stehen unter Strom. Warten!", "Wir speichern Sonne für den Winter."]], 
+                ["Ben", ["Power-ups einsammeln lohnt sich!", "Skill-Gap? Wir bilden aus!"]]
+            ],
+            [
+                ["Dr. Stein", ["Schwerelos! Spring, so hoch du willst.", "Fusion: in 10 Jahren. Immer."]], 
+                ["Kai-Fan", ["Flugautos? Endlich Taxi in der Luft.", "Letzter Boss: Gib alles!"]]
+            ]
+        ],
+        AMBIENT = [
+            ["ash", "rgba(120,85,40,.16)"], 
+            ["rain", "rgba(40,60,90,.18)"], 
+            ["ember", "rgba(120,40,10,.12)"], 
+            ["data", "rgba(0,30,50,.10)"], 
+            ["wind", "rgba(255,255,255,.04)"], 
+            ["dust", "rgba(255,140,40,.10)"], 
+            ["spark", "rgba(20,30,60,.14)"], 
+            ["mote", "rgba(0,200,255,.07)"]
+        ],
+        POWER_INFO = { 
+            turbo: ["T", "#ff8a1f", "Kaffee-Turbo"], 
+            helm: ["H", "#ffd33d", "Schutzhelm"], 
+            jump2: ["2", "#3a9ad9", "Doppelsprung"], 
+            bot: ["KI", "#3ddc84", "KI-Assistent"] 
+        };
 
     const burst = (x, y, colors, count, speed) => {
             for (let index = 0; index < count; index++) {
