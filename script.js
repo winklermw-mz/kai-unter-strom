@@ -48,7 +48,7 @@
         {
             title: "Eine mögliche Zukunft mit Fusionsenergie",
             summary: "Im Jahr 2050 betreibt KMW auf der Ingelheimer Aue ein modernes Fusionskraftwerk, das nahezu unerschöpfliche und CO₂-arme Energie erzeugt. Mithilfe der Kernfusion, bei der leichte Atomkerne miteinander verschmelzen, wird Wärme freigesetzt, die zur Strom- und Fernwärmeversorgung genutzt wird. Das Kraftwerk ergänzt Wind- und Solarenergie und sorgt gemeinsam mit Batteriespeichern und Wasserstofftechnologien für eine zuverlässige Energieversorgung in Mainz und Wiesbaden. Die Ingelheimer Aue entwickelt sich dadurch zu einem hochmodernen Energiezentrum. Mit dem Fusionskraftwerk setzt KMW ein Zeichen für Innovation, Klimaschutz und eine nachhaltige Energieversorgung zukünftiger Generationen (Fiktion).",
-            bullets: 2,
+            bullets: 7,
         },
     ];
 
@@ -116,7 +116,7 @@
         liquidColor: "#2f4044",
         platformColor: "#8a6a42",
         hazardType: 0,
-        introMessage: "Anno 1899: Kohle, Dampf und Ruß. Strom gibt es nur für Licht und Straßenbahn. Und KI? Davon ahnt noch niemand etwas.",
+        introMessage: "Anno 1899: Überall Kohle, zischender Dampf und jede Menge Ruß in der Luft. Strom ist hier noch purer Luxus für ein paar Glühbirnen und die Straßenbahn. Arbeitsschutz wird eher klein geschrieben – und von künstlicher Intelligenz ahnt zum Glück noch niemand etwas.",
         signs: ["KOHLENLAGER", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN"]
     }, {
         name: "Konventionelle Kraftwerke",
@@ -126,7 +126,7 @@
         liquidColor: "#2f78b8",
         platformColor: "#c9a040",
         hazardType: 0,
-        introMessage: "Ingelheimer Aue: Hier entstehen Strom, Fernwärme und Dampf. Und ein Berg an Kaffeebechern.",
+        introMessage: "Willkommen auf der Ingelheimer Aue: Wo riesige Turbinen brummen, entstehen zuverlässig Strom, Fernwärme und heißer Dampf für die ganze Region. Mindestens genauso beeindruckend wie die Leistung der Anlagen ist allerdings der tägliche Berg an leeren Kaffeebechern in den Leitwarten.",
         signs: ["GASTURBINE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
     }, {
         name: "Müllheizkraftwerk",
@@ -136,7 +136,7 @@
         liquidColor: "#f55a10",
         platformColor: "#7a6a60",
         hazardType: 1,
-        introMessage: "Müllheizkraftwerk: Entsorgung für über 500.000 Menschen. Und für Altlasten.",
+        introMessage: "Müllheizkraftwerk: Hier wird der Abfall von über 500.000 Menschen thermisch verwertet und ganz nebenbei in wertvolle Energie verwandelt. Ein heißes Pflaster für alles, was weg muss – und der perfekte Ort, um auch ein paar alte Altlasten endgültig loszuwerden.",
         signs: ["MÜLLHEIZKRAFTWERK", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
     }, {
         name: "Rechenzentrum Green Rocks",
@@ -146,7 +146,7 @@
         liquidColor: "#17465f",
         platformColor: "#56616c",
         hazardType: 2,
-        introMessage: "Green Rocks: Rheinwasser-Kühlung, Abwärme für 20.000 Haushalte. Beliebt auch bei Demonstranten.",
+        introMessage: "Rechenzentrum Green Rocks: Hightech trifft auf Nachhaltigkeit mit cleverer Rheinwasser-Kühlung und genug Abwärme, um mal eben 20.000 Haushalte zu beheizen. Ein echtes Vorzeigeprojekt für die digitale Zukunft – und regelmäßig ein äußerst beliebter Treffpunkt für motivierte Demonstranten.",
         signs: ["GREEN ROCKS", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
     }, {
         name: "Windpark",
@@ -156,7 +156,7 @@
         liquidColor: "#2f78b8",
         platformColor: "#a08050",
         hazardType: 2,
-        introMessage: "Windpark: Hier weht der Wind für die Energiewende.",
+        introMessage: "Willkommen im Windpark: Hier oben weht endlich der frische Wind für die Energiewende! Während die gewaltigen Rotorblätter unermüdlich sauberen Strom aus der Luft zaubern, solltest du deine Frisur festhalten – und plötzliche Böen bitte nicht persönlich nehmen.",
         signs: ["WINDPARK", "WIND-TO-GAS-PARK", "UMSPANNWERK: NICHT ANFASSEN", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
     }, {
         name: "Baustelle Campus",
@@ -166,7 +166,7 @@
         liquidColor: "#6a4a2a",
         platformColor: "#e8b020",
         hazardType: 2,
-        introMessage: "Baustelle Campus: Endlich geht es weiter.",
+        introMessage: "Baustelle Campus: Kaum zu glauben, aber hier geht es endlich sichtbar weiter! Zwischen Kränen, Bauzäunen und fliegenden Schweißfunken wächst das neue Bürogebäude Stück für Stück in die Höhe. Also Helm auf, Bauch einziehen und bloß nicht über den Bauplan stolpern.",
         signs: ["BAUSTELLE CAMPUS", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
     }, {
         name: "Batteriespeicher",
@@ -176,7 +176,7 @@
         liquidColor: "#25323c",
         platformColor: "#3b3b3b",
         hazardType: 2,
-        introMessage: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
+        introMessage: "Batteriespeicher: Hinter diesen unscheinbaren Containern wartet geballte Energie geduldig auf ihren großen Auftritt im Stromnetz. Millionen Volt stehen hier jederzeit auf Abruf bereit – also bitte weder schütteln noch mit dem Metallschlüssel daran herumspielen.",
         signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
     }, {
         name: "Fusionskraftwerk",
@@ -187,7 +187,7 @@
         liquidColor: "#00b8d4",
         platformColor: "#3a506b",
         hazardType: 2,
-        introMessage: "Anno 2050: Willkommen in der Zukunft! Fusionskraftwerke liefern saubere Energie im Überfluss – und die Autos haben endlich fliegen gelernt.",
+        introMessage: "Anno 2050: Willkommen in der glänzenden Zukunft! Unser Fusionskraftwerk liefert endlich saubere Energie im Überfluss, der Kaffee wird quantengebrüht und die Autos haben tatsächlich fliegen gelernt – zumindest solange der Flugkorridor zwischen Mainz und Wiesbaden nicht wieder im Stau steckt.",
         signs: ["FUSIONSREAKTOR", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.length;
@@ -374,7 +374,7 @@
         ]
     }, {
         // Spezieller Gegner 1: Fliegende Drohne, die Kai anvisiert und Schüsse abfeuert (Level 2–8)
-        name: "Überwachungsdrohne",
+        name: "Spionagedrohne",
         speed: .75,
         canFly: 1,
         aimDrone: 1,
@@ -507,10 +507,12 @@
     canvas.height = 270;
     // Zeichnet ein Rechteck exakt auf dem Geräte-Pixelraster (keine unscharfen Kanten)
     const drawRect = (color, x, y, width, height) => {
-        const left = Math.round(x * RENDER_SCALE),
-            top = Math.round(y * RENDER_SCALE);
+        const rx = Math.round(x * RENDER_SCALE) / RENDER_SCALE;
+        const ry = Math.round(y * RENDER_SCALE) / RENDER_SCALE;
+        const rw = Math.max(0, Math.round((x + width) * RENDER_SCALE) / RENDER_SCALE - rx);
+        const rh = Math.max(0, Math.round((y + height) * RENDER_SCALE) / RENDER_SCALE - ry);
         context.fillStyle = color;
-        context.fillRect(left / RENDER_SCALE, top / RENDER_SCALE, (Math.round((x + width) * RENDER_SCALE) - left) / RENDER_SCALE, (Math.round((y + height) * RENDER_SCALE) - top) / RENDER_SCALE)
+        context.fillRect(rx, ry, rw, rh);
     };
     const drawCircle = (color, centerX, centerY, radius) => {
         for (let deltaY = -radius; deltaY <= radius; deltaY++)
@@ -1804,9 +1806,8 @@
             "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
             "<p class=score-box>" +
-                "<strong>Level-Punkte:</strong> +" + levelScore + " Punkte &nbsp;|&nbsp; <strong>Gesamtpunktzahl:</strong> " + totalScore + " Punkte<br>" +
-                "<strong>Level-Zeit:</strong> " + formatDuration(levelTimeMs) + " &nbsp;|&nbsp; <strong>Gesamtzeit:</strong> " + formatDuration(totalTimeMs) +
-                " &nbsp;|&nbsp; <strong>Geheimraum:</strong> " + foundSecretsCount + "/" + secretRooms.length +
+                "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + " (" + foundSecretsCount + " von " + secretRooms.length + " Geheimräumen)<br>" +
+                "<strong>Gesamt:</strong> " + totalScore + " Punkte in " + formatDuration(totalTimeMs) +
             "</p>" +
             "<h2>" + pillar.summary + "</h2>" +
             "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : "Weiter zu Level " + (currentLevelIndex + 2)) + " (Enter)</button></p>",
@@ -2904,18 +2905,19 @@
                 platformY = Math.round(movingPlatform.y);
             if (screenX > 330 || screenX < -60) continue;
             if (movingPlatform.axis == "y") {
-                drawRect("rgba(0,0,0,.4)", screenX + movingPlatform.w / 2 - 1, movingPlatform.min, 2, liquidTop - movingPlatform.min);
-                drawRect("#2a3038", screenX + movingPlatform.w / 2 - 3, movingPlatform.min - 3, 6, 3)
+                drawRect("rgba(0,0,0,.4)", screenX + Math.round(movingPlatform.w / 2) - 1, movingPlatform.min, 2, liquidTop - movingPlatform.min);
+                drawRect("#2a3038", screenX + Math.round(movingPlatform.w / 2) - 3, movingPlatform.min - 3, 6, 3);
             } else {
-                // Schiene nur über dem Abgrund zeichnen, nicht quer über den angrenzenden Boden
                 const railGap = gaps.find(gap => movingPlatform.min < gap[1] && movingPlatform.max + movingPlatform.w > gap[0]);
-                if (railGap) drawRect("rgba(0,0,0,.35)", railGap[0] - cameraX, GROUND_Y + 7, railGap[1] - railGap[0], 1)
+                if (railGap) drawRect("rgba(0,0,0,.35)", Math.round(railGap[0] - cameraX), GROUND_Y + 7, railGap[1] - railGap[0], 1);
             }
             drawRect("rgba(0,0,0,.45)", screenX - 1, platformY, movingPlatform.w + 2, 9);
             drawRect("#3a424a", screenX, platformY, movingPlatform.w, 8);
             drawRect("#8c969f", screenX, platformY, movingPlatform.w, 2);
-            for (let stripe = 0; stripe < movingPlatform.w; stripe += 8) drawRect("#d9b01a", screenX + stripe, platformY + 5, 4, 3);
-            drawRect(frameTick >> 3 & 1 ? "#3ddc84" : "#16301f", screenX + 3, platformY + 3, 2, 2)
+            for (let stripe = 0; stripe < movingPlatform.w; stripe += 8) {
+                drawRect("#d9b01a", screenX + stripe, platformY + 5, Math.min(4, movingPlatform.w - stripe), 3);
+            }
+            drawRect(frameTick >> 3 & 1 ? "#3ddc84" : "#16301f", screenX + 3, platformY + 3, 2, 2);
         }
 
         // Bröckelnde Plattformen (wackeln kurz vor dem Absturz)
