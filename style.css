@@ -63,7 +63,6 @@ body {
     font: 800 17px Montserrat, Arial, sans-serif;
     color: var(--sch);
     padding-bottom: 3px;
-    border-bottom: 3px solid var(--rot)
 }
 
 #hud {
