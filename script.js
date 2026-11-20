@@ -48,7 +48,7 @@
         {
             title: "Eine mögliche Zukunft mit Fusionsenergie",
             summary: "Im Jahr 2050 betreibt KMW auf der Ingelheimer Aue ein modernes Fusionskraftwerk, das nahezu unerschöpfliche und CO₂-arme Energie erzeugt. Mithilfe der Kernfusion, bei der leichte Atomkerne miteinander verschmelzen, wird Wärme freigesetzt, die zur Strom- und Fernwärmeversorgung genutzt wird. Das Kraftwerk ergänzt Wind- und Solarenergie und sorgt gemeinsam mit Batteriespeichern und Wasserstofftechnologien für eine zuverlässige Energieversorgung in Mainz und Wiesbaden. Die Ingelheimer Aue entwickelt sich dadurch zu einem hochmodernen Energiezentrum. Mit dem Fusionskraftwerk setzt KMW ein Zeichen für Innovation, Klimaschutz und eine nachhaltige Energieversorgung zukünftiger Generationen (Fiktion).",
-            bullets: 7,
+            bullets: 2,
         },
     ];
 
@@ -1804,8 +1804,8 @@
             "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
             "<p class=score-box>" +
-                "<strong>Level-Score:</strong> +" + levelScore + " Punkte &nbsp;|&nbsp; <strong>Gesamt-Score:</strong> " + totalScore + " Punkte<br>" +
-                "<strong>Level-Zeit:</strong> " + formatDuration(levelTimeMs) + " &nbsp;|&nbsp; <strong>Gesamt-Zeit:</strong> " + formatDuration(totalTimeMs) +
+                "<strong>Level-Punkte:</strong> +" + levelScore + " Punkte &nbsp;|&nbsp; <strong>Gesamtpunktzahl:</strong> " + totalScore + " Punkte<br>" +
+                "<strong>Level-Zeit:</strong> " + formatDuration(levelTimeMs) + " &nbsp;|&nbsp; <strong>Gesamtzeit:</strong> " + formatDuration(totalTimeMs) +
                 " &nbsp;|&nbsp; <strong>Geheimraum:</strong> " + foundSecretsCount + "/" + secretRooms.length +
             "</p>" +
             "<h2>" + pillar.summary + "</h2>" +
@@ -1815,15 +1815,104 @@
         querySelector("#nx").onclick = overlayCloseCallback;
     }
 
-    // Zeigt den Abschlussbildschirm nach dem letzten Level inklusive Gesamt-Score und Gesamt-Zeit
+    // Fügt einmalig die Styles für den cinematischen Abspann ein (Letterbox, Rolltitel, Einblendungen)
+    function ensureCreditsStyles() {
+        if (document.getElementById("credits-styles")) return;
+        const styleElement = document.createElement("style");
+        styleElement.id = "credits-styles";
+        styleElement.textContent =
+            ".credits-stage{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at center,#0d1420 0%,#04060a 70%,#000 100%);overflow:hidden;color:#e6edf3;font-family:inherit;animation:cr-fade-in 1.4s ease-out both}" +
+            ".credits-stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}" +
+            ".credits-bar{position:absolute;left:0;right:0;height:12vh;background:#000;z-index:3;animation:cr-bar 1.6s cubic-bezier(.2,.7,.2,1) both}" +
+            ".credits-bar.top{top:0;--cr-from:-12vh}.credits-bar.bottom{bottom:0;--cr-from:12vh}" +
+            ".credits-body{position:absolute;inset:0;z-index:1}" +
+            ".credits-roll{position:absolute;left:0;right:0;top:0;text-align:center;padding:0 6vw;animation:cr-roll var(--cr-duration,40s) linear 1.2s both;will-change:transform}" +
+            ".credits-roll h1{font-size:clamp(28px,6vw,54px);letter-spacing:.08em;margin:0 0 .3em;text-shadow:0 0 24px rgba(255,216,74,.45)}" +
+            ".credits-roll .cr-kicker{font-size:clamp(11px,1.6vw,14px);letter-spacing:.4em;text-transform:uppercase;color:#8b98a8;margin:0 0 1.2em}" +
+            ".credits-roll .cr-section{font-size:clamp(11px,1.6vw,14px);letter-spacing:.35em;text-transform:uppercase;color:#ffd84a;margin:14vh 0 5vh}" +
+            ".credits-roll .cr-actor{margin:0 auto 9vh;max-width:520px}" +
+            ".credits-roll .cr-actor img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 14px rgba(255,255,255,.18));display:block;margin:0 auto 10px}" +
+            ".credits-roll .cr-name{font-size:clamp(18px,3.2vw,28px);letter-spacing:.18em;text-transform:uppercase;font-weight:700}" +
+            ".credits-roll .cr-meta{font-size:clamp(11px,1.6vw,14px);color:#9aa7b6;margin-top:.4em;letter-spacing:.06em}" +
+            ".credits-roll .cr-quote{font-size:clamp(12px,1.8vw,15px);font-style:italic;color:#c9d4e0;margin-top:.7em}" +
+            ".credits-roll .cr-note{font-size:clamp(11px,1.6vw,14px);color:#8b98a8;margin:0 auto;max-width:460px;line-height:1.6}" +
+            ".credits-skip{position:absolute;right:3vw;bottom:calc(12vh + 10px);z-index:4;font-size:11px;letter-spacing:.12em;color:#6b7788;animation:cr-fade-in 2s 3s ease-out both}" +
+            ".credits-final{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14vh 6vw;gap:.6em;animation:cr-fade-in 1.6s ease-out both}" +
+            ".credits-final h1{font-size:clamp(20px,3.6vw,34px);max-width:760px;margin:.2em 0}" +
+            ".credits-final .score-box{margin:.6em 0}" +
+            "@keyframes cr-fade-in{from{opacity:0}to{opacity:1}}" +
+            "@keyframes cr-bar{from{transform:translateY(var(--cr-from))}to{transform:translateY(0)}}" +
+            "@keyframes cr-roll{from{transform:translateY(100vh)}to{transform:translateY(-100%)}}";
+        document.head.appendChild(styleElement);
+    }
+
+    // Baut den Rolltitel-Block mit allen Gegnern (Sprite, Name, Werte und letzte Worte)
+    function buildEnemyCreditsHtml() {
+        const credits = ENEMY_TYPES.filter(enemyType => !enemyType.isSplitChild).map(enemyType => {
+            let extraTag = "";
+            if (enemyType.aimDrone) extraTag = " · schießt";
+            else if (enemyType.frontShield) extraTag = " · Schild vorn";
+            else if (enemyType.splitsOnDeath) extraTag = " · teilt sich";
+            else if (enemyType.gustEmitter) extraTag = " · Böen";
+            return "<div class=cr-actor>" +
+                "<img src='" + createEnemyPreviewDataUrl(enemyType) + "' alt='" + enemyType.name + "'>" +
+                "<div class=cr-name>" + enemyType.name + "</div>" +
+                "<div class=cr-meta>" + enemyType.points + " Punkte" + (enemyType.maxHp > 1 ? " · " + enemyType.maxHp + " ♡" : "") + extraTag + "</div>" +
+                "<div class=cr-quote>„" + enemyType.defeatMessage + "“</div>" +
+            "</div>";
+        });
+        return { html: credits.join(""), count: credits.length };
+    }
+
+    // Zeigt den Abspann als Film-Abspann: Letterbox, Rolltitel mit den Gegnern, danach Score und Gesamtzeit
     function showGameCompleteOverlay() {
+        ensureCreditsStyles();
+        const enemyCredits = buildEnemyCreditsHtml(),
+            rollSeconds = Math.round(16 + enemyCredits.count * 4.2),
+            openedAt = performance.now();
         showOverlay(
-            "<div class=eb>Rundgang abgeschlossen · Stufe: " + getDiff().label + "</div>" +
-            "<h1>KAI hat seinen Rundgang durch die Geschichte der KMW und ihrer Anlagen abgeschlossen</h1>" +
-            "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong> &nbsp;|&nbsp; ⏱ <strong>Gesamt-Zeit: " + formatDuration(totalTimeMs) + "</strong></p>" +
-            "<p><button id=ag>Nochmal spielen</button></p>"
+            "<div class=credits-stage>" +
+                "<div class='credits-bar top'></div>" +
+                "<div class='credits-bar bottom'></div>" +
+                "<div class=credits-body></div>" +
+                "<div class=credits-skip>Enter: überspringen</div>" +
+            "</div>",
+            () => { if (performance.now() - openedAt > 700) showCreditsFinalScreen() }
         );
-        querySelector("#ag").onclick = showTitleScreen;
+        const body = overlayElement.querySelector(".credits-body");
+        body.innerHTML =
+            "<div class=credits-roll style='--cr-duration:" + rollSeconds + "s'>" +
+                "<div style='height:30vh'></div>" +
+                "<div class=cr-kicker>KMW präsentiert</div>" +
+                "<h1>KAI unter Strom ⚡</h1>" +
+                "<div class=cr-kicker>Ein Rundgang durch Geschichte und Zukunft</div>" +
+                "<div class=cr-section>In den Rollen der Widersacher</div>" +
+                enemyCredits.html +
+                "<div class=cr-section>Und in der Hauptrolle</div>" +
+                "<div class=cr-actor><img src='" + createPlayerPreviewDataUrl() + "' alt='KAI' style='width:96px;height:136px'>" +
+                    "<div class=cr-name>KAI</div>" +
+                    "<div class=cr-meta>Springt, sammelt, rettet die Energiewende</div></div>" +
+                "<p class=cr-note style='margin-top:14vh'>Bei den Dreharbeiten wurde kein Kraftwerk beschädigt.<br>Kein Regulator wurde dauerhaft reguliert.</p>" +
+                "<div style='height:40vh'></div>" +
+            "</div>";
+        body.querySelector(".credits-roll").addEventListener("animationend", showCreditsFinalScreen)
+    }
+
+    // Letzte Einblendung des Abspanns: Gesamt-Score, Gesamt-Zeit und Neustart
+    function showCreditsFinalScreen() {
+        const body = overlayElement.querySelector(".credits-body");
+        if (!body || body.querySelector(".credits-final")) return;
+        const skipHint = overlayElement.querySelector(".credits-skip");
+        if (skipHint) skipHint.remove();
+        body.innerHTML =
+            "<div class=credits-final>" +
+                "<div class=eb>Rundgang abgeschlossen · Stufe: " + getDiff().label + "</div>" +
+                "<h1>KAI hat seinen Rundgang durch die Geschichte der KMW und ihrer Anlagen abgeschlossen</h1>" +
+                "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong> &nbsp;|&nbsp; ⏱ <strong>Gesamtzeit: " + formatDuration(totalTimeMs) + "</strong></p>" +
+                "<p><button id=ag>Nochmal spielen (Enter)</button></p>" +
+            "</div>";
+        overlayCloseCallback = showTitleScreen;
+        querySelector("#ag").onclick = showTitleScreen
     }
 
     // Erzeugt ein kleines Data-URL-Vorschaubild eines Gegners für die Titelgalerie
@@ -1862,27 +1951,11 @@
         return previewCanvas.toDataURL();
     }
 
-    // Zeigt den Startbildschirm inklusive Schwierigkeitswahl (kleiner, mittlerer, großer KAI), Gegnerübersicht und Steuerungshinweisen
+    // Zeigt den Startbildschirm inklusive Schwierigkeitswahl (kleiner, mittlerer, großer KAI) und Steuerungshinweisen
     function showTitleScreen() {
         totalScore = 0;
         totalTimeMs = 0;
         buildLevel(0);
-        const visibleEnemyTypes = ENEMY_TYPES.filter(t => !t.isSplitChild);
-        const enemyGalleryHtml = "<div class=enemy-gallery>" + visibleEnemyTypes.map(enemyType => {
-            let extraTag = "";
-            if (enemyType.aimDrone) extraTag = " · Schießt";
-            else if (enemyType.frontShield) extraTag = " · Schild vorn";
-            else if (enemyType.splitsOnDeath) extraTag = " · Teilt sich";
-            else if (enemyType.gustEmitter) extraTag = " · Böen";
-            return "<div class=enemy-card>" +
-                "<img src='" + createEnemyPreviewDataUrl(enemyType) + "' alt='" + enemyType.name + "'>" +
-                "<div class=enemy-info>" +
-                    "<strong>" + enemyType.name + "</strong>" +
-                    "<span>" + enemyType.points + " Pkt" + (enemyType.maxHp > 1 ? " · " + enemyType.maxHp + " ♡" : "") + extraTag + "</span>" +
-                "</div>" +
-            "</div>";
-        }).join("") + "</div>";
-
         const kaiSrc = createPlayerPreviewDataUrl();
         const kaiSizes = {
             einfach: { w: 26, h: 37 },
@@ -1911,9 +1984,7 @@
             "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
             "<p><strong>Wähle deinen KAI für die Schwierigkeit:</strong></p>" +
             difficultyPickerHtml +
-            "<p>Deine Gegner sind:</p>" +
-            enemyGalleryHtml +
-            "<p>Springe sie von oben an (Sicherheitsinspektor von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
+            "<p>Springe Gegner von oben an (Sicherheitsinspektor von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
@@ -2747,11 +2818,35 @@
         drawBackground(cameraX);
         drawRect(AMBIENT[currentLevelIndex][1], 0, 0, 320, 150);
 
-        // Kachelbasierten Boden und animierte Flüssigkeit in Abgründen zeichnen
+        // Flüssigkeit in den Abgründen: eine durchgehende Fläche je Abgrund (Wellen hängen an der Weltposition, nicht an Kacheln)
+        const liquidTop = GROUND_Y + 10;
+        for (const gap of gaps) {
+            if (gap[1] < cameraX - 20 || gap[0] > cameraX + 340) continue;
+            const gapScreenX = gap[0] - cameraX;
+            drawRect(theme.liquidColor, gapScreenX, liquidTop + 1, gap[1] - gap[0], 30);
+            for (let column = 0; column < gap[1] - gap[0]; column += 2) {
+                const columnWidth = Math.min(2, gap[1] - gap[0] - column),
+                    waveTop = liquidTop + Math.round(Math.sin(frameTick / 12 + (gap[0] + column) / 7));
+                drawRect(theme.liquidColor, gapScreenX + column, waveTop, columnWidth, 2);
+                drawRect("rgba(255,255,255,.4)", gapScreenX + column, waveTop, columnWidth, 1)
+            }
+        }
+
+        // Kachelbasierten Boden zeichnen (an den Segmentkanten exakt abgeschnitten, auch wenn ein Abgrund nicht im 20-px-Raster liegt)
         for (let worldX = Math.floor(cameraX / 20) * 20; worldX < cameraX + 340; worldX += 20) {
             const screenX = worldX - cameraX,
-                isAlternateTile = (worldX / 20) & 1;
-            if (groundSegments.some(segment => worldX >= segment[0] && worldX < segment[1])) {
+                isAlternateTile = (worldX / 20) & 1,
+                groundSegment = groundSegments.find(segment => worldX + 20 > segment[0] && worldX < segment[1]);
+            if (groundSegment) {
+                const clipLeft = Math.max(worldX, groundSegment[0]),
+                    clipRight = Math.min(worldX + 20, groundSegment[1]),
+                    isPartialTile = clipRight - clipLeft < 20;
+                if (isPartialTile) {
+                    context.save();
+                    context.beginPath();
+                    context.rect(clipLeft - cameraX, 0, clipRight - clipLeft, 200);
+                    context.clip()
+                }
                 drawRect(theme.groundColor, screenX, GROUND_Y, 20, 30);
                 drawRect(theme.groundTopColor, screenX, GROUND_Y, 20, 3);
                 drawRect("rgba(255,255,255,.2)", screenX, GROUND_Y, 20, 1);
@@ -2777,11 +2872,16 @@
                     drawRect("#0f0c0a", screenX + isAlternateTile * 9 + 3, GROUND_Y - 1, 3, 2);
                     drawRect("#0f0c0a", screenX + 12 - isAlternateTile * 6, GROUND_Y - 2, 2, 2)
                 }
-                drawRect("rgba(0,0,0,.22)", screenX + isAlternateTile * 8, 162, 6, 2)
-            } else {
-                drawRect(theme.liquidColor, screenX, GROUND_Y + 9 + Math.round(Math.sin(frameTick / 10 + worldX)), 20, 30);
-                drawRect("rgba(255,255,255,.4)", screenX, GROUND_Y + 9, 20, 1)
+                drawRect("rgba(0,0,0,.22)", screenX + isAlternateTile * 8, 162, 6, 2);
+                if (isPartialTile) context.restore()
             }
+        }
+
+        // Dunkle Kante an der Innenseite jedes Abgrunds (unterhalb der Oberkante, damit diese sauber bleibt)
+        for (const gap of gaps) {
+            if (gap[1] < cameraX - 20 || gap[0] > cameraX + 340) continue;
+            drawRect("rgba(0,0,0,.35)", gap[0] - cameraX - 1, GROUND_Y + 3, 1, 27);
+            drawRect("rgba(0,0,0,.35)", gap[1] - cameraX, GROUND_Y + 3, 1, 27)
         }
 
         // Hochgelegene Plattformen mit Stützen zeichnen
@@ -2804,11 +2904,14 @@
                 platformY = Math.round(movingPlatform.y);
             if (screenX > 330 || screenX < -60) continue;
             if (movingPlatform.axis == "y") {
-                drawRect("rgba(0,0,0,.4)", screenX + movingPlatform.w / 2 - 1, movingPlatform.min, 2, 200 - movingPlatform.min);
+                drawRect("rgba(0,0,0,.4)", screenX + movingPlatform.w / 2 - 1, movingPlatform.min, 2, liquidTop - movingPlatform.min);
                 drawRect("#2a3038", screenX + movingPlatform.w / 2 - 3, movingPlatform.min - 3, 6, 3)
             } else {
-                drawRect("rgba(0,0,0,.35)", movingPlatform.min - cameraX, GROUND_Y + 7, movingPlatform.max - movingPlatform.min + movingPlatform.w, 1)
+                // Schiene nur über dem Abgrund zeichnen, nicht quer über den angrenzenden Boden
+                const railGap = gaps.find(gap => movingPlatform.min < gap[1] && movingPlatform.max + movingPlatform.w > gap[0]);
+                if (railGap) drawRect("rgba(0,0,0,.35)", railGap[0] - cameraX, GROUND_Y + 7, railGap[1] - railGap[0], 1)
             }
+            drawRect("rgba(0,0,0,.45)", screenX - 1, platformY, movingPlatform.w + 2, 9);
             drawRect("#3a424a", screenX, platformY, movingPlatform.w, 8);
             drawRect("#8c969f", screenX, platformY, movingPlatform.w, 2);
             for (let stripe = 0; stripe < movingPlatform.w; stripe += 8) drawRect("#d9b01a", screenX + stripe, platformY + 5, 4, 3);
