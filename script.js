@@ -191,7 +191,7 @@
     const GROUND_Y = 150,
         PLAYER_HEIGHT = 17;
 
-    /* ===== Gegner mit individuellen 16x16 Pixel-Art-Designs ===== */
+    /* ===== Gegner mit individuellen 16x16 Pixel-Art-Designs & Spezialverhalten ===== */
     const ENEMY_TYPES = [{
         name: "Regulatorik-Drache",
         speed: .6,
@@ -367,6 +367,114 @@
             "dssssssssssssssd",
             "dddddddddddddddd",
             ".ddddddddddddd.."
+        ]
+    }, {
+        // Spezieller Gegner 1: Fliegende Drohne, die Kai anvisiert und Schüsse abfeuert (Level 2–8)
+        name: "Überwachungs-Drohne",
+        speed: .75,
+        canFly: 1,
+        aimDrone: 1,
+        points: 200,
+        defeatMessage: "Drohne abgeschaltet!",
+        palette: { d: "#363b42", m: "#6e7681", r: "#ff4d4d", y: "#ffd33d", c: "#79c0ff", k: "#111111" },
+        rows: [
+            "..mm..mmmmmm..mm..",
+            ".mmmm.dddddddd.mmmm",
+            "...mm.drrrrrrd.mm..",
+            "......drrrrrrd.....",
+            "....mmddddddddmm...",
+            "..mm..dccccccd..mm.",
+            "......dddddddddd...",
+            ".......yy....yy....",
+            "......dd......dd..."
+        ]
+    }, {
+        // Spezieller Gegner 2: Frontalschild – blockt Stomps von vorn, verwundbar nur von hinten/oben
+        name: "Bunker-Schildträger",
+        speed: .45,
+        frontShield: 1,
+        maxHp: 2,
+        points: 220,
+        defeatMessage: "Schild durchbrochen!",
+        palette: { s: "#8b949e", d: "#484f58", y: "#ffd33d", o: "#d29922", r: "#da3633", k: "#111111" },
+        rows: [
+            "....ssssss......",
+            "...ssssssss.....",
+            "...sskkkkss.....",
+            "...ssssssss.yy..",
+            "..sssssssss.yy..",
+            "..ss.ssss.s.yy..",
+            "..ss.ssss.s.yy..",
+            "..ss.ssss.s.yy..",
+            "..ss.ssss.s.yy..",
+            "..ss.ssss.s.yy..",
+            "..ss.ssss.s.yy..",
+            "...s.ssss.s.yy..",
+            "...d.dddd.d.yy..",
+            "...d..dd..d.yy..",
+            "..dd..dd..dd....",
+            "..kk..kk..kk...."
+        ]
+    }, {
+        // Spezieller Gegner 3: Teilt sich beim Besiegen in zwei kleine, flinke Ableger auf (nur Level 8)
+        name: "Fusionsteiler",
+        speed: .5,
+        splitsOnDeath: 1,
+        points: 200,
+        defeatMessage: "Kernspaltung!",
+        palette: { c: "#00f0ff", b: "#0088cc", p: "#ff2a85", w: "#ffffff", k: "#111111" },
+        rows: [
+            ".....cccccccc.....",
+            "...ccbbbbbbbbcc...",
+            "..ccbbbbbbbbbbcc..",
+            "..cbppppppppppbc..",
+            ".ccbppwwwwwwppbcc.",
+            ".ccbpwwkkkkwwpbcc.",
+            ".ccbpwwkkkkwwpbcc.",
+            ".ccbppwwwwwwppbcc.",
+            ".ccbbbbbbbbbbbbcc.",
+            "..ccbbbbbbbbbbcc..",
+            "..ccbb..bb..bbcc..",
+            "...cc..cccc..cc...",
+            "....c...cc...c...."
+        ]
+    }, {
+        // Kleiner Ableger des Fusionsteilers (wird beim Teilen erzeugt)
+        name: "Mini-Fusionskern",
+        speed: 1.15,
+        canHop: 1,
+        isSplitChild: 1,
+        points: 100,
+        defeatMessage: "Plasmakern stabilisiert!",
+        palette: { c: "#7df9ff", b: "#00a8e8", p: "#ff5ca8", w: "#ffffff", k: "#111111" },
+        rows: [
+            "..cccc..",
+            ".cbbbbc.",
+            ".cbppbc.",
+            ".cbpkwc.",
+            ".cbbbbc.",
+            "..cc.cc."
+        ]
+    }, {
+        // Spezieller Gegner 4: Erzeugt in Intervallen Windböen, die Kai zur Seite schieben
+        name: "Böen-Wächter",
+        speed: .55,
+        canFly: 1,
+        gustEmitter: 1,
+        points: 200,
+        defeatMessage: "Böe gestoppt!",
+        palette: { w: "#e6edf3", c: "#88d8ff", b: "#4b8bbe", y: "#ffd33d", k: "#111111" },
+        rows: [
+            ".....wwwwww.....",
+            "...wwccccccww...",
+            "..wccbbbbbbccw..",
+            "..wcbkwbbwkbcw..",
+            "..wcbkwbbwkbcw..",
+            ".wwcbbbbbbbbcww.",
+            ".wwccyyyyyyccww.",
+            "..wwwccccccwww..",
+            "...cc..cc..cc...",
+            "..cc....cc....cc"
         ]
     }];
 
@@ -569,7 +677,7 @@
     // Globale Spiel-, Fortschritts- und Animationsvariablen
     let currentLevelIndex = 0,
         levelWidth = 3000,
-        gaps, groundSegments, platforms, signs, enemies, collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
+        gaps, groundSegments, platforms, signs, enemies, enemyProjectiles = [], collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
         movingPlatforms = [], crumblers = [], springs = [], tokens = [],
         steamVents = [], conveyors = [], windZones = [], lasers = [], pendulums = [], fences = [], antigrav = [], pickups = [], npcs = [], boss = null, bossShots = [], deaths = [], ambient = [], pings = [],
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 },
@@ -624,16 +732,62 @@
             deaths.push({ type: enemy.type, x: enemy.x, y: enemy.y, dir: enemy.direction, t: 0 });
             burst(enemy.x + 8 * enemy.type.scale, enemy.y + 8 * enemy.type.scale, Object.values(enemy.type.palette), 14, 2)
         },
-        getWindPush = () => currentLevelIndex == 4 && frameTick % 600 >= 480 ? ((frameTick / 600 | 0) % 2 ? -1 : 1) * .9 : 0,
+        getWindPush = () => {
+            let total = currentLevelIndex == 4 && frameTick % 600 >= 480 ? ((frameTick / 600 | 0) % 2 ? -1 : 1) * .9 : 0;
+            // Aktive Böen-Wächter in der Nähe von Kai drücken ihn ebenfalls zur Seite
+            for (const enemy of enemies) {
+                if (!enemy.isAlive || !enemy.type.gustEmitter) continue;
+                const width = 16 * enemy.type.scale,
+                    centerX = enemy.x + width / 2,
+                    centerY = enemy.y + width / 2,
+                    dx = (player.x + 5) - centerX,
+                    dy = (player.y + PLAYER_HEIGHT / 2) - centerY;
+                if (Math.abs(dx) < 88 && Math.abs(dy) < 42 && enemy.gustActive) {
+                    total += (dx >= 0 ? 1 : -1) * .68;
+                }
+            }
+            return total;
+        },
         ventState = vent => { const c = (frameTick + vent.phase) % 260; return c < 70 ? 0 : c < 130 ? 1 : 2 },
         hazardCycle = (x, length, off, warn) => { const c = (frameTick + x * 5) % length; return c < off ? 0 : c < warn ? 1 : 2 },
         pendulumPosition = pendulum => { const angle = Math.sin(frameTick * pendulum.speed + pendulum.phase) * .75; return [pendulum.x + Math.sin(angle) * pendulum.len, 16 + Math.cos(angle) * pendulum.len] },
         overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && player.y < y + h;
 
+    // Erzeugt nach dem Besiegen eines Fusionsteilers zwei kleine, flinke Ableger
+    function spawnSplitChildren(parentEnemy) {
+        const childType = ENEMY_TYPES.find(t => t.isSplitChild);
+        if (!childType) return;
+        const segment = getGroundSegmentAt(parentEnemy.x + 8),
+            segMin = segment ? segment[0] + 6 : Math.max(20, parentEnemy.x - 90),
+            segMax = segment ? segment[1] - 6 : Math.min(levelWidth - 20, parentEnemy.x + 106),
+            childWidth = 16 * childType.scale;
+        [-1, 1].forEach((dir, idx) => {
+            const spawnX = Math.max(segMin, Math.min(segMax - childWidth, parentEnemy.x + dir * 10)),
+                minX = Math.max(segMin, spawnX - 65),
+                maxX = Math.min(segMax, spawnX + 65 + childWidth);
+            enemies.push({
+                type: childType,
+                x: spawnX,
+                minX,
+                maxX: Math.max(minX + childWidth + 12, maxX),
+                direction: dir,
+                y: Math.min(GROUND_Y - childWidth, parentEnemy.y + 4),
+                vy: -3.2 - idx * .6,
+                hopCooldown: 22 + idx * 14,
+                hp: childType.maxHp,
+                isAlive: 1,
+                invulnerableTimer: 12,
+                phase: frameTick * .1 + idx * 2
+            });
+        });
+        spawnFloatingText(parentEnemy.x - 8, parentEnemy.y - 10, "Teilung!");
+    }
+
     // Tötet einen Gegner ohne Stomp (z. B. durch den KI-Assistenten)
     function killEnemy(enemy) {
         enemy.isAlive = 0;
         addDeath(enemy);
+        if (enemy.type.splitsOnDeath) spawnSplitChildren(enemy);
         const points = enemy.type.points || 100;
         levelScore += points;
         totalScore += points;
@@ -745,6 +899,7 @@
             isFinalLevel = levelIndex == LEVEL_COUNT - 1,
             difficulty = Math.max(0, levelIndex - 1);
         levelWidth = 1500 + bulletCount * 420;
+        enemyProjectiles = [];
 
         // X-Positionen der Level-Details (Sammelobjekte) gleichmäßig im Level verteilen
         const collectibleXPositions = [];
@@ -851,14 +1006,33 @@
                 minX,
                 maxX,
                 direction: 1,
-                y: GROUND_Y - width,
+                y: enemyType.canFly ? 98 + (seededRandom() * 14 | 0) : GROUND_Y - width,
                 vy: 0,
                 hopCooldown: 30 + (seededRandom() * 60 | 0),
+                shootTimer: 75 + (seededRandom() * 70 | 0),
+                gustTimer: 80 + (seededRandom() * 80 | 0),
+                gustActive: 0,
                 hp: enemyType.maxHp,
                 isAlive: 1,
                 invulnerableTimer: 0,
                 phase: seededRandom() * 6
             })
+        };
+
+        // Passenden Spezialgegner-Index je Level wählen:
+        // - Drohne (7): NICHT im ersten Level (levelIndex === 0), dafür in allen anderen (1..7)
+        // - Fusionsteiler (9): NUR im letzten Level (isFinalLevel)
+        const getLevelSpecialEnemyIndex = (idx, rngVal) => {
+            if (levelIndex === 0) return rngVal < .65 ? 8 : 11; // Schildträger & Böen-Wächter (keine Drohne, kein Fusionsteiler)
+            if (isFinalLevel) {
+                if (idx % 3 === 0) return 9; // Fusionsteiler nur hier
+                return rngVal < .55 ? 7 : 8; // Drohne & Schildträger
+            }
+            // Level 2 bis 7 (levelIndex 1..6): Drohne immer dabei, kombiniert mit Schildträger / Böen-Wächter
+            if (rngVal < .45) return 7; // Drohne
+            if (levelIndex === 1 || levelIndex === 2) return 8; // Bunker-Schildträger
+            if (levelIndex === 4 || levelIndex === 6) return 11; // Böen-Wächter
+            return idx % 2 === 0 ? 8 : 11;
         };
 
         // Gegner bei den Sammelobjekten platzieren (im Finale am Ende den Bossgegner Typ 5)
@@ -867,19 +1041,36 @@
             if (isPastLevel) {
                 enemyTypeIndex = Math.floor(seededRandom() * 3);
             } else if (isFinalLevel) {
-                enemyTypeIndex = (index === bulletCount - 1) ? 5 : Math.floor(seededRandom() * 5);
+                enemyTypeIndex = (index === bulletCount - 1) ? 5 : (index % 2 === 0 ? 9 : 7);
             } else {
                 enemyTypeIndex = (levelIndex === 6) ? 6 : levelIndex - 1;
             }
             spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
+
+            // In Level 2..8 mindestens einmal garantiert eine Drohne platzieren, sonst thematische Spezialgegner
+            if (!isPastLevel && index === 1) {
+                spawnEnemy(7, x + 45, 55);
+            } else if (seededRandom() < .55) {
+                spawnEnemy(getLevelSpecialEnemyIndex(index, seededRandom()), x + (index % 2 ? -45 : 45), 55);
+            }
         });
 
-        // Zusätzliche Patrouillen-Gegner zwischen den Sammelobjekten verteilen
+        // Zusätzliche Patrouillen-Gegner (inkl. thematischer Spezialgegner) zwischen den Sammelobjekten verteilen
         const extraEnemiesPerGap = 1 + (difficulty >> 1);
         for (let index = -1; index < bulletCount; index++) {
             const rangeStart = index < 0 ? 300 : collectibleXPositions[index],
                 rangeEnd = index < bulletCount - 1 ? collectibleXPositions[index + 1] : levelWidth - 300;
-            for (let subIndex = 0; subIndex < extraEnemiesPerGap; subIndex++) spawnEnemy(seededRandom() < .3 + .05 * difficulty ? 6 : Math.floor(seededRandom() * 5), rangeStart + (rangeEnd - rangeStart) * (subIndex + 1) / (extraEnemiesPerGap + 1), 50)
+            for (let subIndex = 0; subIndex < extraEnemiesPerGap; subIndex++) {
+                const posX = rangeStart + (rangeEnd - rangeStart) * (subIndex + 1) / (extraEnemiesPerGap + 1);
+                const roll = seededRandom();
+                let chosenType;
+                if (roll < .38) {
+                    chosenType = getLevelSpecialEnemyIndex(index + subIndex + 2, seededRandom());
+                } else {
+                    chosenType = seededRandom() < .3 + .05 * difficulty ? 6 : Math.floor(seededRandom() * 5);
+                }
+                spawnEnemy(chosenType, posX, 55);
+            }
         }
 
         // Zyklische Gefahrenstellen (Dampf/Flammen/Funken) auf festem Boden platzieren
@@ -1183,34 +1374,98 @@
         for (const hazard of hazards)
             if (getHazardState(hazard) == 2 && player.x + 10 > hazard[0] && player.x < hazard[0] + 14 && player.y + PLAYER_HEIGHT > GROUND_Y - 44) damagePlayer();
 
-        // Gegner bewegen und Sprung-Angriffe von oben ("Stomp") auswerten
-        for (const enemy of enemies) {
+        // Gegner bewegen, Spezialfähigkeiten ausführen und Sprung-Angriffe von oben ("Stomp") auswerten
+        for (let idx = 0; idx < enemies.length; idx++) {
+            const enemy = enemies[idx];
             if (!enemy.isAlive) continue;
             const enemyType = enemy.type,
                 scale = enemyType.scale,
-                width = 16 * scale;
-            enemy.x += enemy.direction * enemyType.speed;
-            if (enemy.x < enemy.minX || enemy.x + width > enemy.maxX) enemy.direction *= -1;
-            if (enemyType.canFly) enemy.y = 108 + Math.sin(frameTick / 25 + enemy.phase) * 14;
-            else {
-                enemy.vy += .25;
-                enemy.y += enemy.vy;
-                if (enemy.y >= GROUND_Y - width) {
-                    enemy.y = GROUND_Y - width;
-                    enemy.vy = 0;
-                    if (enemyType.canHop && --enemy.hopCooldown <= 0) {
-                        enemy.vy = -4.4;
-                        enemy.hopCooldown = 60
+                rowsCount = enemyType.rows.length,
+                colsCount = enemyType.rows[0].length,
+                width = colsCount * scale,
+                height = rowsCount * scale,
+                centerX = enemy.x + width / 2,
+                centerY = enemy.y + height / 2,
+                playerCenterX = player.x + 5,
+                playerCenterY = player.y + PLAYER_HEIGHT / 2,
+                distToKai = Math.hypot(playerCenterX - centerX, playerCenterY - centerY);
+
+            // Spezialverhalten 1: Ziel-Drohne richtet sich auf Kai aus und feuert Schüsse ab
+            if (enemyType.aimDrone && distToKai < 210) {
+                enemy.direction = playerCenterX >= centerX ? 1 : -1;
+                enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x + enemy.direction * enemyType.speed * .65));
+                enemy.y = 88 + Math.sin(frameTick / 20 + enemy.phase) * 14 + (playerCenterY - 96) * .12;
+                if (--enemy.shootTimer <= 0) {
+                    enemy.shootTimer = 115;
+                    const dx = playerCenterX - centerX,
+                        dy = playerCenterY - centerY,
+                        len = Math.hypot(dx, dy) || 1,
+                        spd = 1.65;
+                    enemyProjectiles.push({
+                        x: centerX,
+                        y: centerY,
+                        vx: dx / len * spd,
+                        vy: dy / len * spd,
+                        life: 150,
+                        color: enemyType.palette.r || "#ff4d4d"
+                    });
+                    burst(centerX, centerY, ["#ffd33d", "#ff4d4d"], 4, .8);
+                }
+            } else {
+                enemy.x += enemy.direction * enemyType.speed;
+                if (enemy.x < enemy.minX || enemy.x + width > enemy.maxX) {
+                    enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x));
+                    enemy.direction *= -1;
+                }
+                if (enemyType.canFly) {
+                    enemy.y = 104 + Math.sin(frameTick / 25 + enemy.phase) * 14;
+                } else {
+                    enemy.vy += .25;
+                    enemy.y += enemy.vy;
+                    if (enemy.y >= GROUND_Y - height) {
+                        enemy.y = GROUND_Y - height;
+                        enemy.vy = 0;
+                        if (enemyType.canHop && --enemy.hopCooldown <= 0) {
+                            enemy.vy = enemyType.isSplitChild ? -3.6 : -4.4;
+                            enemy.hopCooldown = enemyType.isSplitChild ? 38 : 60;
+                        }
                     }
                 }
             }
+
+            // Spezialverhalten 4: Böen-Wächter schaltet zyklisch eine Windböe frei
+            if (enemyType.gustEmitter) {
+                enemy.gustTimer--;
+                if (enemy.gustTimer <= 0) {
+                    enemy.gustActive = !enemy.gustActive;
+                    enemy.gustTimer = enemy.gustActive ? 55 : 95;
+                    if (enemy.gustActive && distToKai < 95) {
+                        spawnFloatingText(enemy.x - 6, enemy.y - 8, "Böe!");
+                    }
+                }
+            }
+
             if (enemyType.tauntMessage && Math.abs(enemy.x - player.x) < 100 && (frameTick + (enemy.phase * 37 | 0)) % 260 == 0) spawnFloatingText(enemy.x - 30, enemy.y - 8, enemyType.tauntMessage);
             if (enemy.invulnerableTimer > 0) {
                 enemy.invulnerableTimer--;
                 continue
             }
-            if (player.x + 10 > enemy.x + 2 && player.x < enemy.x + width - 2 && player.y + PLAYER_HEIGHT > enemy.y + 2 && player.y < enemy.y + width - 2) {
-                if (player.vy > 0 && previousBottom <= enemy.y + 6) {
+            if (player.x + 10 > enemy.x + 2 && player.x < enemy.x + width - 2 && player.y + PLAYER_HEIGHT > enemy.y + 2 && player.y < enemy.y + height - 2) {
+                if (player.vy > 0 && previousBottom <= enemy.y + 7) {
+                    // Spezialverhalten 2: Frontalschild blockt Angriffe von der Blickrichtung (Vorderseite) aus
+                    const isFrontHit = enemyType.frontShield && (
+                        (enemy.direction > 0 && playerCenterX >= centerX - 1) ||
+                        (enemy.direction < 0 && playerCenterX <= centerX + 1)
+                    );
+                    if (isFrontHit) {
+                        player.vy = -4.6;
+                        enemy.invulnerableTimer = 18;
+                        fx.shake = 3;
+                        burst(centerX + enemy.direction * (width / 2), enemy.y + 4, ["#ffd33d", "#c9d1d9"], 7, 1.3);
+                        spawnFloatingText(enemy.x - 10, enemy.y - 8, "Schild! Von hinten!");
+                        continue;
+                    }
+
                     enemy.hp--;
                     bumpCombo();
                     fx.hitStop = 3;
@@ -1220,6 +1475,7 @@
                     if (enemy.hp < 1) {
                         enemy.isAlive = 0;
                         addDeath(enemy);
+                        if (enemyType.splitsOnDeath) spawnSplitChildren(enemy);
                         const gainedPoints = (enemyType.points || 100) * Math.min(5, fx.combo);
                         levelScore += gainedPoints;
                         totalScore += gainedPoints;
@@ -1229,6 +1485,22 @@
                 } else damagePlayer();
             }
         }
+
+        // Gegner-Projektile (z. B. Überwachungs-Drohne) bewegen und Kollision prüfen
+        for (const proj of enemyProjectiles) {
+            proj.x += proj.vx;
+            proj.y += proj.vy;
+            proj.life--;
+            if (overlaps(proj.x - 2, proj.y - 2, 5, 5)) {
+                proj.life = 0;
+                damagePlayer();
+            }
+            if (proj.y >= GROUND_Y || proj.y < 0 || proj.life <= 0) {
+                burst(proj.x, Math.min(GROUND_Y - 1, proj.y), [proj.color, "#ffd33d"], 4, .9);
+                proj.life = 0;
+            }
+        }
+        enemyProjectiles = enemyProjectiles.filter(proj => proj.life > 0 && Math.abs(proj.x - player.x) < 420);
 
         // Sammelobjekte einsammeln und Partikel-Explosion auslösen
         for (const item of collectibles)
@@ -1345,8 +1617,8 @@
     // Erzeugt ein kleines Data-URL-Vorschaubild eines Gegners für die Titelgalerie
     function createEnemyPreviewDataUrl(enemyType) {
         const previewCanvas = document.createElement("canvas");
-        previewCanvas.width = 16;
-        previewCanvas.height = 16;
+        previewCanvas.width = enemyType.rows[0].length;
+        previewCanvas.height = enemyType.rows.length;
         const previewCtx = previewCanvas.getContext("2d");
         enemyType.rows.forEach((row, rowIndex) => {
             for (let colIndex = 0; colIndex < row.length; colIndex++) {
@@ -1382,15 +1654,21 @@
     function showTitleScreen() {
         totalScore = 0;
         buildLevel(0);
-        const enemyGalleryHtml = "<div class=enemy-gallery>" + ENEMY_TYPES.map(enemyType =>
-            "<div class=enemy-card>" +
+        const visibleEnemyTypes = ENEMY_TYPES.filter(t => !t.isSplitChild);
+        const enemyGalleryHtml = "<div class=enemy-gallery>" + visibleEnemyTypes.map(enemyType => {
+            let extraTag = "";
+            if (enemyType.aimDrone) extraTag = " · Schießt";
+            else if (enemyType.frontShield) extraTag = " · Schild vorn";
+            else if (enemyType.splitsOnDeath) extraTag = " · Teilt sich";
+            else if (enemyType.gustEmitter) extraTag = " · Böen";
+            return "<div class=enemy-card>" +
                 "<img src='" + createEnemyPreviewDataUrl(enemyType) + "' alt='" + enemyType.name + "'>" +
                 "<div class=enemy-info>" +
                     "<strong>" + enemyType.name + "</strong>" +
-                    "<span>" + enemyType.points + " Pkt" + (enemyType.maxHp > 1 ? " · " + enemyType.maxHp + " ♡" : "") + "</span>" +
+                    "<span>" + enemyType.points + " Pkt" + (enemyType.maxHp > 1 ? " · " + enemyType.maxHp + " ♡" : "") + extraTag + "</span>" +
                 "</div>" +
-            "</div>"
-        ).join("") + "</div>";
+            "</div>";
+        }).join("") + "</div>";
 
         showOverlay(
             "<div class=eb>Das Abenteuer KMW</div>" +
@@ -1400,7 +1678,7 @@
             "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
+            "<p>Springe sie von oben an (Schildträger von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
@@ -2107,9 +2385,13 @@
         }
     }
 
-    // Zeichnet Boss-Projektile, Power-up-Effekte, Atmosphäre und Kombo-/Power-up-Anzeige
+    // Zeichnet Gegner-Projektile, Boss-Projektile, Power-up-Effekte, Atmosphäre und Kombo-/Power-up-Anzeige
     function drawFx(cameraX) {
         const sx = x => Math.round(x - cameraX);
+        for (const proj of enemyProjectiles) {
+            drawCircle("rgba(255,211,61,.35)", sx(proj.x), Math.round(proj.y), 4);
+            drawCircle(proj.color, sx(proj.x), Math.round(proj.y), 2);
+        }
         for (const shot of bossShots) { drawRect(BOSSES[currentLevelIndex][3], sx(shot.x) - 3, shot.y - 3, 6, 7); drawRect("#111", sx(shot.x) - 2, shot.y - 1, 4, 1) }
         if (powers.helm) { context.strokeStyle = "rgba(255,211,61,.8)"; context.beginPath(); context.arc(sx(player.x) + 5, player.y + 9, 12, 0, 6.28); context.stroke() }
         if (powers.bot > 0) { drawRect("#3ddc84", sx(bot.x), bot.y, 8, 7); drawRect("#111", sx(bot.x) + 2, bot.y + 2, 1, 2); drawRect("#111", sx(bot.x) + 5, bot.y + 2, 1, 2); drawRect("#3ddc84", sx(bot.x) + 3, bot.y - 3, 2, 3) }
@@ -2326,15 +2608,36 @@
 
         drawMechs(cameraX);
 
-        // Aktive Gegner inkl. Treffer-Blinken und Lebensbalken zeichnen
+        // Aktive Gegner inkl. Treffer-Blinken, Spezial-Visuals und Lebensbalken zeichnen
         for (const enemy of enemies) {
             if (!enemy.isAlive) continue;
             const enemyType = enemy.type,
+                spriteW = enemyType.rows[0].length * enemyType.scale,
+                spriteH = enemyType.rows.length * enemyType.scale,
                 screenX = enemy.x - cameraX;
-            if (screenX > 330 || screenX < -40) continue;
+            if (screenX > 350 || screenX < -60) continue;
             if (enemy.invulnerableTimer > 0 && (frameTick >> 2) & 1) continue;
-            drawShadow(screenX + enemyType.rows[0].length * enemyType.scale / 2, enemy.y + enemyType.rows.length * enemyType.scale, enemyType.rows[0].length * enemyType.scale);
+            drawShadow(screenX + spriteW / 2, enemy.y + spriteH, spriteW);
+
+            // Visueller Böen-Kegel für aktive Böen-Wächter
+            if (enemyType.gustEmitter && enemy.gustActive) {
+                const dir = enemy.direction || 1;
+                for (let g = 0; g < 5; g++) {
+                    const gx = screenX + spriteW / 2 + dir * (10 + g * 11),
+                        gy = enemy.y + spriteH / 2 + Math.sin(frameTick * .35 + g) * 5;
+                    drawRect("rgba(180,235,255,.55)", gx, gy, 7, 2);
+                }
+            }
+
             drawSprite(enemyType.rows, enemyType.palette, screenX, enemy.y, enemyType.scale, enemy.direction < 0);
+
+            // Visueller Frontalschild-Indikator auf der Vorderseite des Bunker-Schildträgers
+            if (enemyType.frontShield) {
+                const shieldX = enemy.direction > 0 ? screenX + spriteW - 2 : screenX - 1;
+                drawRect("#ffd33d", shieldX, enemy.y + 3, 3, spriteH - 5);
+                drawRect("#fff", shieldX + 1, enemy.y + 5, 1, spriteH - 9);
+            }
+
             if (enemyType.maxHp > 1)
                 for (let hpIndex = 0; hpIndex < enemy.hp; hpIndex++) drawRect("#d33", screenX + hpIndex * 5, enemy.y - 5, 4, 3)
         }
