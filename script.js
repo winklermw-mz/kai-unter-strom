@@ -22,7 +22,7 @@
                 ["2000: Das Kohlekraftwerk wird vom Netz genommen, 2001 wird es durch das Gas- & Dampfkraftwerk mit 400 MW Leistung ersetzt."],
                 ["2004: Wir verfolgen unseren Erweiterungs- und Investitionskurs weiter und nehmen unser neues Müllheizkraftwerk in Betrieb."],
                 ["2012: Ein Investment in die Zukunft: Wir steigen bei der ALTUS renewables GmbH ein, einem Projektentwickler für Windenergie- und Photovoltaikanlagen aus Karlsruhe."],
-                ["2015: In der Nähe von Biedesheim (Rheinland-Pfalz) geht die erste eigene KMW-Windkraftanlage in Betrieb"],
+                ["2015: In der Nähe von Biedesheim geht die erste eigene KMW-Windkraftanlage in Betrieb"],
                 ["2020: Unser neues Gas-Motoren-Kraftwerk geht in Betrieb. Das Blockheizkraftwerk ergänzt unseren Anlagenpark perfekt. Parallel dazu Wir übernehmen die Wind to Gas Energy GmbH & Co. KG und erschließen weitere Geschäftsfelder im Bereich Wasserstofferzeugung sowie Batteriespeicherung."],
             ]
         },
@@ -33,7 +33,7 @@
                 ["Gas- und Dampfturbinenkraftwerk mit 406 MW Leistung, Wirkungsgrad > 58%, Einsparung CO2 jährlich ca. 1.500.000 t"],
                 ["Blockheizkraftwerk für Strom und Fernwärme, 10 x 10 MW, Wirkungsgrad > 45%, Startzeit 3 Minuten für Blockheizkraftwerk"],
                 ["Motorenkraftwerk - bereits H2-ready - mit 12 x 4,5 MW Leistung, Notstromversorgung des Rechenzentrums"],
-                ["33%ig Beteiligung am Konsortium Energieversorgung Opel (KEO) für die Energieversorgung des Openwerks in Rüsselsheim mit ca. 245 MW Leistung"],
+                ["33%ige Beteiligung am Konsortium Energieversorgung Opel (KEO) für die Energieversorgung des Openwerks in Rüsselsheim mit ca. 245 MW Leistung"],
                 ["Kombikraftwerk als wichtige Notreserve"],
             ]
         },
@@ -406,7 +406,7 @@
         speed: .45,
         frontShield: 1,
         maxHp: 2,
-        points: 220,
+        points: 250,
         defeatMessage: "Schild durchbrochen!",
         palette: { s: "#8b949e", d: "#484f58", y: "#ffd33d", o: "#d29922", r: "#da3633", k: "#111111" },
         rows: [
