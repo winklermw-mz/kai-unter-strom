@@ -1981,12 +1981,12 @@
         showOverlay(
             "<div class=eb>Das Abenteuer KMW</div>" +
             "<h1>KAI unter Strom ⚡</h1>" +
-            "<h2>Begleite KAI durch die Anlagen und Baustellen der KMW</h2>" +
-            "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
-            "<p><strong>Wähle deinen KAI für die Schwierigkeit:</strong></p>" +
+            "<h2>Begleite KAI auf seinem (mehr oder weniger) offiziellen Betriebsrundgang durch die Anlagen und Baustellen der KMW!</h2>" +
+            "<p>Von den verrußten Anfängen der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis hin zur Dauerbaustelle Campus und einer glänzenden Zukunftsvision im Jahr 2050: Jedes Level serviert dir ein weiteres Puzzleteil der KMW – ganz ohne langweilige PowerPoint-Präsentation.</p>" +
+            "<p><strong>Wähle deinen KAI (und entscheide, wie viel Nervennahrung du gleich brauchst):</strong></p>" +
             difficultyPickerHtml +
-            "<p>Springe Gegner von oben an (Sicherheitsinspektor von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
-            "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
+            "<p>Zeig den Gegnern, wer hier das Hausrecht hat, und springe sie von oben an – nur beim Sicherheitsinspektor empfiehlt sich der taktische Angriff von hinten (wegen der Vorschriften!). Halte dich fern von tiefen Abgründen, heißem Dampf, offenen Flammen, Schweißfunken und übereifrigen Drohnen. Nutze Fähren und Aufzüge, beweise Mut auf bröckelnden Plattformen sowie Sprungfedern und staube Token für fette Bonuspunkte ab. Augen auf: Auf einer Plattform in jedem Level versteckt sich ein unsichtbarer Geheimraum! Am Ende wartet jeweils ein Mini-Boss auf dein persönliches Feedback. Power-ups retten dir den Tag, aufsteigende Dampfsäulen dienen als Express-Lift nach oben, und wer ohne Pause Gegner plattmacht, kassiert satte Kombo-Punkte.</p>" +
+            "<p>🕹 <small>Steuere KAI mit den Pfeiltasten durch den Dienstplan und hebe mit der Leertaste elegant ab.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
         );
