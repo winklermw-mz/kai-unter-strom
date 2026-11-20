@@ -102,6 +102,18 @@
         },
     ];
 
+    // Namen der 2 Geheimräume pro Level
+    const SECRET_ROOM_NAMES = [
+        ["Verstecktes Schichtarchiv", "Geheimer Dampfkeller"],
+        ["Alte Schaltwarte", "Verborgene Turbinenkammer"],
+        ["Geheimer Schlackeschacht", "Verstecktes Kran-Lager"],
+        ["Versteckter Server-Keller", "Kühlwasser-Geheimkammer"],
+        ["Windmesser-Kammer", "Versteckter Trafo-Bunker"],
+        ["Altes Bau-Archiv", "Geheime Baustellen-Kantine"],
+        ["Versteckter Zell-Tresor", "Notstrom-Geheimraum"],
+        ["Verstecktes Plasma-Labor", "Zukunfts-Kommandozentrale"]
+    ];
+
     // Visuelle Level-Themen, Farben, Gefahrentypen (0: Dampf, 1: Flammen, 2: Funken) und Schildtexte
     const LEVEL_THEMES = [{
         name: "Die Vergangenheit",
@@ -677,7 +689,7 @@
     // Globale Spiel-, Fortschritts- und Animationsvariablen
     let currentLevelIndex = 0,
         levelWidth = 3000,
-        gaps, groundSegments, platforms, signs, enemies, enemyProjectiles = [], collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
+        gaps, groundSegments, platforms, signs, enemies, enemyProjectiles = [], collectibles, hazards, coffeeCups, checkpoints, secretRooms = [], foundSecretsCount = 0, player, collectedCount = 0,
         movingPlatforms = [], crumblers = [], springs = [], tokens = [],
         steamVents = [], conveyors = [], windZones = [], lasers = [], pendulums = [], fences = [], antigrav = [], pickups = [], npcs = [], boss = null, bossShots = [], deaths = [], ambient = [], pings = [],
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 },
@@ -753,6 +765,134 @@
         pendulumPosition = pendulum => { const angle = Math.sin(frameTick * pendulum.speed + pendulum.phase) * .75; return [pendulum.x + Math.sin(angle) * pendulum.len, 16 + Math.cos(angle) * pendulum.len] },
         overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && player.y < y + h;
 
+    // Erzeugt 2 Geheimräume pro Level mit getarnter Eingangswand, Bonustoken, Power-up und ggf. Kaffee
+    function buildSecretRooms(levelIndex, seededRandom) {
+        secretRooms = [];
+        foundSecretsCount = 0;
+        const names = SECRET_ROOM_NAMES[levelIndex] || ["Geheimraum I", "Geheimraum II"],
+            powerPool = ["turbo", "helm", "jump2", "bot"],
+            anchors = [Math.round(levelWidth * .28 / 20) * 20, Math.round(levelWidth * .68 / 20) * 20];
+
+        anchors.forEach((anchorX, idx) => {
+            const roomW = 86,
+                roomH = 44,
+                wallW = 10,
+                roomTop = GROUND_Y - roomH,
+                wallX = Math.max(220, Math.min(levelWidth - 460, anchorX));
+
+            // Sicherstellen, dass im Bereich der Geheimkammer ein zusammenhängender Boden existiert
+            const seg = getGroundSegmentAt(wallX + 20) || groundSegments.find(s => s[1] - s[0] > roomW + 80);
+            const safeWallX = seg ? Math.max(seg[0] + 24, Math.min(seg[1] - roomW - 34, wallX)) : wallX,
+                safeRoomStartX = safeWallX + wallW,
+                safeRoomEndX = safeRoomStartX + roomW;
+
+            const roomTokens = [];
+            for (let t = 0; t < 3; t++) {
+                roomTokens.push({
+                    x: safeRoomStartX + 22 + t * 18,
+                    y: GROUND_Y - 12 - (t === 1 ? 6 : 0),
+                    collected: 0
+                });
+            }
+
+            const powerType = powerPool[(levelIndex + idx * 2 + (seededRandom() * 4 | 0)) % powerPool.length],
+                roomPickup = {
+                    x: safeRoomStartX + roomW - 22,
+                    y: GROUND_Y - 16,
+                    type: powerType,
+                    collected: 0
+                },
+                roomCup = {
+                    x: safeRoomStartX + Math.round(roomW * .5),
+                    y: GROUND_Y - 8,
+                    collected: 0
+                };
+
+            secretRooms.push({
+                index: idx,
+                name: names[idx] || ("Geheimraum " + (idx + 1)),
+                wallX: safeWallX,
+                wallW,
+                wallTop: roomTop,
+                wallH: roomH,
+                roomX: safeRoomStartX,
+                roomY: roomTop,
+                roomW,
+                roomH,
+                roomEndX: safeRoomEndX,
+                unlocked: 0,
+                discovered: 0,
+                tokens: roomTokens,
+                pickup: roomPickup,
+                cup: roomCup
+            });
+        });
+    }
+
+    // Aktualisiert Geheimräume: Schloss durch Berührung öffnen und nach dem Öffnen Innen-Items einsammeln
+    function updateSecretRooms() {
+        for (const room of secretRooms) {
+            // Schloss öffnet sich, sobald Kai direkt an die getarnte Tür/Wand herantritt
+            if (!room.unlocked) {
+                const touchingWall = player.x + 10 >= room.wallX - 1 &&
+                    player.x <= room.wallX + room.wallW + 1 &&
+                    player.y + PLAYER_HEIGHT > room.wallTop + 6 &&
+                    player.y < GROUND_Y;
+                if (touchingWall) {
+                    room.unlocked = 1;
+                    room.discovered = 1;
+                    foundSecretsCount++;
+                    const bonus = 150;
+                    levelScore += bonus;
+                    totalScore += bonus;
+                    fx.shake = 4;
+                    burst(room.wallX + room.wallW / 2, GROUND_Y - 18, ["#ffd84a", "#00f0ff", "#ffffff"], 18, 2.2);
+                    spawnFloatingText(room.wallX - 18, room.wallTop - 8, room.name + "! +" + bonus);
+                    showBanner("Geheimraum entdeckt: " + room.name + "!", 2400);
+                }
+                continue;
+            }
+
+            // Decke der geöffneten Geheimkammer begrenzt den Raum nach oben
+            if (player.vy < 0 && player.x + 10 > room.roomX && player.x < room.roomEndX && player.y <= room.roomY + 4 && player.y >= room.roomY - 4) {
+                player.y = room.roomY + 4;
+                player.vy = 0;
+            }
+
+            // Token im Geheimraum einsammeln
+            for (const token of room.tokens) {
+                if (!token.collected && overlaps(token.x - 4, token.y - 4, 8, 8)) {
+                    token.collected = 1;
+                    levelScore += 25;
+                    totalScore += 25;
+                    spawnFloatingText(token.x - 6, token.y - 6, "+25");
+                    burst(token.x, token.y, ["#ffd84a", "#fff"], 6, 1.2);
+                }
+            }
+
+            // Power-up im Geheimraum einsammeln
+            if (!room.pickup.collected && overlaps(room.pickup.x - 6, room.pickup.y - 6, 12, 12)) {
+                room.pickup.collected = 1;
+                powers[room.pickup.type] = room.pickup.type == "turbo" ? 480 : room.pickup.type == "helm" ? 1 : room.pickup.type == "jump2" ? 720 : 600;
+                spawnFloatingText(room.pickup.x - 20, room.pickup.y - 8, POWER_INFO[room.pickup.type][2] + "!");
+                burst(room.pickup.x, room.pickup.y, [POWER_INFO[room.pickup.type][1], "#fff"], 12, 1.8);
+            }
+
+            // Kaffeebecher im Geheimraum einsammeln
+            if (!room.cup.collected && overlaps(room.cup.x - 2, room.cup.y - 2, 11, 10)) {
+                room.cup.collected = 1;
+                if (hearts < 3) {
+                    hearts++;
+                    spawnFloatingText(room.cup.x, room.cup.y - 6, "+1 Motivation");
+                } else {
+                    levelScore += 50;
+                    totalScore += 50;
+                    spawnFloatingText(room.cup.x, room.cup.y - 6, "+50 Kaffee!");
+                }
+            }
+        }
+    }
+
     // Erzeugt nach dem Besiegen eines Fusionsteilers zwei kleine, flinke Ableger
     function spawnSplitChildren(parentEnemy) {
         const childType = ENEMY_TYPES.find(t => t.isSplitChild);
@@ -800,6 +940,8 @@
         if (powers.turbo > 0 && frameTick % 4 == 0 && player.vx) burst(player.x + 5, player.y + 15, ["#ff8a1f", "#ffd33d"], 2, .6);
         for (const key in powers) if (powers[key] > 0 && key != "helm") powers[key]--;
         if (fx.comboTimer > 0 && --fx.comboTimer == 0) fx.combo = 0;
+        // Geheimräume aktualisieren
+        updateSecretRooms();
         // Level-Mechaniken
         for (const laser of lasers) if (hazardCycle(laser.x, 240, 120, 170) == 2 && overlaps(laser.x, 0, 4, GROUND_Y)) damagePlayer();
         for (const pendulum of pendulums) { const position = pendulumPosition(pendulum); if (overlaps(position[0] - 6, position[1] - 6, 12, 12)) damagePlayer() }
@@ -1172,6 +1314,9 @@
         powers = { turbo: 0, helm: 0, jump2: 0, bot: 0 };
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 };
         bot = { x: 40, y: 100 };
+
+        // 2 Geheimräume pro Level aufbauen
+        buildSecretRooms(levelIndex, seededRandom);
 
         // Level-Zustand und Spieler zurücksetzen
         collectedCount = 0;
@@ -1593,7 +1738,7 @@
         showOverlay(
             "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft</div>" +
             "<h1>" + pillar.title + "</h1>" +
-            "<p class=score-box><strong>Level-Score:</strong> +" + levelScore + " Punkte &nbsp;|&nbsp; <strong>Gesamt-Score:</strong> " + totalScore + " Punkte</p>" +
+            "<p class=score-box><strong>Level-Score:</strong> +" + levelScore + " Punkte &nbsp;|&nbsp; <strong>Gesamt-Score:</strong> " + totalScore + " Punkte &nbsp;|&nbsp; <strong>Geheimräume:</strong> " + foundSecretsCount + "/" + secretRooms.length + "</p>" +
             "<h2>" + pillar.summary + "</h2>" +
             renderBulletList(pillar) +
             "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : "Weiter zu Level " + (currentLevelIndex + 2)) + " (Enter)</button></p>",
@@ -1678,7 +1823,7 @@
             "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sie von oben an (Schildträger von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
+            "<p>Springe sie von oben an (Schildträger von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level warten außerdem 2 versteckte Geheimräume hinter getarnten Schlössern! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
@@ -1687,6 +1832,63 @@
     }
 
     /* ===== Zeichnen ===== */
+    // Zeichnet Geheimräume erst, nachdem ihr Schloss geöffnet wurde (vorher komplett unsichtbar)
+    function drawSecretRooms(cameraX) {
+        const sx = x => Math.round(x - cameraX),
+            theme = LEVEL_THEMES[currentLevelIndex];
+
+        for (const room of secretRooms) {
+            if (!room.unlocked) continue;
+
+            const wallScreenX = sx(room.wallX),
+                roomScreenX = sx(room.roomX),
+                roomEndScreenX = sx(room.roomEndX);
+
+            if (roomEndScreenX < -30 || wallScreenX > 350) continue;
+
+            // Geöffneter Innenraum mit Decke, Rückwand und Schwellenmarkierung
+            drawRect("rgba(10, 14, 22, 0.72)", roomScreenX, room.roomY, room.roomW, room.roomH);
+            drawRect("rgba(255, 216, 74, 0.22)", roomScreenX, room.roomY, room.roomW, 2);
+            drawRect(theme.platformColor, roomScreenX, room.roomY, room.roomW, 4);
+            drawRect("#2a313c", roomEndScreenX - 3, room.roomY, 3, room.roomH);
+            drawRect("rgba(255, 216, 74, 0.14)", wallScreenX, room.wallTop, room.wallW, room.wallH);
+            drawRect("#ffd84a", wallScreenX, GROUND_Y - 2, room.wallW, 2);
+
+            // Token im geöffneten Geheimraum
+            for (const token of room.tokens) {
+                if (token.collected) continue;
+                const tx = sx(token.x),
+                    ty = Math.round(token.y + Math.sin(frameTick / 11 + token.x) * 1.5),
+                    halfWidth = 1 + Math.round(Math.abs(Math.cos(frameTick / 10 + token.x)) * 3);
+                drawRect("#a87d12", tx - halfWidth - 1, ty - 5, halfWidth * 2 + 2, 10);
+                drawRect("#ffd84a", tx - halfWidth, ty - 4, halfWidth * 2, 8);
+                drawRect("#fff6c0", tx - halfWidth, ty - 4, Math.max(1, halfWidth - 1), 2);
+            }
+
+            // Power-up im geöffneten Geheimraum
+            if (!room.pickup.collected) {
+                const px = sx(room.pickup.x),
+                    py = Math.round(room.pickup.y + Math.sin(frameTick / 12 + room.pickup.x) * 2),
+                    info = POWER_INFO[room.pickup.type];
+                drawCircle("rgba(255,255,255,.25)", px, py, 8);
+                drawCircle(info[1], px, py, 6);
+                context.font = "bold 6px Arial";
+                context.fillStyle = "#fff";
+                context.fillText(info[0], px - info[0].length * 1.7, py + 2.5);
+            }
+
+            // Kaffeebecher im geöffneten Geheimraum
+            if (!room.cup.collected) {
+                const cx = sx(room.cup.x),
+                    cy = room.cup.y;
+                drawRect("#fff", cx, cy, 7, 8);
+                drawRect("#6b4a2a", cx + 1, cy + 1, 5, 2);
+                drawRect("#fff", cx + 7, cy + 2, 2, 4);
+                drawRect("rgba(255,255,255,.6)", cx + 2, cy - 4 - ((frameTick >> 3) % 3), 1, 2);
+            }
+        }
+    }
+
     // Wiederholt Hintergrund-Elemente mit Parallax-Versatz im sichtbaren Bereich
     function drawParallaxLayer(spacing, parallaxFactor, cameraX, drawCallback) {
         const startIndex = Math.floor((cameraX * parallaxFactor - 130) / spacing);
@@ -2489,6 +2691,9 @@
             drawRect("rgba(0,0,0,.35)", screenX + platform[2] - 6, platform[1] + 7, 3, GROUND_Y - platform[1] - 7)
         }
 
+        // Geheimräume (nur nach Öffnung sichtbar) zeichnen
+        drawSecretRooms(cameraX);
+
         // Bewegliche Plattformen (Fähren und Aufzüge) mit Führungsschiene und Warnstreifen
         for (const movingPlatform of movingPlatforms) {
             const screenX = Math.round(movingPlatform.x - cameraX),
@@ -2678,7 +2883,7 @@
         context.restore();
 
         // HUD nur aktualisieren, wenn sich der Anzeigetext geändert hat
-        const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length + " · Score: " + totalScore;
+        const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + "♥".repeat(hearts) + "♡".repeat(3 - hearts) + " · Details " + collectedCount + "/" + collectibles.length + " · Geheimräume " + foundSecretsCount + "/" + secretRooms.length + " · Score: " + totalScore;
         if (hudText != lastHudText) {
             lastHudText = hudText;
             querySelector("#hud").textContent = hudText
