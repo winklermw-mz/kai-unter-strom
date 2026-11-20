@@ -571,7 +571,7 @@
         levelWidth = 3000,
         gaps, groundSegments, platforms, signs, enemies, collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
         movingPlatforms = [], crumblers = [], springs = [], tokens = [],
-        conveyors = [], windZones = [], lasers = [], pendulums = [], fences = [], antigrav = [], pickups = [], npcs = [], boss = null, bossShots = [], deaths = [], ambient = [], pings = [],
+        steamVents = [], conveyors = [], windZones = [], lasers = [], pendulums = [], fences = [], antigrav = [], pickups = [], npcs = [], boss = null, bossShots = [], deaths = [], ambient = [], pings = [],
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 },
         powers = { turbo: 0, helm: 0, jump2: 0, bot: 0 }, bot = { x: 0, y: 0 },
         hearts = 3,
@@ -625,6 +625,7 @@
             burst(enemy.x + 8 * enemy.type.scale, enemy.y + 8 * enemy.type.scale, Object.values(enemy.type.palette), 14, 2)
         },
         getWindPush = () => currentLevelIndex == 4 && frameTick % 600 >= 480 ? ((frameTick / 600 | 0) % 2 ? -1 : 1) * .9 : 0,
+        ventState = vent => { const c = (frameTick + vent.phase) % 260; return c < 70 ? 0 : c < 130 ? 1 : 2 },
         hazardCycle = (x, length, off, warn) => { const c = (frameTick + x * 5) % length; return c < off ? 0 : c < warn ? 1 : 2 },
         pendulumPosition = pendulum => { const angle = Math.sin(frameTick * pendulum.speed + pendulum.phase) * .75; return [pendulum.x + Math.sin(angle) * pendulum.len, 16 + Math.cos(angle) * pendulum.len] },
         overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && player.y < y + h;
@@ -938,25 +939,33 @@
         }
 
         // Level-spezifische Mechaniken, Power-ups, NPCs und Mini-Boss platzieren
-        conveyors = []; windZones = []; lasers = []; pendulums = []; fences = []; antigrav = []; pickups = []; npcs = []; bossShots = []; deaths = []; pings = [];
+        steamVents = []; conveyors = []; windZones = []; lasers = []; pendulums = []; fences = []; antigrav = []; pickups = []; npcs = []; bossShots = []; deaths = []; pings = [];
         boss = null;
         const used = [],
-            isFree = (fromX, toX) => fromX > 260 && toX < levelWidth - 440 && hasGroundBetween(fromX, toX) && !hasHazardBetween(fromX, toX) && !hasSignBetween(fromX, toX) && !hasCupBetween(fromX, toX) &&
+            isFree = (fromX, toX, loose) => fromX > 260 && toX < levelWidth - 440 && hasGroundBetween(fromX, toX) && !hasHazardBetween(fromX, toX) && (loose || !hasSignBetween(fromX, toX)) && !hasCupBetween(fromX, toX) &&
                 !used.some(range => range[0] < toX + 20 && range[1] > fromX - 20) &&
                 !movingPlatforms.some(mover => (mover.axis == "x" ? mover.min : mover.x) < toX + 20 && (mover.axis == "x" ? mover.max + mover.w : mover.x + mover.w) > fromX - 20) &&
                 !crumblers.some(crumbler => crumbler.x < toX + 20 && crumbler.x + crumbler.w > fromX - 20) && !springs.some(spring => spring.x < toX + 20 && spring.x + 16 > fromX - 20) &&
-                !collectibleXPositions.some(itemX => itemX > fromX - 50 && itemX < toX + 50) && !checkpoints.some(checkpointX => checkpointX > fromX - 20 && checkpointX < toX + 20),
-            place = (count, width, callback, startFraction) => {
+                !collectibleXPositions.some(itemX => itemX > fromX - (loose ? 20 : 50) && itemX < toX + (loose ? 20 : 50)) && !checkpoints.some(checkpointX => checkpointX > fromX - 20 && checkpointX < toX + 20),
+            place = (count, width, callback, startFraction, loose) => {
                 for (let index = 0; index < count; index++) {
                     const target = Math.round((levelWidth * (startFraction || 0) + levelWidth * (1 - (startFraction || 0)) * (index + 1) / (count + 1)) / 20) * 20;
                     for (let offset = 0; offset <= 600; offset += 40)
                         for (const direction of [1, -1]) {
                             const x = target + direction * offset;
-                            if (isFree(x, x + width)) { used.push([x, x + width]); callback(x, index); offset = 1e9; break }
+                            if (isFree(x, x + width, loose)) { used.push([x, x + width]); callback(x, index); offset = 1e9; break }
                         }
                 }
             },
             mover = (x, y, w, axis, min, max, speed, style) => movingPlatforms.push({ x, y, w, axis, min, max, speed, dir: 1, dx: 0, dy: 0, style });
+        // Dampfabschnitte (Dampfsäulen tragen den Spieler nach oben)
+        place([0, 1, 2, 0, 1, 2, 1, 1][levelIndex], 190, x => {
+            for (let k = 0; k < 3; k++) {
+                steamVents.push({ x: x + 20 + k * 70, phase: k * 70 });
+                platforms.push([x + 10 + k * 70, 64, 40]);
+                tokens.push({ x: x + 30 + k * 70, y: 50, collected: 0 })
+            }
+        }, .2, 1);
         if (levelIndex == 0) place(2, 130, x => mover(x, 138, 30, "x", x, x + 100, .7, "cart"));
         if (levelIndex == 1) place(3, 120, (x, index) => conveyors.push({ x, w: 120, dir: index % 2 ? -1 : 1 }));
         if (levelIndex == 2) place(2, 40, x => { mover(x, 110, 34, "y", 84, 130, .7, "grab"); tokens.push({ x: x + 17, y: 70, collected: 0 }) });
@@ -1108,6 +1117,8 @@
         // Gravitation anwenden und horizontale Bewegung begrenzen
         const inAntigrav = antigrav.some(zone => player.x + 5 > zone.x && player.x + 5 < zone.x + zone.w);
         player.vy = Math.min(inAntigrav ? 2 : 6, player.vy + (inAntigrav ? .13 : .28));
+        for (const vent of steamVents)
+            if (ventState(vent) == 2 && player.x + 10 > vent.x && player.x < vent.x + 18 && player.y + PLAYER_HEIGHT > 68) { player.vy = Math.max(-2.6, player.vy - .55); player.usedDouble = 0 }
         let push = getWindPush() * (wasOnGround ? .5 : 1);
         for (const conveyor of conveyors) if (wasOnGround && player.x + 5 > conveyor.x && player.x + 5 < conveyor.x + conveyor.w) push += conveyor.dir * .9;
         for (const zone of windZones) if (player.x + 5 > zone.x && player.x + 5 < zone.x + zone.w) push += zone.dir * (wasOnGround ? .5 : 1);
@@ -1389,7 +1400,7 @@
             "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos.</p>" +
+            "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
@@ -2025,6 +2036,24 @@
             if (mover.style == "cart") { drawRect("#111", x + 3, y + 8, 5, 4); drawRect("#111", x + mover.w - 8, y + 8, 5, 4); drawRect("#1c1c1c", x + 2, y - 3, mover.w - 4, 3) }
             if (mover.style == "grab") { drawRect("#222", x + mover.w / 2, 0, 1, y); drawRect("#e8b020", x + mover.w / 2 - 3, y - 3, 7, 3) }
             if (mover.style == "car") { drawRect("#7df", x + 4, y - 4, mover.w - 8, 4); drawRect("#fff", x + mover.w - 3, y + 2, 3, 2); drawRect("rgba(0,240,255,.5)", x + 6, y + 8, mover.w - 12, 2) }
+        }
+        for (const vent of steamVents) {
+            const x = sx(vent.x),
+                state = ventState(vent);
+            if (x > 330 || x < -30) continue;
+            drawRect("#444b53", x - 2, GROUND_Y - 4, 22, 4);
+            drawRect("#2a2f35", x + 3, GROUND_Y - 6, 12, 3);
+            if (state == 1) for (let k = 0; k < 3; k++) drawRect("rgba(255,255,255,.55)", x + 4 + k * 4, GROUND_Y - 10 - (frameTick * .7 + k * 9) % 14, 2, 2);
+            if (state == 2) {
+                drawRect("rgba(235,240,245,.14)", x, 50, 18, 100);
+                for (let k = 0; k < 8; k++) {
+                    const age = (frameTick * 1.6 + k * 13) % 100;
+                    context.fillStyle = "rgba(240,244,248," + .35 * (1 - age / 100) + ")";
+                    context.beginPath();
+                    context.arc(x + 9 + Math.sin(age / 8 + k) * 4, 148 - age, 3 + age / 30, 0, 6.28);
+                    context.fill()
+                }
+            }
         }
         for (const pickup of pickups) {
             if (pickup.collected) continue;
