@@ -389,9 +389,16 @@
 
     /* ===== Sprites ===== */
     // Pixel-genaue Zeichenhelfer auf dem Canvas
+    // Render-Auflösung 480x270 (1,5-fach); logische Koordinaten bleiben bei 320x180
+    const RENDER_SCALE = 1.5;
+    canvas.width = 480;
+    canvas.height = 270;
+    // Zeichnet ein Rechteck exakt auf dem Geräte-Pixelraster (keine unscharfen Kanten)
     const drawRect = (color, x, y, width, height) => {
+        const left = Math.round(x * RENDER_SCALE),
+            top = Math.round(y * RENDER_SCALE);
         context.fillStyle = color;
-        context.fillRect(Math.round(x), Math.round(y), width, height)
+        context.fillRect(left / RENDER_SCALE, top / RENDER_SCALE, (Math.round((x + width) * RENDER_SCALE) - left) / RENDER_SCALE, (Math.round((y + height) * RENDER_SCALE) - top) / RENDER_SCALE)
     };
     const drawCircle = (color, centerX, centerY, radius) => {
         for (let deltaY = -radius; deltaY <= radius; deltaY++)
@@ -399,13 +406,57 @@
                 if (deltaX * deltaX + deltaY * deltaY <= radius * radius) drawRect(color, centerX + deltaX, centerY + deltaY, 1, 1)
     };
     // Rendert ein ASCII-Sprite anhand einer Farbpalette (optional horizontal gespiegelt)
-    const drawSprite = (rows, palette, x, y, scale, flipHorizontal) => rows.forEach((row, rowIndex) => {
-        const rowLength = row.length;
-        for (let colIndex = 0; colIndex < rowLength; colIndex++) {
-            const color = palette[flipHorizontal ? row[rowLength - 1 - colIndex] : row[colIndex]];
-            if (color) drawRect(color, x + colIndex * scale, y + rowIndex * scale, scale, scale)
-        }
-    });
+    // Sprites werden einmal 3-fach überabgetastet gerendert (dunkle Kontur + Licht-/Schattenkanten) und dann gecacht
+    const SPRITE_CACHE = new WeakMap();
+    const getSpriteImage = (rows, palette, scale, flipHorizontal) => {
+        let byKey = SPRITE_CACHE.get(rows);
+        if (!byKey) SPRITE_CACHE.set(rows, byKey = new Map());
+        const key = Object.values(palette).join() + "|" + scale + "|" + flipHorizontal;
+        let image = byKey.get(key);
+        if (image) return image;
+        const cell = 3 * scale,
+            width = Math.max(...rows.map(row => row.length)),
+            colorAt = (rowIndex, colIndex) => {
+                const row = rows[rowIndex];
+                return row && colIndex >= 0 && colIndex < width ? palette[flipHorizontal ? row[row.length - 1 - colIndex] : row[colIndex]] : undefined
+            };
+        image = document.createElement("canvas");
+        image.width = width * cell + 6;
+        image.height = rows.length * cell + 6;
+        const spriteContext = image.getContext("2d");
+        for (let pass = 0; pass < 3; pass++)
+            for (let rowIndex = 0; rowIndex < rows.length; rowIndex++)
+                for (let colIndex = 0; colIndex < width; colIndex++) {
+                    const color = colorAt(rowIndex, colIndex),
+                        left = 3 + colIndex * cell,
+                        top = 3 + rowIndex * cell;
+                    if (!color) continue;
+                    if (pass == 0) { spriteContext.fillStyle = "rgba(10,10,18,.7)"; spriteContext.fillRect(left - 2, top - 2, cell + 4, cell + 4) }
+                    if (pass == 1) { spriteContext.fillStyle = color; spriteContext.fillRect(left, top, cell, cell) }
+                    if (pass == 2) {
+                        if (!colorAt(rowIndex - 1, colIndex)) { spriteContext.fillStyle = "rgba(255,255,255,.22)"; spriteContext.fillRect(left, top, cell, 2) }
+                        if (!colorAt(rowIndex, colIndex - 1)) { spriteContext.fillStyle = "rgba(255,255,255,.12)"; spriteContext.fillRect(left, top, 2, cell) }
+                        if (!colorAt(rowIndex + 1, colIndex)) { spriteContext.fillStyle = "rgba(0,0,0,.25)"; spriteContext.fillRect(left, top + cell - 2, cell, 2) }
+                        if (!colorAt(rowIndex, colIndex + 1)) { spriteContext.fillStyle = "rgba(0,0,0,.18)"; spriteContext.fillRect(left + cell - 2, top, 2, cell) }
+                    }
+                }
+        byKey.set(key, image);
+        return image
+    };
+    const drawSprite = (rows, palette, x, y, scale, flipHorizontal) => {
+        const image = getSpriteImage(rows, palette, scale, flipHorizontal);
+        context.drawImage(image, Math.round((x - 1) * RENDER_SCALE) / RENDER_SCALE, Math.round((y - 1) * RENDER_SCALE) / RENDER_SCALE, image.width / 3, image.height / 3)
+    };
+    // Weicher Schatten unter Figuren (wird mit der Flughöhe schwächer und kleiner)
+    const drawShadow = (centerX, feetY, width) => {
+        const height = Math.max(0, GROUND_Y - feetY),
+            fade = Math.max(0, 1 - height / 90);
+        if (!fade) return;
+        context.fillStyle = "rgba(0,0,0," + .3 * fade + ")";
+        context.beginPath();
+        context.ellipse(centerX, GROUND_Y, width / 2 * (.5 + fade / 2), 1.6, 0, 0, 6.28);
+        context.fill()
+    };
     
     // Gemeinsamer Kopf von Spielerfigur KAI (Helm, Gesicht, Augen, Mund)
     const PLAYER_HEAD = [
@@ -1585,9 +1636,52 @@
             skyColors = theme.skyColors,
             sceneIndex = currentLevelIndex - 1,
             accentColors = ["#e84a5f", "#ff9f1c", "#2ec4b6", "#8cb81f", "#3a86ff", "#9b5de5"];
-        drawRect(skyColors[0], 0, 0, 320, 60);
-        drawRect(skyColors[1], 0, 60, 320, 50);
-        drawRect(skyColors[2], 0, 110, 320, 40);
+        const skyGradient = context.createLinearGradient(0, 0, 0, 150);
+        skyGradient.addColorStop(0, skyColors[0]);
+        skyGradient.addColorStop(.5, skyColors[1]);
+        skyGradient.addColorStop(1, skyColors[2]);
+        context.fillStyle = skyGradient;
+        context.fillRect(0, 0, 320, 150);
+        if ([0, 1, 3, 4, 5].includes(sceneIndex)) {
+            // Weiche, langsam ziehende Wolken
+            for (let cloud = 0; cloud < 5; cloud++) {
+                const cloudX = ((cloud * 97 + frameTick * (.03 + cloud % 2 * .02) - cameraX * .08) % 420 + 420) % 420 - 50,
+                    cloudY = 12 + cloud * 23 % 36;
+                context.fillStyle = sceneIndex == 0 || sceneIndex == 3 ? "rgba(255,255,255,.14)" : "rgba(220,225,235,.08)";
+                for (const part of [[0, 0, 22, 5], [-12, 2, 14, 4], [12, 2, 16, 4]]) { context.beginPath(); context.ellipse(cloudX + part[0], cloudY + part[1], part[2], part[3], 0, 0, 6.28); context.fill() }
+            }
+        }
+        if ([0, 1, 4, 5].includes(sceneIndex)) {
+            // Ferne Stadt-Skyline mit erleuchteten Fenstern und Dunstschleier am Horizont
+            drawParallaxLayer(18, .12, cameraX, (index, screenX) => {
+                const buildingHeight = 14 + index * 37 % 29,
+                    buildingWidth = 12 + index * 11 % 6;
+                drawRect("rgba(18,26,40,.42)", screenX, 150 - buildingHeight, buildingWidth, buildingHeight);
+                if (index % 3 == 0) drawRect("rgba(18,26,40,.42)", screenX + buildingWidth / 2 - 1, 144 - buildingHeight, 2, 6);
+                for (let windowY = 0; windowY < buildingHeight - 4; windowY += 5) if ((index * 7 + windowY) % 3 == 0) drawRect("rgba(255,220,140,.4)", screenX + 2 + windowY * 3 % 7, 153 - buildingHeight + windowY, 2, 2)
+            });
+            const haze = context.createLinearGradient(0, 105, 0, 150);
+            haze.addColorStop(0, "rgba(200,210,225,0)");
+            haze.addColorStop(1, "rgba(200,210,225,.16)");
+            context.fillStyle = haze;
+            context.fillRect(0, 105, 320, 45)
+        }
+        if (sceneIndex == 0 || sceneIndex == 1) {
+            // Ferne Schornsteine mit aufsteigenden Dampffahnen und blinkendem Warnlicht
+            drawParallaxLayer(340, .3, cameraX, (index, screenX) => {
+                drawRect("#7b6a5c", screenX, 58, 8, 92);
+                drawRect("#c33", screenX, 58, 8, 4);
+                drawRect("#c33", screenX, 70, 8, 4);
+                if ((frameTick >> 5) & 1) drawRect("#ff4040", screenX + 3, 55, 2, 2);
+                for (let puff = 0; puff < 7; puff++) {
+                    const age = (frameTick * .5 + puff * 12 + index * 9) % 84;
+                    context.fillStyle = "rgba(235,235,240," + .28 * (1 - age / 84) + ")";
+                    context.beginPath();
+                    context.arc(screenX + 4 + age * .18 + Math.sin(age / 9 + puff) * 2, 56 - age * .55, 2 + age / 16, 0, 6.28);
+                    context.fill()
+                }
+            })
+        }
         if (sceneIndex < 0) drawPastBackground(cameraX);
         if (sceneIndex == 6) drawFutureBackground(cameraX);
         // Level 2: Konventionelle Kraftwerke (Rhein, Schiff, Windräder, Anlagen)
@@ -1823,6 +1917,40 @@
                 }
             });
         }
+        drawBackgroundDetails(cameraX, sceneIndex)
+    }
+
+    // Zusätzliche Hintergrunddetails je Szene: Vögel, Signalfeuer, Kabelbündel, Plasma-Glühen
+    function drawBackgroundDetails(cameraX, sceneIndex) {
+        if (sceneIndex == 3)
+            for (let bird = 0; bird < 4; bird++) {
+                const birdX = (frameTick * .4 + bird * 110) % 380 - 30,
+                    birdY = 34 + bird * 12 + Math.sin(frameTick / 25 + bird) * 3,
+                    flap = (frameTick >> 3) + bird & 1;
+                drawRect("rgba(30,40,40,.75)", birdX, birdY, 2, 1);
+                drawRect("rgba(30,40,40,.75)", birdX - 2, birdY - flap, 2, 1);
+                drawRect("rgba(30,40,40,.75)", birdX + 2, birdY - flap, 2, 1)
+            }
+        if (sceneIndex == 5) drawParallaxLayer(300, .4, cameraX, (index, screenX) => { if ((frameTick >> 5) + index & 1) { drawRect("rgba(255,60,60,.35)", screenX - 2, 41, 7, 5); drawRect("#ff4040", screenX, 43, 3, 2) } });
+        if (sceneIndex == 2)
+            drawParallaxLayer(96, .5, cameraX, (index, screenX) => {
+                context.strokeStyle = index % 2 ? "#27313a" : "#1f5f82";
+                context.lineWidth = 1.5;
+                context.beginPath();
+                context.moveTo(screenX, 40);
+                context.quadraticCurveTo(screenX + 48, 54 + index % 3 * 4, screenX + 96, 40);
+                context.stroke();
+                drawRect((frameTick >> 3) + index & 1 ? "#3ddc84" : "#16301f", screenX + 46, 47 + index % 3 * 2, 2, 1)
+            });
+        if (sceneIndex == 6) {
+            const glowX = 160 - cameraX * .04,
+                glow = context.createRadialGradient(glowX, 70, 4, glowX, 70, 70 * (1 + Math.sin(frameTick / 30) * .08));
+            glow.addColorStop(0, "rgba(0,240,255,.28)");
+            glow.addColorStop(.5, "rgba(255,42,133,.10)");
+            glow.addColorStop(1, "rgba(0,0,0,0)");
+            context.fillStyle = glow;
+            context.fillRect(0, 0, 320, 150)
+        }
     }
 
     // Zeichnet ein animiertes Sammelobjekt (Detail-Marke) mit Lichtkegel, Glühen und Funken
@@ -1846,6 +1974,8 @@
             drawRect("#fff", centerX + Math.cos(angle) * 14, centerY + Math.sin(angle) * 11, 2, 2)
         }
     }
+
+    const npcPalette = npc => npc.palette || (npc.palette = Object.assign({}, PLAYER_PALETTE, { y: npc.colors[0], o: npc.colors[0], b: npc.colors[1] }));
 
     // Zeichnet Level-Mechaniken, NPCs, Power-ups, Mini-Boss und Todesanimationen
     function drawMechs(cameraX) {
@@ -1908,7 +2038,8 @@
         for (const npc of npcs) {
             const x = sx(npc.x);
             if (x < -30 || x > 340) continue;
-            drawSprite(PLAYER_FRAME_IDLE, Object.assign({}, PLAYER_PALETTE, { y: npc.colors[0], o: npc.colors[0], b: npc.colors[1] }), x, GROUND_Y - PLAYER_HEIGHT, 1, player.x < npc.x);
+            drawShadow(x + 5, GROUND_Y, 12);
+            drawSprite(PLAYER_FRAME_IDLE, npcPalette(npc), x, GROUND_Y - PLAYER_HEIGHT, 1, player.x < npc.x);
             if (Math.abs(player.x - npc.x) < 80) {
                 const text = npc.tips[(frameTick / 360 | 0) % npc.tips.length], width = text.length * 3.6 + 8;
                 context.font = "bold 6px Arial";
@@ -1989,8 +2120,9 @@
     // Rendert einen kompletten Frame inklusive Kamera, Boden, Plattformen, Entitäten und HUD
     function renderFrame() {
         frameTick++;
+        context.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
         context.save();
-        if (fx.shake > 0) { fx.shake--; context.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2)) }
+        if (fx.shake > 0) { fx.shake--; context.translate(Math.round(Math.random() * 4 - 2) / RENDER_SCALE, Math.round(Math.random() * 4 - 2) / RENDER_SCALE) }
         // Kamera dem Spieler mit horizontalem Offset folgen lassen und an Levelgrenzen klemmen
         const cameraX = Math.max(0, Math.min(levelWidth - 320, Math.round(player.x - 140))),
             theme = LEVEL_THEMES[currentLevelIndex],
@@ -2005,6 +2137,11 @@
             if (groundSegments.some(segment => worldX >= segment[0] && worldX < segment[1])) {
                 drawRect(theme.groundColor, screenX, GROUND_Y, 20, 30);
                 drawRect(theme.groundTopColor, screenX, GROUND_Y, 20, 3);
+                drawRect("rgba(255,255,255,.2)", screenX, GROUND_Y, 20, 1);
+                drawRect("rgba(0,0,0,.2)", screenX, GROUND_Y + 18, 20, 12);
+                drawRect("rgba(0,0,0,.25)", screenX + 2, GROUND_Y + 6, 1, 1);
+                drawRect("rgba(0,0,0,.25)", screenX + 17, GROUND_Y + 6, 1, 1);
+                if (sceneIndex == 3) for (let blade = 0; blade < 3; blade++) drawRect(blade % 2 ? "#8bd05a" : "#5f9a34", screenX + 2 + (worldX / 20 * 7 + blade * 6) % 16, GROUND_Y - 3, 1, 3);
                 if (sceneIndex == 0) drawRect(isAlternateTile ? "#222" : "#fdd835", screenX, GROUND_Y + 3, 20, 2);
                 if (sceneIndex == 5) {
                     drawRect(isAlternateTile ? "#40464d" : "#5c636a", screenX, GROUND_Y + 3, 20, 2);
@@ -2167,6 +2304,7 @@
                 screenX = enemy.x - cameraX;
             if (screenX > 330 || screenX < -40) continue;
             if (enemy.invulnerableTimer > 0 && (frameTick >> 2) & 1) continue;
+            drawShadow(screenX + enemyType.rows[0].length * enemyType.scale / 2, enemy.y + enemyType.rows.length * enemyType.scale, enemyType.rows[0].length * enemyType.scale);
             drawSprite(enemyType.rows, enemyType.palette, screenX, enemy.y, enemyType.scale, enemy.direction < 0);
             if (enemyType.maxHp > 1)
                 for (let hpIndex = 0; hpIndex < enemy.hp; hpIndex++) drawRect("#d33", screenX + hpIndex * 5, enemy.y - 5, 4, 3)
@@ -2181,6 +2319,7 @@
                 const walkIndex = (frameTick >> 2) % PLAYER_WALK_FRAMES.length;
                 currentSprite = PLAYER_WALK_FRAMES[walkIndex];
             }
+            drawShadow(player.x + 4 - cameraX, player.y + PLAYER_HEIGHT, 12);
             drawSprite(currentSprite, PLAYER_PALETTE, player.x - 1 - cameraX, player.y, 1, player.direction < 0);
         }
 
@@ -2199,6 +2338,11 @@
             context.fillText(floatingText.text, screenX, floatingText.y)
         }
 
+        const vignette = context.createRadialGradient(160, 90, 70, 160, 90, 200);
+        vignette.addColorStop(0, "rgba(0,0,0,0)");
+        vignette.addColorStop(1, "rgba(0,0,0,.38)");
+        context.fillStyle = vignette;
+        context.fillRect(0, 0, 320, 180);
         context.restore();
 
         // HUD nur aktualisieren, wenn sich der Anzeigetext geändert hat
