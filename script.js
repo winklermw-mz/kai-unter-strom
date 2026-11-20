@@ -324,7 +324,7 @@
         speed: .4,
         maxHp: 2,
         points: 200,
-        defeatMessage: "Zusammenhänge verstanden!",
+        defeatMessage: "Ab in die Fluten!",
         palette: { m: "#6e5638", d: "#463520", g: "#56d364", l: "#2ea043", y: "#e3b341", k: "#111111" },
         rows: [
             "....gg..........",
@@ -443,13 +443,13 @@
             "......dd......dd..."
         ]
     }, {
-        // Spezieller Gegner 2: Aktivist mit Plakat – blockt Stomps von vorn, verwundbar nur von hinten/oben
-        name: "Aktivist",
+        // Spezieller Gegner 2: Mann in Schutzkleidung – blockt Stomps von vorn, verwundbar nur von hinten/oben
+        name: "Mann in Schutzkleidung",
         speed: .45,
         frontShield: 1,
         maxHp: 2,
         points: 250,
-        defeatMessage: "Argumente in Luft aufgelöst!",
+        defeatMessage: "Verjagt!",
         palette: { s: "#8b949e", d: "#484f58", y: "#ffd33d", o: "#d29922", r: "#da3633", k: "#111111" },
         rows: [
             "....ssssss......",
@@ -1282,14 +1282,14 @@
         // - Drohne (7): NICHT im ersten Level (levelIndex === 0), dafür in allen anderen (1..7)
         // - Fusionsteiler (9): NUR im letzten Level (isFinalLevel)
         const getLevelSpecialEnemyIndex = (idx, rngVal) => {
-            if (levelIndex === 0) return rngVal < .65 ? 8 : 11; // Aktivist mit Plakat & Böen-Wächter (keine Drohne, kein Fusionsteiler)
+            if (levelIndex === 0) return rngVal < .65 ? 8 : 11;
             if (isFinalLevel) {
                 if (idx % 3 === 0) return 9; // Fusionsteiler nur hier
-                return rngVal < .55 ? 7 : 8; // Drohne & Aktivist mit Plakat
+                return rngVal < .55 ? 7 : 8; // Drohne
             }
-            // Level 2 bis 7 (levelIndex 1..6): Drohne immer dabei, kombiniert mit Aktivist / Böen-Wächter
+            // Level 2 bis 7 (levelIndex 1..6): Drohne immer dabei, kombiniert Böen-Wächter
             if (rngVal < .45) return 7; // Drohne
-            if (levelIndex === 1 || levelIndex === 2) return 8; // Aktivist mit Plakat
+            if (levelIndex === 1 || levelIndex === 2) return 8;
             if (levelIndex === 4 || levelIndex === 6) return 11; // Böen-Wächter
             return idx % 2 === 0 ? 8 : 11;
         };
@@ -1717,7 +1717,7 @@
             }
             if (player.x + 10 > enemy.x + 2 && player.x < enemy.x + width - 2 && player.y + PLAYER_HEIGHT > enemy.y + 2 && player.y < enemy.y + height - 2) {
                 if (player.vy > 0 && previousBottom <= enemy.y + 7) {
-                    // Spezialverhalten 2: Demo-Plakat blockt Angriffe von der Blickrichtung (Vorderseite) aus
+                    // Spezialverhalten 2: Schild blockt Angriffe von der Blickrichtung (Vorderseite) aus
                     const isFrontHit = enemyType.frontShield && (
                         (enemy.direction > 0 && playerCenterX >= centerX - 1) ||
                         (enemy.direction < 0 && playerCenterX <= centerX + 1)
@@ -1727,7 +1727,7 @@
                         enemy.invulnerableTimer = 18;
                         fx.shake = 3;
                         burst(centerX + enemy.direction * (width / 2), enemy.y + 4, ["#da3633", "#ffd33d", "#f0f6fc"], 7, 1.3);
-                        spawnFloatingText(enemy.x - 10, enemy.y - 8, "Plakat! Von hinten!");
+                        spawnFloatingText(enemy.x - 10, enemy.y - 8, "Schild! Von hinten!");
                         continue;
                     }
 
@@ -1925,7 +1925,7 @@
         const enemyGalleryHtml = "<div class=enemy-gallery>" + visibleEnemyTypes.map(enemyType => {
             let extraTag = "";
             if (enemyType.aimDrone) extraTag = " · Schießt";
-            else if (enemyType.frontShield) extraTag = " · Plakat vorn";
+            else if (enemyType.frontShield) extraTag = " · Schild vorn";
             else if (enemyType.splitsOnDeath) extraTag = " · Teilt sich";
             else if (enemyType.gustEmitter) extraTag = " · Böen";
             return "<div class=enemy-card>" +
@@ -1967,7 +1967,7 @@
             difficultyPickerHtml +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sie von oben an (Aktivist mit Plakat von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
+            "<p>Springe sie von oben an (Mann in Schutzkleidung von hinten!). Meide Abgründe, Dampf, Flammen, Funken und Drohnenschüsse. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte. In jedem Level verbirgt sich außerdem auf einer Plattform ein unsichtbarer Geheimraum! Am Ende jedes Levels wartet ein Mini-Boss. Power-ups helfen dir, und Stomps ohne Pause ergeben Kombos. Dampfsäulen tragen dich nach oben.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
@@ -2994,7 +2994,6 @@
 
             drawSprite(enemyType.rows, enemyType.palette, screenX, enemy.y, enemyType.scale, enemy.direction < 0);
 
-            // Visuelles Demo-Plakat auf der Vorderseite des Aktivisten
             if (enemyType.frontShield) {
                 const shieldX = enemy.direction > 0 ? screenX + spriteW - 2 : screenX - 1;
                 drawRect("#ffd33d", shieldX, enemy.y + 3, 3, spriteH - 5);
