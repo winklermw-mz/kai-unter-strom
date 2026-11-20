@@ -170,7 +170,7 @@
         groundColor: "#4b5158",
         groundTopColor: "#7a828a",
         liquidColor: "#25323c",
-        platformColor: "#66707b",
+        platformColor: "#3b3b3b",
         hazardType: 2,
         introMessage: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
         signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
