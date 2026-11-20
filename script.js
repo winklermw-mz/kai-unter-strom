@@ -170,7 +170,7 @@
         groundColor: "#4b5158",
         groundTopColor: "#7a828a",
         liquidColor: "#25323c",
-        platformColor: "#363636",
+        platformColor: "#66707b",
         hazardType: 2,
         introMessage: "Batteriespeicher: Hier wartet der Strom auf seinen großen Auftritt. Bitte nicht schütteln.",
         signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
@@ -343,7 +343,7 @@
             "....d..dd..d...."
         ]
     }, {
-        name: "Träger IT-Dienstleister",
+        name: "Prozess-Schnecke",
         speed: .15,
         maxHp: 3,
         points: 250,
@@ -519,6 +519,7 @@
     let currentLevelIndex = 0,
         levelWidth = 3000,
         gaps, groundSegments, platforms, signs, enemies, collectibles, hazards, coffeeCups, checkpoints, player, collectedCount = 0,
+        movingPlatforms = [], crumblers = [], springs = [], tokens = [],
         hearts = 3,
         totalScore = 0,
         levelScore = 0,
@@ -555,10 +556,58 @@
 
         // Abgründe einfügen, dabei Sammelobjekte aussparen
         gaps = [];
+        movingPlatforms = [];
+        crumblers = [];
+        springs = [];
+        tokens = [];
+        let gapIndex = 0,
+            wideGapCount = 0;
+        const ferryEvery = levelIndex < 2 ? 3 : 2;
         for (let x = 640; x < levelWidth - 560; x += 380 + (seededRandom() * 220 | 0)) {
-            const gapStart = Math.round(x / 20) * 20;
-            if (!collectibleXPositions.some(itemX => Math.abs(itemX - gapStart) < 110)) gaps.push([gapStart, gapStart + 40])
+            const gapStart = Math.round(x / 20) * 20,
+                isWide = gapIndex % ferryEvery == ferryEvery - 1,
+                isVertical = isWide && levelIndex >= 2 && wideGapCount % 2 == 1,
+                gapWidth = !isWide ? 40 : isVertical ? 90 : 120;
+            if (!collectibleXPositions.some(itemX => itemX > gapStart - 110 && itemX < gapStart + gapWidth + 70)) {
+                gaps.push([gapStart, gapStart + gapWidth]);
+                if (isWide) {
+                    wideGapCount++;
+                    if (isVertical) {
+                        // Vertikale Plattform in der Mitte des Abgrunds (pendelt zwischen Boden- und Hochniveau)
+                        movingPlatforms.push({
+                            x: gapStart + (gapWidth - 44) / 2,
+                            y: GROUND_Y - 4,
+                            w: 44,
+                            axis: "y",
+                            min: 100,
+                            max: GROUND_Y - 4,
+                            speed: Math.min(.9, .5 + .05 * difficulty),
+                            dir: -1,
+                            dx: 0,
+                            dy: 0
+                        });
+                        tokens.push({ x: gapStart + gapWidth / 2, y: 78, collected: 0 })
+                    } else {
+                        // Fähre, die waagerecht über den Abgrund pendelt (bündig mit dem Boden)
+                        movingPlatforms.push({
+                            x: gapStart - 24,
+                            y: GROUND_Y,
+                            w: 44,
+                            axis: "x",
+                            min: gapStart - 24,
+                            max: gapStart + gapWidth - 20,
+                            speed: Math.min(1.4, .8 + .08 * difficulty),
+                            dir: 1,
+                            dx: 0,
+                            dy: 0
+                        });
+                        for (let tokenIndex = 0; tokenIndex < 3; tokenIndex++) tokens.push({ x: gapStart + gapWidth * (tokenIndex + 1) / 4, y: 122 - (tokenIndex == 1) * 8, collected: 0 })
+                    }
+                }
+            }
+            gapIndex++
         }
+        const wideGaps = gaps.filter(gap => gap[1] - gap[0] > 40);
 
         // Zusammenhängende Bodensegmente zwischen den Abgründen ableiten
         groundSegments = [];
@@ -571,12 +620,17 @@
 
         // Boden als begehbare Plattformen übernehmen und zusätzliche Sprungplattformen ergänzen
         platforms = groundSegments.map(segment => [segment[0], GROUND_Y, segment[1] - segment[0]]);
-        for (let index = 0; 140 + index * 230 < levelWidth - 300; index++) platforms.push([140 + index * 230, index % 2 ? 110 : 116, 40 + (index % 3) * 8]);
+        for (let index = 0; 140 + index * 230 < levelWidth - 300; index++)
+            if (!wideGaps.some(gap => 140 + index * 230 < gap[1] + 10 && 140 + index * 230 + 56 > gap[0] - 10)) platforms.push([140 + index * 230, index % 2 ? 110 : 116, 40 + (index % 3) * 8]);
 
         // Sammelobjekte (jedes zweite erhöht mit Hilfsplattformen) anlegen
         collectibles = collectibleXPositions.map((x, index) => {
             const isHigh = index % 2 == 1;
-            if (isHigh) platforms.push([x - 30, 116, 40], [x - 10, 84, 44]);
+            if (isHigh) {
+                platforms.push([x - 30, 116, 40]);
+                if (difficulty >= 2) crumblers.push({ x: x - 10, y: 84, w: 44, state: 0, timer: 0 });
+                else platforms.push([x - 10, 84, 44])
+            }
             return {
                 x,
                 y: isHigh ? 68 : 132,
@@ -659,6 +713,35 @@
         for (let x = 620, index = 0; x < levelWidth - 400; x += 820, index++) signs.push([x, theme.signs[index % theme.signs.length]]);
         signs.push([levelWidth - 170, "AUSGANG"]);
 
+        // Optionale Bonus-Strukturen zwischen den Details: Aufzug, Sprungfeder oder bröckelnde Treppe mit Token
+        const hasGroundBetween = (fromX, toX) => groundSegments.some(segment => fromX >= segment[0] + 8 && toX <= segment[1] - 8),
+            hasHazardBetween = (fromX, toX) => hazards.some(hazard => hazard[0] > fromX - 20 && hazard[0] < toX + 20),
+            hasSignBetween = (fromX, toX) => signs.some(sign => sign[0] < toX + 10 && sign[0] + 100 > fromX - 10),
+            hasCupBetween = (fromX, toX) => coffeeCups.some(cup => cup.x > fromX - 10 && cup.x < toX + 10),
+            // Probiert für eine Struktur mehrere Verschiebungen im Abschnitt und nimmt die erste freie Position
+            findFreeX = (centerX, minX, maxX, isFree) => [0, -80, 80, -160, 160].map(offset => centerX + offset).find(x => x >= minX && x <= maxX && isFree(x));
+        for (let index = 0; index < bulletCount - 1; index++) {
+            const centerX = Math.round((collectibleXPositions[index] + collectibleXPositions[index + 1]) / 40) * 20,
+                minX = collectibleXPositions[index] + 90,
+                maxX = collectibleXPositions[index + 1] - 190,
+                structure = (index + levelIndex) % 3;
+            let placedX;
+            if (structure == 0 && (placedX = findFreeX(centerX, minX, maxX, x => hasGroundBetween(x - 10, x + 130) && !hasHazardBetween(x - 10, x + 46) && !hasSignBetween(x - 10, x + 130) && !hasCupBetween(x - 10, x + 130))) !== undefined) {
+                movingPlatforms.push({ x: placedX, y: 138, w: 36, axis: "y", min: 92, max: 138, speed: .6, dir: -1, dx: 0, dy: 0 });
+                platforms.push([placedX + 44, 78, 72]);
+                for (let tokenIndex = 0; tokenIndex < 4; tokenIndex++) tokens.push({ x: placedX + 54 + tokenIndex * 16, y: 64, collected: 0 })
+            } else if (structure == 1 && (placedX = findFreeX(centerX, minX, maxX, x => hasGroundBetween(x - 10, x + 20) && !hasHazardBetween(x - 10, x + 20) && !hasCupBetween(x - 10, x + 20))) !== undefined) {
+                springs.push({ x: placedX, cooldown: 0, anim: 0 });
+                platforms.push([placedX + 40, 72, 66]);
+                for (let tokenIndex = 0; tokenIndex < 4; tokenIndex++) tokens.push({ x: placedX + 48 + tokenIndex * 14, y: 58, collected: 0 })
+            } else if (structure == 2 && (placedX = findFreeX(centerX, minX + 60, maxX, x => !hasSignBetween(x - 60, x + 120))) !== undefined) {
+                [[-50, 116], [-4, 100], [42, 84], [88, 100]].forEach(step => {
+                    crumblers.push({ x: placedX + step[0], y: step[1], w: 30, state: 0, timer: 0 });
+                    tokens.push({ x: placedX + step[0] + 15, y: step[1] - 14, collected: 0 })
+                })
+            }
+        }
+
         // Level-Zustand und Spieler zurücksetzen
         collectedCount = 0;
         hearts = 3;
@@ -713,7 +796,8 @@
         player.x = activeCheckpointX;
         player.y = 100;
         player.vy = 0;
-        player.vx = 0
+        player.vx = 0;
+        player.riding = null
     }
 
     // Berechnet den aktuellen Gefahrenzustand (0 = aus, 1 = Vorwarnung, 2 = aktiv/schädlich)
@@ -726,6 +810,41 @@
     // Aktualisiert Physik, Kollisionen, Gegner-KI, Sammelobjekte und Levelziel
     function updateGame() {
         const wasOnGround = player.onGround;
+        // Beweglichen Plattformen ihren Schritt machen lassen und den mitfahrenden Spieler mitnehmen
+        const previousBottom = player.y + PLAYER_HEIGHT;
+        for (const movingPlatform of movingPlatforms) {
+            const previousX = movingPlatform.x,
+                previousY = movingPlatform.y;
+            if (movingPlatform.axis == "x") {
+                movingPlatform.x += movingPlatform.dir * movingPlatform.speed;
+                if (movingPlatform.x <= movingPlatform.min || movingPlatform.x >= movingPlatform.max) {
+                    movingPlatform.x = Math.max(movingPlatform.min, Math.min(movingPlatform.max, movingPlatform.x));
+                    movingPlatform.dir *= -1
+                }
+            } else {
+                movingPlatform.y += movingPlatform.dir * movingPlatform.speed;
+                if (movingPlatform.y <= movingPlatform.min || movingPlatform.y >= movingPlatform.max) {
+                    movingPlatform.y = Math.max(movingPlatform.min, Math.min(movingPlatform.max, movingPlatform.y));
+                    movingPlatform.dir *= -1
+                }
+            }
+            movingPlatform.dx = movingPlatform.x - previousX;
+            movingPlatform.dy = movingPlatform.y - previousY
+        }
+        if (player.riding) {
+            player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.riding.dx));
+            player.y += player.riding.dy;
+            player.riding = null
+        }
+        // Bröckelnde Plattformen: wackeln, fallen herunter und kommen später wieder
+        for (const crumbler of crumblers) {
+            if (crumbler.state == 1 && --crumbler.timer <= 0) {
+                crumbler.state = 2;
+                crumbler.timer = 200;
+                for (let index = 0; index < 8; index++) particles.push({ x: crumbler.x + crumbler.w * index / 8, y: crumbler.y + 3, vx: (index % 3 - 1) * .5, vy: .5 + (index % 2), life: 30, color: "#9aa0a8" })
+            } else if (crumbler.state == 2 && --crumbler.timer <= 0) crumbler.state = 0
+        }
+        for (const spring of springs) if (spring.cooldown > 0) spring.cooldown--; else if (spring.anim > 0) spring.anim--;
         player.vx = (inputState.right - inputState.left) * 1.7;
         if (player.vx) player.direction = player.vx > 0 ? 1 : -1;
 
@@ -743,16 +862,41 @@
         player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx));
 
         // Vertikale Bewegung und One-Way-Plattform-Kollision beim Fallen prüfen
-        const previousBottom = player.y + PLAYER_HEIGHT;
         player.y += player.vy;
         player.onGround = 0;
-        if (player.vy >= 0)
+        // Sprungfedern: schleudern den Spieler nach oben
+        for (const spring of springs)
+            if (spring.cooldown <= 0 && player.vy >= 0 && player.x + 10 > spring.x && player.x < spring.x + 16 && player.y + PLAYER_HEIGHT >= GROUND_Y - 6 && player.y + PLAYER_HEIGHT < GROUND_Y + 8) {
+                player.vy = -7.4;
+                spring.cooldown = 15;
+                spring.anim = 12;
+                spawnFloatingText(spring.x - 4, GROUND_Y - 14, "Boing!")
+            }
+        if (player.vy >= 0) {
             for (const platform of platforms)
                 if (player.x + 10 > platform[0] && player.x < platform[0] + platform[2] && previousBottom <= platform[1] + .5 && player.y + PLAYER_HEIGHT >= platform[1]) {
                     player.y = platform[1] - PLAYER_HEIGHT;
                     player.vy = 0;
                     player.onGround = 1
                 }
+            for (const movingPlatform of movingPlatforms)
+                if (player.x + 10 > movingPlatform.x && player.x < movingPlatform.x + movingPlatform.w && previousBottom <= movingPlatform.y - movingPlatform.dy + .5 && player.y + PLAYER_HEIGHT >= movingPlatform.y) {
+                    player.y = movingPlatform.y - PLAYER_HEIGHT;
+                    player.vy = 0;
+                    player.onGround = 1;
+                    player.riding = movingPlatform
+                }
+            for (const crumbler of crumblers)
+                if (crumbler.state < 2 && player.x + 10 > crumbler.x && player.x < crumbler.x + crumbler.w && previousBottom <= crumbler.y + .5 && player.y + PLAYER_HEIGHT >= crumbler.y) {
+                    player.y = crumbler.y - PLAYER_HEIGHT;
+                    player.vy = 0;
+                    player.onGround = 1;
+                    if (crumbler.state == 0) {
+                        crumbler.state = 1;
+                        crumbler.timer = 40
+                    }
+                }
+        }
 
         if (player.invulnerableTimer > 0) player.invulnerableTimer--;
 
@@ -834,6 +978,16 @@
                         color: index % 3 ? "#ffd84a" : "#fff"
                     })
                 }
+            }
+
+        // Token einsammeln (Bonuspunkte)
+        for (const token of tokens)
+            if (!token.collected && player.x + 10 > token.x - 4 && player.x < token.x + 4 && player.y + PLAYER_HEIGHT > token.y - 4 && player.y < token.y + 4) {
+                token.collected = 1;
+                levelScore += 25;
+                totalScore += 25;
+                spawnFloatingText(token.x - 6, token.y - 6, "+25");
+                for (let index = 0; index < 6; index++) particles.push({ x: token.x, y: token.y, vx: Math.cos(index * 1.05) * 1.2, vy: Math.sin(index * 1.05) * 1.2 - .5, life: 20, color: "#ffd84a" })
             }
 
         // Kaffeebecher für Motivation/Herzen einsammeln
@@ -977,7 +1131,7 @@
             "<p>Von der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis zur Baustelle des Campus und eine mögliche Zukunft unseres Standorts im Jahr 2050: Jedes Level stellt dir ein weiteres Puzzleteil der KMW vor.</p>" +
             "<p>Deine Gegner sind:</p>" +
             enemyGalleryHtml +
-            "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken.</p>" +
+            "<p>Springe sie von oben an. Meide Abgründe, Dampf, Flammen und Funken. Nutze Fähren und Aufzüge, hüpfe über bröckelnde Plattformen und Sprungfedern und sammle Token für Bonuspunkte.</p>" +
             "<p>🕹 <small>Laufe mit den Pfeiltasten, springe mit der Leertaste.</small></p>" +
             "<p><button id=go>Schicht beginnen (Enter)</button></p>",
             () => startLevel(0)
@@ -1536,6 +1690,57 @@
             drawRect("rgba(255,255,255,.3)", screenX, platform[1], platform[2], 2);
             drawRect("rgba(0,0,0,.35)", screenX + 3, platform[1] + 7, 3, GROUND_Y - platform[1] - 7);
             drawRect("rgba(0,0,0,.35)", screenX + platform[2] - 6, platform[1] + 7, 3, GROUND_Y - platform[1] - 7)
+        }
+
+        // Bewegliche Plattformen (Fähren und Aufzüge) mit Führungsschiene und Warnstreifen
+        for (const movingPlatform of movingPlatforms) {
+            const screenX = Math.round(movingPlatform.x - cameraX),
+                platformY = Math.round(movingPlatform.y);
+            if (screenX > 330 || screenX < -60) continue;
+            if (movingPlatform.axis == "y") {
+                drawRect("rgba(0,0,0,.4)", screenX + movingPlatform.w / 2 - 1, movingPlatform.min, 2, 200 - movingPlatform.min);
+                drawRect("#2a3038", screenX + movingPlatform.w / 2 - 3, movingPlatform.min - 3, 6, 3)
+            } else {
+                drawRect("rgba(0,0,0,.35)", movingPlatform.min - cameraX, GROUND_Y + 7, movingPlatform.max - movingPlatform.min + movingPlatform.w, 1)
+            }
+            drawRect("#3a424a", screenX, platformY, movingPlatform.w, 8);
+            drawRect("#8c969f", screenX, platformY, movingPlatform.w, 2);
+            for (let stripe = 0; stripe < movingPlatform.w; stripe += 8) drawRect("#d9b01a", screenX + stripe, platformY + 5, 4, 3);
+            drawRect(frameTick >> 3 & 1 ? "#3ddc84" : "#16301f", screenX + 3, platformY + 3, 2, 2)
+        }
+
+        // Bröckelnde Plattformen (wackeln kurz vor dem Absturz)
+        for (const crumbler of crumblers) {
+            if (crumbler.state == 2) continue;
+            const screenX = Math.round(crumbler.x - cameraX) + (crumbler.state == 1 ? (frameTick >> 1 & 1 ? 1 : -1) : 0);
+            if (screenX > 330 || screenX < -60) continue;
+            drawRect("#7b6f5f", screenX, crumbler.y, crumbler.w, 7);
+            drawRect("rgba(255,255,255,.3)", screenX, crumbler.y, crumbler.w, 2);
+            drawRect("#3b342c", screenX + 6, crumbler.y + 2, 1, 5);
+            drawRect("#3b342c", screenX + 7, crumbler.y + 4, 3, 1);
+            drawRect("#3b342c", screenX + crumbler.w - 10, crumbler.y + 1, 1, 6);
+            drawRect("#3b342c", screenX + crumbler.w - 12, crumbler.y + 5, 3, 1)
+        }
+
+        // Sprungfedern
+        for (const spring of springs) {
+            const screenX = spring.x - cameraX;
+            if (screenX > 330 || screenX < -30) continue;
+            const height = spring.anim > 0 ? 3 : 7;
+            drawRect("#2a3038", screenX, GROUND_Y - 2, 16, 2);
+            for (let coil = 0; coil < height - 2; coil += 2) drawRect("#b8c0c8", screenX + 3, GROUND_Y - 2 - coil - 1, 10, 1);
+            drawRect("#c0651a", screenX, GROUND_Y - height - 2, 16, 3)
+        }
+
+        // Token (Bonuspunkte, drehen sich)
+        for (const token of tokens) {
+            if (token.collected) continue;
+            const screenX = token.x - cameraX;
+            if (screenX < -10 || screenX > 330) continue;
+            const halfWidth = 1 + Math.round(Math.abs(Math.cos(frameTick / 10 + token.x)) * 3);
+            drawRect("#a87d12", screenX - halfWidth - 1, token.y - 5, halfWidth * 2 + 2, 10);
+            drawRect("#ffd84a", screenX - halfWidth, token.y - 4, halfWidth * 2, 8);
+            drawRect("#fff6c0", screenX - halfWidth, token.y - 4, Math.max(1, halfWidth - 1), 2)
         }
 
         // Kontrollpunkt-Fahnen zeichnen (rot = aktiv/erreicht, grau = noch offen)
