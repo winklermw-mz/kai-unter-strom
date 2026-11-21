@@ -2816,8 +2816,15 @@
         const cameraX = Math.max(0, Math.min(levelWidth - 320, Math.round(player.x - 140))),
             theme = LEVEL_THEMES[currentLevelIndex],
             sceneIndex = currentLevelIndex - 1;
+        // Gesamtes Bild zuerst komplett übermalen: Der Himmel deckt nur y 0-150 ab, darunter blieben in den Abgründen
+        // sonst Reste alter Frames (Fähren/Aufzüge) stehen und verschmieren die Oberkante der Gräben
+        context.fillStyle = "#0b0e12";
+        context.fillRect(0, 0, 320, 180);
         drawBackground(cameraX);
         drawRect(AMBIENT[currentLevelIndex][1], 0, 0, 320, 150);
+        // Dunkler, ruhiger Grabenhintergrund unterhalb der Bodenkante (Verlauf in festen Stufen statt weicher Überblendung)
+        drawRect("#0b0e12", 0, GROUND_Y, 320, 30);
+        drawRect("rgba(0,0,0,.35)", 0, GROUND_Y, 320, 4);
 
         // Flüssigkeit in den Abgründen: eine durchgehende Fläche je Abgrund (Wellen hängen an der Weltposition, nicht an Kacheln)
         const liquidTop = GROUND_Y + 10;
