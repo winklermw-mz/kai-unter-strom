@@ -1218,7 +1218,7 @@
             ".credits-roll .cr-actor img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 14px rgba(255,255,255,.18));display:block;margin:0 auto 10px}" +
             ".credits-roll .cr-name{font-size:clamp(18px,3.2vw,28px);letter-spacing:.18em;text-transform:uppercase;font-weight:700}" +
             ".credits-roll .cr-meta{font-size:clamp(11px,1.6vw,14px);color:#9aa7b6;margin-top:.4em;letter-spacing:.06em}" +
-            ".credits-roll .cr-quote{font-size:clamp(12px,1.8vw,15px);font-style:italic;color:#c9d4e0;margin-top:.7em}" +
+            ".credits-roll .cr-quote{font-size:clamp(12px,1.8vw,15px);color:#c9d4e0;margin-top:.7em}" +
             ".credits-roll .cr-note{font-size:clamp(11px,1.6vw,14px);color:#8b98a8;margin:0 auto;max-width:460px;line-height:1.6}" +
             ".credits-skip{position:absolute;right:3vw;bottom:calc(12vh + 10px);z-index:4;font-size:11px;letter-spacing:.12em;color:#6b7788;animation:cr-fade-in 2s 3s ease-out both}" +
             ".credits-final{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14vh 6vw;gap:.6em;animation:cr-fade-in 1.6s ease-out both}" +
@@ -1271,8 +1271,8 @@
             return "<div class=cr-actor>" +
                 "<img src='" + createEnemyPreviewDataUrl(enemyType) + "' alt='" + enemyType.name + "'>" +
                 "<div class=cr-name>" + enemyType.name + "</div>" +
-                "<div class=cr-meta>" + enemyType.points + " Punkte" + (enemyType.maxHp > 1 ? " · " + enemyType.maxHp + " ♡" : "") + extraTag + "</div>" +
                 "<div class=cr-quote>„" + enemyType.defeatMessage + "“</div>" +
+                "<div class=cr-meta>" + enemyType.points + " Punkte" + (enemyType.maxHp > 1 ? " · " + enemyType.maxHp + " ♡" : "") + extraTag + "</div>" +
             "</div>";
         });
         return { html: credits.join(""), count: credits.length };
