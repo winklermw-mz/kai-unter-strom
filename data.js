@@ -17,7 +17,7 @@
         {
             title: "Müllheizkraftwerke",
             summary: "Das Müllheizkraftwerk der KMW ist seit 2004 in Betrieb und sorgt für die Abfallentsorgung von rund 500.000 Menschen. Jährlich werden etwa 350.000 Tonnen Hausmüll und Gewerbeabfälle verbrannt. Die dabei entstehende Energie wird genutzt, um Strom und Fernwärme zu erzeugen. Das Kraftwerk verfügt über drei Verbrennungslinien und produziert etwa 20 MW Strom sowie 25 MW Fernwärme. Auch die verbleibende Schlacke wird weiterverwertet, beispielsweise im Straßenbau. Dadurch verbindet das Müllheizkraftwerk Abfallentsorgung mit Energiegewinnung und trägt zur effizienten Nutzung von Ressourcen bei.",
-            bullets: 5,
+            bullets: 7,
         },
         {
             title: "Rechenzentrum",
@@ -467,12 +467,16 @@
 
     // Sprüche bei Treffern gegen den Spieler oder Gegner
     const DAMAGE_QUOTES = [
-        "Bitte erstellen Sie ein Ticket!", 
-        "Das muss der Betriebsrat sehen!", 
-        "Ist das auch sicher?", 
-        "Das bedeutet Überstunden!",
-        "Das war schon immer so!",
-        "Das braucht doch niemand!"
+        "Das war wohl nichts.",
+        "Aufgabe erfolgreich gescheitert.",
+        "Schwerkraft: 1 – Du: 0.",
+        "Pro-Tipp: Nicht sterben.",
+        "Keine Sorge, das hat niemand gesehen.",
+        "Dein Schutzengel hat gerade Mittagspause.",
+        "Das sah in deinem Kopf bestimmt cooler aus.",
+        "Autsch. Das gibt morgen Muskelkater.",
+        "Respawn in 3, 2, 1 … versuch’s diesmal mit Talent.",
+        "Herzlichen Glückwunsch, du hast den Boden gefunden!"
     ];
     const ENEMY_HIT_QUOTES = [
         "Aua!", 
@@ -481,7 +485,6 @@
         "Pass doch auf!",
         "So nicht!"
     ];
-
 
     // Gemeinsamer Kopf von Spielerfigur KAI (Helm, Gesicht, Augen, Mund)
     const PLAYER_HEAD = [
@@ -584,13 +587,11 @@
         k: "#222"      // Arbeitsschuhe
     };
     
-
     // Standardwerte für Skalierung und Lebenspunkte der Gegnertypen setzen
     ENEMY_TYPES.forEach(enemyType => {
         enemyType.scale = enemyType.scale || 1;
         enemyType.maxHp = enemyType.maxHp || 1
     });
-
 
     const BOSSES = [
             ["Aktenordner-Golem", "AKTE", "#7a6a50", "#d9c9a0"], 
@@ -651,7 +652,6 @@
             jump2: ["2", "#3a9ad9", "Doppelsprung"], 
             bot: ["KI", "#3ddc84", "KI-Assistent"] 
         };
-
 
     window.KMW.data = {
         PILLARS,
