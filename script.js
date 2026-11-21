@@ -8,369 +8,35 @@
     const getRandomElement = array => array[Math.random() * array.length | 0],
         createSeededRng = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-    /* ===== Audio: 8-Bit-Soundeffekte und Hintergrund-Atmosphäre (rein synthetisch per Web Audio, standardmäßig AUS) ===== */
-    const sfx = (() => {
-        let audioContext = null, masterGain = null, effectsGain = null, ambienceGain = null, noiseBuffer = null,
-            enabled = 0, desiredLevel = -1, ambienceToken = 0, ambienceNodes = [], ambienceTimers = [], volumeScale = 1;
-        const lastPlayed = {};
+    /* ===== Ausgelagerte Module (data.js, audio.js) ===== */
+    const KMW = window.KMW;
+    if (!KMW || !KMW.data) {
+        document.body.textContent = "Fehler: data.js muss vor script.js geladen werden (siehe index.html).";
+        throw new Error("data.js fehlt");
+    }
+    const {
+        PILLARS,
+        SECRET_ROOM_NAMES,
+        DIFFICULTIES,
+        LEVEL_THEMES,
+        LEVEL_COUNT,
+        ENEMY_TYPES,
+        DAMAGE_QUOTES,
+        ENEMY_HIT_QUOTES,
+        PLAYER_HEAD,
+        PLAYER_FRAME_IDLE,
+        PLAYER_WALK_FRAMES,
+        PLAYER_FRAME_JUMP,
+        PLAYER_PALETTE,
+        BOSSES,
+        NPCS,
+        AMBIENT,
+        POWER_INFO
+    } = KMW.data;
+    // Ton ist optional: Fehlt audio.js, läuft das Spiel stumm weiter
+    const SILENT_AUDIO = { isEnabled: () => 0, play: () => {}, ambience: () => {}, setEnabled: () => 0 };
+    const sfx = KMW.createAudio ? KMW.createAudio({ getPlayerX: () => player.x }) : SILENT_AUDIO;
 
-        // AudioContext erst nach einer Benutzeraktion (Klick auf den Ton-Schalter) anlegen
-        const ensureContext = () => {
-            if (audioContext) return audioContext;
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContextClass) return null;
-            audioContext = new AudioContextClass();
-            masterGain = audioContext.createGain();
-            masterGain.gain.value = .7;
-            masterGain.connect(audioContext.destination);
-            effectsGain = audioContext.createGain();
-            effectsGain.gain.value = 1;
-            effectsGain.connect(masterGain);
-            ambienceGain = audioContext.createGain();
-            ambienceGain.gain.value = .55;
-            ambienceGain.connect(masterGain);
-            const length = audioContext.sampleRate * 2;
-            noiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
-            const data = noiseBuffer.getChannelData(0);
-            for (let index = 0; index < length; index++) data[index] = Math.random() * 2 - 1;
-            return audioContext;
-        };
-
-        // Rechteck-/Dreieck-/Sägezahn-Ton mit hartem Einsatz und exponentiellem Ausklingen (klassischer Chip-Sound)
-        const tone = (type, freqStart, freqEnd, duration, volume, delay, destination) => {
-            const startTime = audioContext.currentTime + (delay || 0),
-                oscillator = audioContext.createOscillator(),
-                gain = audioContext.createGain();
-            oscillator.type = type;
-            oscillator.frequency.setValueAtTime(freqStart, startTime);
-            if (freqEnd && freqEnd != freqStart) oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, freqEnd), startTime + duration);
-            gain.gain.setValueAtTime(Math.max(.0002, volume * volumeScale), startTime);
-            gain.gain.exponentialRampToValueAtTime(.0001, startTime + duration);
-            oscillator.connect(gain);
-            gain.connect(destination || effectsGain);
-            oscillator.start(startTime);
-            oscillator.stop(startTime + duration + .03)
-        };
-        // Gefiltertes Rauschen (Zischen, Knistern, Donner, Aufprall)
-        const noise = (duration, volume, filterType, freqStart, freqEnd, delay, destination) => {
-            const startTime = audioContext.currentTime + (delay || 0),
-                source = audioContext.createBufferSource(),
-                filter = audioContext.createBiquadFilter(),
-                gain = audioContext.createGain();
-            source.buffer = noiseBuffer;
-            source.loop = true;
-            filter.type = filterType;
-            filter.frequency.setValueAtTime(freqStart, startTime);
-            if (freqEnd && freqEnd != freqStart) filter.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), startTime + duration);
-            gain.gain.setValueAtTime(Math.max(.0002, volume * volumeScale), startTime);
-            gain.gain.exponentialRampToValueAtTime(.0001, startTime + duration);
-            source.connect(filter);
-            filter.connect(gain);
-            gain.connect(destination || effectsGain);
-            source.start(startTime, Math.random());
-            source.stop(startTime + duration + .03)
-        };
-        const arpeggio = (type, notes, step, duration, volume, delay, destination) =>
-            notes.forEach((frequency, index) => tone(type, frequency, frequency, duration, volume, (delay || 0) + index * step, destination));
-
-        // Alle Soundeffekte des Spiels
-        const SOUNDS = {
-            jump: () => tone("square", 260, 640, .14, .1),
-            doubleJump: () => { tone("square", 440, 900, .1, .09); tone("square", 700, 1300, .1, .09, .07) },
-            land: () => noise(.07, .1, "lowpass", 700, 200),
-            spring: () => { tone("square", 160, 900, .22, .1); tone("triangle", 320, 1200, .22, .1) },
-            stomp: () => { tone("square", 320, 70, .12, .14); noise(.05, .08, "highpass", 2200, 2200) },
-            enemyDie: () => arpeggio("square", [523, 392, 262, 196], .06, .09, .1),
-            hit: () => { tone("sawtooth", 240, 50, .32, .13); noise(.22, .1, "lowpass", 1600, 300) },
-            helm: () => { tone("triangle", 880, 440, .14, .12); noise(.08, .08, "highpass", 3000, 3000) },
-            shield: () => { tone("square", 880, 880, .05, .09); tone("square", 1320, 1320, .08, .09, .05) },
-            token: () => { tone("square", 988, 988, .05, .08); tone("square", 1319, 1319, .13, .08, .05) },
-            collect: () => arpeggio("square", [523, 659, 784, 1047, 1319], .05, .1, .09),
-            coffee: () => arpeggio("triangle", [392, 523, 659], .07, .14, .13),
-            powerup: () => arpeggio("square", [262, 330, 392, 523, 659, 784, 1047], .045, .1, .09),
-            checkpoint: () => arpeggio("triangle", [523, 659, 784, 1047], .09, .2, .14),
-            crumble: () => noise(.3, .12, "lowpass", 1000, 200),
-            droneShot: () => tone("square", 950, 200, .16, .07),
-            bossShot: () => { tone("sawtooth", 420, 110, .22, .08); noise(.1, .05, "bandpass", 900, 300) },
-            bossIntro: () => arpeggio("sawtooth", [110, 104, 98, 82], .16, .22, .12),
-            bossHit: () => { tone("square", 220, 60, .28, .14); noise(.18, .1, "lowpass", 1400, 250) },
-            bossDefeat: () => { noise(.5, .14, "lowpass", 1800, 120); arpeggio("square", [392, 523, 659, 784, 1047, 784, 1047, 1319], .08, .15, .1, .1) },
-            fall: () => tone("square", 700, 45, .75, .11),
-            locked: () => { tone("square", 160, 160, .1, .1); tone("square", 120, 120, .14, .1, .11) },
-            npc: () => tone("triangle", 660, 880, .09, .09),
-            thunder: () => { noise(1.6, .28, "lowpass", 500, 50) },
-            gust: () => noise(1.1, .1, "bandpass", 300, 900),
-            levelComplete: () => arpeggio("square", [523, 523, 523, 659, 784, 659, 784, 1047], .11, .17, .09),
-            gameComplete: () => { arpeggio("square", [523, 659, 784, 1047, 784, 1047, 1319, 1047, 1319, 1568], .13, .2, .09); arpeggio("triangle", [262, 330, 392, 523], .26, .4, .12) },
-            toggleOn: () => arpeggio("square", [659, 988], .07, .1, .08)
-        };
-        // Mindestabstand je Sound, damit schnelle Wiederholungen nicht zu einem Klangbrei werden
-        const MIN_GAP_MS = { token: 30, land: 60, crumble: 250, droneShot: 120, locked: 600, stomp: 40, hit: 150, gust: 1500, thunder: 1500 };
-
-        const play = (name, worldX) => {
-            if (!enabled || !audioContext || !SOUNDS[name]) return;
-            volumeScale = 1;
-            if (worldX !== undefined) {
-                const distance = Math.abs(worldX - player.x);
-                if (distance > 260) return;
-                volumeScale = 1 - distance / 340
-            }
-            const now = performance.now();
-            if (now - (lastPlayed[name] || 0) < (MIN_GAP_MS[name] || 20)) return;
-            lastPlayed[name] = now;
-            if (audioContext.state == "suspended") audioContext.resume();
-            try { SOUNDS[name]() } catch (error) { }
-            volumeScale = 1
-        };
-
-        /* --- Hintergrund-Atmosphäre je Level --- */
-        const stopAmbience = () => {
-            ambienceToken++;
-            ambienceTimers.forEach(clearTimeout);
-            ambienceTimers = [];
-            ambienceNodes.forEach(node => { try { node.stop() } catch (error) { } try { node.disconnect() } catch (error) { } });
-            ambienceNodes = []
-        };
-        // Dauerhaftes Rauschen durch einen Filter, optional mit langsam pendelnder Filterfrequenz (Wind, Lüfter, Rumpeln)
-        const loopNoise = (filterType, frequency, volume, lfoRate, lfoDepth) => {
-            const source = audioContext.createBufferSource(),
-                filter = audioContext.createBiquadFilter(),
-                gain = audioContext.createGain();
-            source.buffer = noiseBuffer;
-            source.loop = true;
-            filter.type = filterType;
-            filter.frequency.value = frequency;
-            gain.gain.value = volume;
-            source.connect(filter);
-            filter.connect(gain);
-            gain.connect(ambienceGain);
-            source.start();
-            ambienceNodes.push(source);
-            if (lfoRate) {
-                const lfo = audioContext.createOscillator(), lfoGain = audioContext.createGain();
-                lfo.frequency.value = lfoRate;
-                lfoGain.gain.value = lfoDepth;
-                lfo.connect(lfoGain);
-                lfoGain.connect(filter.frequency);
-                lfo.start();
-                ambienceNodes.push(lfo)
-            }
-        };
-        // Dauerton (Netzbrummen, Maschinen) mit optionalem Tremolo
-        const hum = (type, frequency, volume, tremoloRate) => {
-            const oscillator = audioContext.createOscillator(), gain = audioContext.createGain();
-            oscillator.type = type;
-            oscillator.frequency.value = frequency;
-            gain.gain.value = volume;
-            oscillator.connect(gain);
-            gain.connect(ambienceGain);
-            oscillator.start();
-            ambienceNodes.push(oscillator);
-            if (tremoloRate) {
-                const lfo = audioContext.createOscillator(), lfoGain = audioContext.createGain();
-                lfo.frequency.value = tremoloRate;
-                lfoGain.gain.value = volume * .7;
-                lfo.connect(lfoGain);
-                lfoGain.connect(gain.gain);
-                lfo.start();
-                ambienceNodes.push(lfo)
-            }
-        };
-        // Zufällig wiederkehrendes Einzelgeräusch (läuft nur, solange dieselbe Atmosphäre aktiv ist)
-        const schedule = (minSeconds, maxSeconds, callback) => {
-            const token = ambienceToken,
-                run = () => {
-                    if (token != ambienceToken || !enabled) return;
-                    volumeScale = 1;
-                    try { callback() } catch (error) { }
-                    ambienceTimers.push(setTimeout(run, (minSeconds + Math.random() * (maxSeconds - minSeconds)) * 1000))
-                };
-            ambienceTimers.push(setTimeout(run, (minSeconds + Math.random() * (maxSeconds - minSeconds)) * 1000))
-        };
-        const pick = list => list[Math.random() * list.length | 0];
-
-        const AMBIENCES = [
-            // 0 Vergangenheit: stampfende Dampfmaschine, Dampfpfeife, ferne Glocke
-            () => {
-                loopNoise("lowpass", 240, .32, .4, 80);
-                hum("triangle", 42, .1);
-                schedule(.55, .55, () => noise(.14, .12, "bandpass", 1300, 500, 0, ambienceGain));
-                schedule(9, 18, () => { tone("square", 700, 700, .4, .05, 0, ambienceGain); tone("square", 880, 880, .4, .04, 0, ambienceGain) });
-                schedule(12, 24, () => { tone("triangle", 1046, 1046, .8, .06, 0, ambienceGain); tone("triangle", 1568, 1568, .6, .03, 0, ambienceGain) })
-            },
-            // 1 Konventionelle Kraftwerke: Netzbrummen, Turbinen, Dampfzischen
-            () => {
-                hum("triangle", 50, .16);
-                hum("square", 100, .025);
-                loopNoise("bandpass", 900, .1, .2, 200);
-                schedule(6, 12, () => noise(.9, .07, "highpass", 3000, 6000, 0, ambienceGain));
-                schedule(10, 20, () => tone("square", 440, 440, .12, .04, 0, ambienceGain))
-            },
-            // 2 Müllheizkraftwerk: Feuerungsrauschen, Knistern, Kranklappern
-            () => {
-                loopNoise("lowpass", 300, .38, .25, 120);
-                schedule(.4, 1.6, () => noise(.04, .09, "highpass", 2500, 2500, 0, ambienceGain));
-                schedule(6, 13, () => { tone("square", 330, 300, .08, .06, 0, ambienceGain); tone("square", 495, 470, .1, .05, .09, ambienceGain) });
-                schedule(8, 16, () => noise(.6, .1, "lowpass", 700, 150, 0, ambienceGain))
-            },
-            // 3 Rechenzentrum: Lüfter, leises Server-Piepen
-            () => {
-                loopNoise("bandpass", 1100, .12, .1, 100);
-                hum("square", 120, .012);
-                schedule(.6, 2.2, () => { const frequency = pick([1568, 1975, 2349]); tone("square", frequency, frequency, .03, .035, 0, ambienceGain) });
-                schedule(12, 25, () => arpeggio("square", [1319, 1760], .09, .06, .03, 0, ambienceGain))
-            },
-            // 4 Windpark: Wind, Rotorschlag, Böen
-            () => {
-                loopNoise("bandpass", 500, .26, .12, 250);
-                loopNoise("highpass", 2500, .03, .08, 600);
-                schedule(1.7, 1.9, () => noise(.35, .05, "lowpass", 320, 140, 0, ambienceGain));
-                schedule(10, 20, () => noise(2, .1, "bandpass", 300, 800, 0, ambienceGain))
-            },
-            // 5 Baustelle Campus: Dieselmotor, Hammerschläge, Rückfahrwarner
-            () => {
-                loopNoise("lowpass", 180, .16, .3, 40);
-                hum("sawtooth", 55, .05, 6);
-                schedule(1.2, 3.5, () => { const times = pick([1, 2, 3]); for (let hit = 0; hit < times; hit++) { tone("square", 1800, 900, .05, .07, hit * .18, ambienceGain); noise(.03, .08, "highpass", 3000, 3000, hit * .18, ambienceGain) } });
-                schedule(9, 15, () => { for (let beep = 0; beep < 4; beep++) tone("square", 1000, 1000, .22, .03, beep * .5, ambienceGain) })
-            },
-            // 6 Batteriespeicher: elektrisches Brummen, Zischen, Relais-Klicken
-            () => {
-                hum("sawtooth", 100, .045);
-                hum("square", 50, .035);
-                loopNoise("highpass", 5000, .025, 0, 0);
-                schedule(2, 6, () => { noise(.1, .1, "highpass", 3000, 8000, 0, ambienceGain); tone("sawtooth", 2000, 200, .1, .04, 0, ambienceGain) });
-                schedule(3, 7, () => { noise(.02, .12, "highpass", 1000, 1000, 0, ambienceGain); noise(.02, .12, "highpass", 1000, 1000, .12, ambienceGain) })
-            },
-            // 7 Fusionskraftwerk: tiefes pulsierendes Plasma-Brummen, glitzernde Sci-Fi-Töne
-            () => {
-                hum("sine", 55, .2, .25);
-                hum("triangle", 82, .08, .4);
-                loopNoise("lowpass", 150, .14, .15, 50);
-                schedule(3, 7, () => arpeggio("sine", [1318, 1760, 2093, 2637], .12, .5, .035, 0, ambienceGain))
-            }
-        ];
-        const startAmbience = () => {
-            stopAmbience();
-            if (!enabled || !audioContext || desiredLevel < 0 || !AMBIENCES[desiredLevel]) return;
-            AMBIENCES[desiredLevel]()
-        };
-
-        document.addEventListener("visibilitychange", () => {
-            if (!audioContext) return;
-            if (document.hidden) audioContext.suspend(); else if (enabled) audioContext.resume()
-        });
-
-        return {
-            isEnabled: () => enabled,
-            play,
-            // Atmosphäre des Levels merken und (falls Ton an) starten; -1 beendet sie (z. B. Titelbildschirm)
-            ambience: levelIndex => { desiredLevel = levelIndex; startAmbience() },
-            setEnabled: on => {
-                if (on) {
-                    if (!ensureContext()) return 0;
-                    enabled = 1;
-                    audioContext.resume();
-                    startAmbience();
-                    play("toggleOn")
-                } else {
-                    enabled = 0;
-                    stopAmbience()
-                }
-                return enabled
-            }
-        }
-    })();
-
-    // Inhaltliche Säulen/Level-Beschreibungen (Historie, Anlagen, Projekte und Ausblick 2050)
-    const PILLARS = [
-        {
-            title: "Vergangenheit",
-            summary: "Die KMW (Kraftwerke Mainz-Wiesbaden AG) blickt auf eine lange Geschichte der Energieversorgung zurück. Ende des 19. Jahrhunderts entstand auf der Ingelheimer Aue ein Elektrizitätswerk, 1899 begann dort die Stromerzeugung. 1931 wurde die KMW gegründet, um die Energieversorgung von Mainz und Wiesbaden gemeinsam zu sichern. Im Laufe der Jahrzehnte wurden neue Kraftwerke gebaut und alte Anlagen stillgelegt. Neben Kohle und Gas setzte KMW zunehmend auf moderne, effizientere Technologien. Seit 2015 investiert das Unternehmen verstärkt in erneuerbare Energien wie Windkraft und Photovoltaik. Heute setzt KMW auch auf Wasserstoff und Batteriespeicher, um die Energieversorgung nachhaltiger und zukunftsfähiger zu gestalten.",
-            bullets: 10,
-        },
-        {
-            title: "Konventionelle Kraftwerke",
-            summary: "KMW betreibt mehrere konventionelle Kraftwerke, die eine zuverlässige Strom- und Wärmeversorgung sicherstellen. Das 2020 fertiggestellte Blockheizkraftwerk erzeugt mit zehn Gasmotoren Strom und Fernwärme und kann innerhalb weniger Minuten hochgefahren werden. Das Gas- und Dampfturbinenkraftwerk (GuD) auf der Ingelheimer Aue ist seit 2001 in Betrieb und erzeugt durch die Kombination von Gas- und Dampfturbine besonders effizient Strom. Das ältere Kombikraftwerk von 1977 dient heute als Netzreserve und wird bei Engpässen eingesetzt. Die Anlagen ergänzen erneuerbare Energien und sichern die Versorgung, wenn Wind und Sonne nicht ausreichend Energie liefern.",
-            bullets: 5,
-        },
-        {
-            title: "Müllheizkraftwerke",
-            summary: "Das Müllheizkraftwerk der KMW ist seit 2004 in Betrieb und sorgt für die Abfallentsorgung von rund 500.000 Menschen. Jährlich werden etwa 350.000 Tonnen Hausmüll und Gewerbeabfälle verbrannt. Die dabei entstehende Energie wird genutzt, um Strom und Fernwärme zu erzeugen. Das Kraftwerk verfügt über drei Verbrennungslinien und produziert etwa 20 MW Strom sowie 25 MW Fernwärme. Auch die verbleibende Schlacke wird weiterverwertet, beispielsweise im Straßenbau. Dadurch verbindet das Müllheizkraftwerk Abfallentsorgung mit Energiegewinnung und trägt zur effizienten Nutzung von Ressourcen bei.",
-            bullets: 5,
-        },
-        {
-            title: "Rechenzentrum",
-            summary: "Das Rechenzentrum **Green Rocks** entsteht gemeinsam von KMW und dem norwegischen Unternehmen Green Mountain auf der Ingelheimer Aue. Auf 25.000 m² Grundstücksfläche werden drei Gebäude mit insgesamt 80 MW Leistung errichtet. Das Rechenzentrum soll besonders sicher und energieeffizient sein, indem alle wichtigen Systeme redundant vorhanden sind. Die Strom- und Notstromversorgung wird durch KMW-Kraftwerke gesichert. Zur Kühlung werden Rheinwasser, Dachkühlung und Fernwärme genutzt. Außerdem soll die entstehende Abwärme in das Mainzer Fernwärmenetz eingespeist werden, wodurch digitale Infrastruktur und nachhaltige Energieversorgung miteinander verbunden werden.",
-            bullets: 5,
-        },
-        {
-            title: "Windparks",
-            summary: "KMW engagiert sich gemeinsam mit seiner Tochtergesellschaft ALTUS renewables für den Ausbau erneuerbarer Energien, insbesondere der Windkraft. Das Unternehmen ist an 46 Windenergieanlagen beteiligt und verfügt über eine anteilige Leistung von 102,1 MW. Zusätzlich betreibt KMW seit 2020 einen Wind-to-Gas-Park in Brunsbüttel. Dort wird überschüssiger Windstrom mithilfe von Elektrolyse in Wasserstoff umgewandelt und dadurch speicherbar gemacht. Der Wasserstoff kann anschließend ins Erdgasnetz eingespeist werden. Ergänzend wird ein Batteriespeicher mit 2 MW Leistung genutzt. Damit trägt KMW durch Windenergie und moderne Speichertechnologien zur Energiewende bei.",
-            bullets: 4,
-        },
-        {
-            title: "Campus",
-            summary: "Der KMW Campus ist ein Zukunftsprojekt, das die Arbeitswelt bei KMW modernisieren soll. Bis voraussichtlich 2027 entsteht auf 16.000 m² ein gemeinsamer Standort für Werkstätten, Verwaltung und Technik. Ziel ist es, die Zusammenarbeit und den Austausch zwischen den verschiedenen Abteilungen zu verbessern. Dafür werden offene Kommunikationsbereiche, moderne Besprechungsräume und flexible Arbeitsplätze geschaffen. Gleichzeitig bleiben Rückzugsorte für konzentriertes Arbeiten erhalten. Der Campus soll den Teamgeist, das gegenseitige Verständnis und eine gemeinsame Unternehmenskultur stärken. Damit investiert KMW nicht nur in neue Gebäude, sondern auch in die Mitarbeiter und die Zukunft des Unternehmens.",
-            bullets: 3,
-        },
-        {
-            title: "Batteriespeicher",
-            summary: "KMW plant, bis 2027 einen großen Batteriespeicher mit 22 MW Leistung und 60 MWh Speicherkapazität zu errichten. Dieser soll überschüssigen Strom aus erneuerbaren Energien speichern und bei höherem Bedarf wieder ins Stromnetz einspeisen. Dadurch können Lastspitzen ausgeglichen und Netzschwankungen innerhalb weniger Sekunden abgefangen werden. Der Speicher besteht aus zwölf Batteriecontainern und soll die Versorgungssicherheit in Mainz und Wiesbaden verbessern. Gleichzeitig ist er ein wichtiger Bestandteil der KMW-Strategie 2030, da er die Energiewende unterstützt, CO₂-Emissionen reduzieren hilft und neue wirtschaftliche Möglichkeiten schafft.",
-            bullets: 6,
-        },
-        {
-            title: "Eine mögliche Zukunft mit Fusionsenergie",
-            summary: "Im Jahr 2050 betreibt KMW auf der Ingelheimer Aue ein modernes Fusionskraftwerk, das nahezu unerschöpfliche und CO₂-arme Energie erzeugt. Mithilfe der Kernfusion, bei der leichte Atomkerne miteinander verschmelzen, wird Wärme freigesetzt, die zur Strom- und Fernwärmeversorgung genutzt wird. Das Kraftwerk ergänzt Wind- und Solarenergie und sorgt gemeinsam mit Batteriespeichern und Wasserstofftechnologien für eine zuverlässige Energieversorgung in Mainz und Wiesbaden. Die Ingelheimer Aue entwickelt sich dadurch zu einem hochmodernen Energiezentrum. Mit dem Fusionskraftwerk setzt KMW ein Zeichen für Innovation, Klimaschutz und eine nachhaltige Energieversorgung zukünftiger Generationen (Fiktion).",
-            bullets: 7,
-        },
-    ];
-
-    // Name des Geheimraums auf einer erhöhten Plattform je Level
-    const SECRET_ROOM_NAMES = [
-        "Verstecktes Schichtarchiv",
-        "Alte Schaltwarte",
-        "Geheimer Schlackeschacht",
-        "Versteckter Server-Balkon",
-        "Windmesser-Plattform",
-        "Altes Bau-Archiv",
-        "Versteckter Zell-Tresor",
-        "Verstecktes Plasma-Labor"
-    ];
-
-    // Wählbare Schwierigkeitsgrade
-    const DIFFICULTIES = {
-        einfach: {
-            label: "Einfach",
-            startHearts: 3,
-            respawnHearts: 3,
-            enemySpeedMult: 0.8,
-            projectileSpeedMult: 0.75,
-            shootCooldownMult: 1.35,
-            hazardSpeedMult: 0.8,
-            scoreMult: 0.8
-        },
-        mittel: {
-            label: "Mittel",
-            startHearts: 3,
-            respawnHearts: 3,
-            enemySpeedMult: 1.0,
-            projectileSpeedMult: 1.0,
-            shootCooldownMult: 1.0,
-            hazardSpeedMult: 1.0,
-            scoreMult: 1.0
-        },
-        schwer: {
-            label: "Schwer",
-            startHearts: 2,
-            respawnHearts: 2,
-            enemySpeedMult: 1.25,
-            projectileSpeedMult: 1.3,
-            shootCooldownMult: 0.72,
-            hazardSpeedMult: 1.2,
-            scoreMult: 1.35
-        }
-    };
     let currentDifficultyKey = "mittel";
     const getDiff = () => DIFFICULTIES[currentDifficultyKey] || DIFFICULTIES.mittel;
     const awardPoints = basePoints => {
@@ -380,405 +46,28 @@
         return pts;
     };
 
-    // Visuelle Level-Themen, Farben, Gefahrentypen (0: Dampf, 1: Flammen, 2: Funken) und Schildtexte
-    const LEVEL_THEMES = [{
-        name: "Die Vergangenheit",
-        startSign: "ELEKTRICITÄTSWERK · ANNO 1899",
-        skyColors: ["#6f5d4b", "#a58c68", "#d8c294"],
-        groundColor: "#3b3029",
-        groundTopColor: "#6e5a46",
-        liquidColor: "#2f4044",
-        platformColor: "#8a6a42",
-        hazardType: 0,
-        introMessage: "Anno 1899: Überall Kohle, zischender Dampf und jede Menge Ruß in der Luft. Strom ist hier noch purer Luxus für ein paar Glühbirnen und die Straßenbahn. Arbeitsschutz wird eher klein geschrieben – und von künstlicher Intelligenz ahnt zum Glück noch niemand etwas.",
-        signs: ["KOHLENLAGER", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN"]
-    }, {
-        name: "Konventionelle Kraftwerke",
-        skyColors: ["#5aa2e0", "#8cc4f0", "#c8e4f8"],
-        groundColor: "#8d97a3",
-        groundTopColor: "#fdd835",
-        liquidColor: "#2f78b8",
-        platformColor: "#c9a040",
-        hazardType: 0,
-        introMessage: "Willkommen auf der Ingelheimer Aue: Wo riesige Turbinen brummen, entstehen zuverlässig Strom, Fernwärme und heißer Dampf für die ganze Region. Mindestens genauso beeindruckend wie die Leistung der Anlagen ist allerdings der tägliche Berg an leeren Kaffeebechern in den Leitwarten.",
-        signs: ["GASTURBINE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
-    }, {
-        name: "Müllheizkraftwerk",
-        skyColors: ["#3a2c50", "#8a4a50", "#e0904a"],
-        groundColor: "#4d3d34",
-        groundTopColor: "#a87",
-        liquidColor: "#f55a10",
-        platformColor: "#7a6a60",
-        hazardType: 1,
-        introMessage: "Müllheizkraftwerk: Hier wird der Abfall von über 500.000 Menschen thermisch verwertet und ganz nebenbei in wertvolle Energie verwandelt. Ein heißes Pflaster für alles, was weg muss – und der perfekte Ort, um auch ein paar alte Altlasten endgültig loszuwerden.",
-        signs: ["MÜLLHEIZKRAFTWERK", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
-    }, {
-        name: "Rechenzentrum Green Rocks",
-        skyColors: ["#0a0e13", "#10161d", "#18212b"],
-        groundColor: "#262d35",
-        groundTopColor: "#59656f",
-        liquidColor: "#17465f",
-        platformColor: "#56616c",
-        hazardType: 2,
-        introMessage: "Rechenzentrum Green Rocks: Hightech trifft auf Nachhaltigkeit mit cleverer Rheinwasser-Kühlung und genug Abwärme, um mal eben 20.000 Haushalte zu beheizen. Ein echtes Vorzeigeprojekt für die digitale Zukunft – und regelmäßig ein äußerst beliebter Treffpunkt für motivierte Demonstranten.",
-        signs: ["GREEN ROCKS", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
-    }, {
-        name: "Windpark",
-        skyColors: ["#4aa0e8", "#86c4f4", "#cde8fa"],
-        groundColor: "#5a8a3a",
-        groundTopColor: "#8acb4a",
-        liquidColor: "#2f78b8",
-        platformColor: "#a08050",
-        hazardType: 2,
-        introMessage: "Willkommen im Windpark: Hier oben weht endlich der frische Wind für die Energiewende! Während die gewaltigen Rotorblätter unermüdlich sauberen Strom aus der Luft zaubern, solltest du deine Frisur festhalten – und plötzliche Böen bitte nicht persönlich nehmen.",
-        signs: ["WINDPARK", "WIND-TO-GAS-PARK", "UMSPANNWERK: NICHT ANFASSEN", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
-    }, {
-        name: "Baustelle Campus",
-        skyColors: ["#7ab0d8", "#a8cce4", "#d8e8f0"],
-        groundColor: "#a8844c",
-        groundTopColor: "#d9b36a",
-        liquidColor: "#6a4a2a",
-        platformColor: "#e8b020",
-        hazardType: 2,
-        introMessage: "Baustelle Campus: Kaum zu glauben, aber hier geht es endlich sichtbar weiter! Zwischen Kränen, Bauzäunen und fliegenden Schweißfunken wächst das neue Bürogebäude Stück für Stück in die Höhe. Also Helm auf, Bauch einziehen und bloß nicht über den Bauplan stolpern.",
-        signs: ["BAUSTELLE CAMPUS", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
-    }, {
-        name: "Batteriespeicher",
-        skyColors: ["#242a32", "#39424c", "#5d6873"],
-        groundColor: "#4b5158",
-        groundTopColor: "#7a828a",
-        liquidColor: "#25323c",
-        platformColor: "#3b3b3b",
-        hazardType: 2,
-        introMessage: "Batteriespeicher: Hinter diesen unscheinbaren Containern wartet geballte Energie geduldig auf ihren großen Auftritt im Stromnetz. Millionen Volt stehen hier jederzeit auf Abruf bereit – also bitte weder schütteln noch mit dem Metallschlüssel daran herumspielen.",
-        signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
-    }, {
-        name: "Fusionskraftwerk",
-        startSign: "KMW FUSION · ANNO 2050",
-        skyColors: ["#070b1e", "#122147", "#1e3f6e"],
-        groundColor: "#263042",
-        groundTopColor: "#00f0ff",
-        liquidColor: "#00b8d4",
-        platformColor: "#3a506b",
-        hazardType: 2,
-        introMessage: "Anno 2050: Willkommen in der glänzenden Zukunft! Unser Fusionskraftwerk liefert endlich saubere Energie im Überfluss, der Kaffee wird quantengebrüht und die Autos haben tatsächlich fliegen gelernt – zumindest solange der Flugkorridor zwischen Mainz und Wiesbaden nicht wieder im Stau steckt.",
-        signs: ["FUSIONSREAKTOR", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
-    }];
-    const LEVEL_COUNT = LEVEL_THEMES.length;
     // Basis-Koordinaten (interne virtuelle Auflösung: 320px Breite) und Spielerhöhe
-    const GROUND_Y = 150,
+    /* ===== Konstanten ===== */
+    // Interne virtuelle Auflösung (logische Koordinaten); gerendert wird mit RENDER_SCALE (siehe Sprites)
+    const VIEW_WIDTH = 320,
+        VIEW_HEIGHT = 180,
+        GROUND_Y = 150,                      // Oberkante des Bodens
+        SKY_HEIGHT = GROUND_Y,               // Himmel und Kulisse reichen bis zur Bodenkante
+        PIT_DEPTH = VIEW_HEIGHT - GROUND_Y,  // Bildbereich unterhalb der Bodenkante (Boden bzw. Abgrund)
+        LIQUID_OFFSET = 10,                  // Flüssigkeitsoberfläche liegt so weit unter der Bodenkante
+        TILE_SIZE = 20,                      // Breite einer Bodenkachel; Abgründe und Objekte liegen im Raster
+        OFFSCREEN_MARGIN = 20,               // Rand außerhalb des Bildschirms, der noch gezeichnet wird
+        CAMERA_OFFSET_X = 140,               // Kai steht etwas links von der Bildmitte
+        FALL_LIMIT_Y = 200,                  // Ab dieser Höhe gilt Kai als abgestürzt
+        TICK_MS = 16.7,                      // Dauer eines Logik-Ticks (~60 Hz)
         PLAYER_HEIGHT = 17;
-
-    /* ===== Gegner mit individuellen 16x16 Pixel-Art-Designs & Spezialverhalten ===== */
-    const ENEMY_TYPES = [{
-        name: "Regulator",
-        speed: .6,
-        points: 100,
-        defeatMessage: "Rechtsgrundlage geklärt!",
-        palette: { g: "#2ea043", d: "#196127", y: "#ffd33d", w: "#ffffff", k: "#111111", r: "#e5534b" },
-        rows: [
-            "..y.......y.....",
-            ".yg......ygg....",
-            "..gg....ggggg...",
-            "..ggg..gggwkg...",
-            ".dgggggggggggg..",
-            "dggggggggyyyyyy.",
-            ".dgggggggyryry..",
-            "..gggggggggggg..",
-            ".dgggggggggg....",
-            "dgggggyyyygg....",
-            ".dgggyyyyygg....",
-            "..ggggyyyygg....",
-            "..ggggggggg.....",
-            "...ggg..ggg.....",
-            "...ddd..ddd.....",
-            "..dddd..dddd...."
-        ]
-    }, {
-        name: "Cyberspion",
-        speed: 1,
-        points: 150,
-        defeatMessage: "Eindringlich abgewehrt!",
-        palette: { s: "#8b949e", d: "#484f58", l: "#c9d1d9", r: "#ff3b30", b: "#388bfd", y: "#ffd33d", k: "#111111" },
-        rows: [
-            "....ssssssss....",
-            "...slllllllls...",
-            "..slllllllllls..",
-            "..sdddddddddds..",
-            "..sdrrrrrrrrds..",
-            "..sdrrrrrrrrds..",
-            "..sdddddddddds..",
-            "...ssssssssss...",
-            ".ddssssssssssdd.",
-            "dsssbbyyyybssssd",
-            "dsssbbyyyybssssd",
-            "dsssbbbbbbbssssd",
-            ".ddssssssssssdd.",
-            "...dddd..dddd...",
-            "...ssss..ssss...",
-            "..ddddd..ddddd.."
-        ]
-    }, {
-        name: "Gaspreis",
-        speed: .5,
-        canHop: 1,
-        points: 150,
-        defeatMessage: "Gasspeicher gefüllt!",
-        palette: { p: "#9e47d8", d: "#662894", l: "#c785f2", y: "#ffd33d", o: "#d29922", w: "#ffffff", k: "#111111" },
-        rows: [
-            ".....pppppp.....",
-            "...pplllllppp...",
-            "..ppllyyyyllpp..",
-            "..pplyyyyyylpp..",
-            ".pppllyyyyllppp.",
-            ".pppppppppppppp.",
-            ".ppwwkppppwwkpp.",
-            ".ppwwkppppwwkpp.",
-            ".pppppppppppppp.",
-            "..dddddddddddd..",
-            ".pp.dd.pp.dd.pp.",
-            "pp..dd.pp.dd..pp",
-            "pp.dd..pp..dd.pp",
-            ".ppdd..pp..ddpp.",
-            "pp.....pp.....pp",
-            "dd.....dd.....dd"
-        ]
-    }, {
-        name: "Rheinmonster",
-        speed: .4,
-        maxHp: 2,
-        points: 200,
-        defeatMessage: "Ab in die Fluten!",
-        palette: { m: "#6e5638", d: "#463520", g: "#56d364", l: "#2ea043", y: "#e3b341", k: "#111111" },
-        rows: [
-            "....gg..........",
-            "...gggg...mm....",
-            "....ll..mmmmmm..",
-            "..mmmmmmmmmmmm..",
-            ".mmmmmmmmmmmmmm.",
-            ".mmmyykmmmyykmm.",
-            ".mmmmmmmmmmmmmm.",
-            "mmmmggmmmmmmmmmm",
-            "mmmggggmmkkkkkmm",
-            "mmmmllmmkgggggkm",
-            "mmmmmmmmmmmmmmmm",
-            "dmmmmmmmmmmmmmmd",
-            "ddmmmmmmmmmmmmdd",
-            "dddmmmmmmmmmmddd",
-            "dddddddddddddddd",
-            "d.ddd.dddd.ddd.d"
-        ]
-    }, {
-        name: "Fachkräftemangel",
-        speed: .7,
-        canFly: 1,
-        points: 150,
-        defeatMessage: "Mitarbeiter gefunden!",
-        palette: { w: "#f0f6fc", s: "#c9d1d9", b: "#8b949e", k: "#161b22", p: "#a371f7" },
-        rows: [
-            ".....wwwwww.....",
-            "...wwwwwwwwww...",
-            "..wwwwwwwwwwww..",
-            "..wwwkkwwkkwww..",
-            "..wwwkkwwkkwww..",
-            ".wwwwwwwwwwwwww.",
-            ".wwwwwppppwwwww.",
-            ".wwwwppwwppwwww.",
-            ".wwwwwwwwppwwww.",
-            ".wwwwwwwppwwwww.",
-            ".wwwwwwwwwwwwww.",
-            "..wwwwwwppwwww..",
-            "..wwwwwwwwwwww..",
-            "...wwswwwwsww...",
-            "...ws..ww..sw...",
-            ".......bb......."
-        ]
-    }, {
-        name: "Altlasten",
-        speed: .9,
-        canHop: 1,
-        maxHp: 6,
-        scale: 2,
-        points: 500,
-        defeatMessage: "Lager ausgemistet!",
-        palette: { g: "#8b949e", d: "#484f58", l: "#c9d1d9", w: "#f0f6fc", r: "#da3633", k: "#111111", b: "#30363d" },
-        rows: [
-            "....gggggggg....",
-            "...gllllllllg...",
-            "..gllllllllllg..",
-            "..gddllllllddg..",
-            "..glkdlllldklg..",
-            "..gllllllllllg..",
-            "..gllkkkkkkllg..",
-            "..glkllllllklg..",
-            ".ggllllllllllgg.",
-            ".ggllllrrllllgg.",
-            ".ggllllrrllllgg.",
-            ".gglllrrrrlllgg.",
-            "..glllrrrrlllg..",
-            "..ggllrrrrllgg..",
-            "...gg..gg..gg...",
-            "....d..dd..d...."
-        ]
-    }, {
-        name: "Prozessschnecke",
-        speed: .15,
-        maxHp: 3,
-        points: 250,
-        defeatMessage: "Freigabe erteilt!",
-        tauntMessage: "Mach dich auf was gefasst!",
-        palette: { y: "#ffd33d", o: "#d29922", b: "#9e6a03", s: "#79c0ff", d: "#388bfd", w: "#ffffff", k: "#111111" },
-        rows: [
-            "....yyyyyy......",
-            "..yyyyyyyyyy....",
-            ".yyyybbbbbbbb...",
-            ".yyybyyyyyyyyb..",
-            "yyyybyybbbbyyyb.",
-            "yyyybybyyyybyyb.",
-            "yyyybybybbybyyb.",
-            "yyyybyyyyyyyyb..",
-            ".yyyybbbbbbbb.w.",
-            "..yyyyyyyyyy..s.",
-            "...bbbbbbbb..ws.",
-            ".sssssssssssswkw",
-            "ssssssssssssssss",
-            "dssssssssssssssd",
-            "dddddddddddddddd",
-            ".ddddddddddddd.."
-        ]
-    }, {
-        // Spezieller Gegner 1: Fliegende Drohne, die Kai anvisiert und Schüsse abfeuert (Level 2–8)
-        name: "Spionagedrohne",
-        speed: .75,
-        canFly: 1,
-        aimDrone: 1,
-        points: 200,
-        defeatMessage: "Drohne außer Gefecht gesetzt!",
-        palette: { d: "#363b42", m: "#6e7681", r: "#ff4d4d", y: "#ffd33d", c: "#79c0ff", k: "#111111" },
-        rows: [
-            "..mm..mmmmmm..mm..",
-            ".mmmm.dddddddd.mmmm",
-            "...mm.drrrrrrd.mm..",
-            "......drrrrrrd.....",
-            "....mmddddddddmm...",
-            "..mm..dccccccd..mm.",
-            "......dddddddddd...",
-            ".......yy....yy....",
-            "......dd......dd..."
-        ]
-    }, {
-        // Spezieller Gegner 2: Sicherheitsinspektor – blockt Stomps von vorn, verwundbar nur von hinten/oben
-        name: "Sicherheitsinspektor",
-        speed: .45,
-        frontShield: 1,
-        maxHp: 2,
-        points: 250,
-        defeatMessage: "Audit bestanden!",
-        palette: { s: "#8b949e", d: "#484f58", y: "#ffd33d", o: "#d29922", r: "#da3633", k: "#111111" },
-        rows: [
-            "....ssssss......",
-            "...ssssssss.....",
-            "...sskkkkss.....",
-            "...ssssssss.yy..",
-            "..sssssssss.yy..",
-            "..ss.ssss.s.yy..",
-            "..ss.ssss.s.yy..",
-            "..ss.ssss.s.yy..",
-            "..ss.ssss.s.yy..",
-            "..ss.ssss.s.yy..",
-            "..ss.ssss.s.yy..",
-            "...s.ssss.s.yy..",
-            "...d.dddd.d.yy..",
-            "...d..dd..d.yy..",
-            "..dd..dd..dd....",
-            "..kk..kk..kk...."
-        ]
-    }, {
-        // Spezieller Gegner 3: Teilt sich beim Besiegen in zwei kleine, flinke Ableger auf (nur Level 8)
-        name: "Fusionsteiler",
-        speed: .5,
-        splitsOnDeath: 1,
-        points: 200,
-        defeatMessage: "Kernspaltung!",
-        palette: { c: "#00f0ff", b: "#0088cc", p: "#ff2a85", w: "#ffffff", k: "#111111" },
-        rows: [
-            ".....cccccccc.....",
-            "...ccbbbbbbbbcc...",
-            "..ccbbbbbbbbbbcc..",
-            "..cbppppppppppbc..",
-            ".ccbppwwwwwwppbcc.",
-            ".ccbpwwkkkkwwpbcc.",
-            ".ccbpwwkkkkwwpbcc.",
-            ".ccbppwwwwwwppbcc.",
-            ".ccbbbbbbbbbbbbcc.",
-            "..ccbbbbbbbbbbcc..",
-            "..ccbb..bb..bbcc..",
-            "...cc..cccc..cc...",
-            "....c...cc...c...."
-        ]
-    }, {
-        // Kleiner Ableger des Fusionsteilers (wird beim Teilen erzeugt)
-        name: "Minifusionskern",
-        speed: 1.15,
-        canHop: 1,
-        isSplitChild: 1,
-        points: 100,
-        defeatMessage: "Plasmakern stabilisiert!",
-        palette: { c: "#7df9ff", b: "#00a8e8", p: "#ff5ca8", w: "#ffffff", k: "#111111" },
-        rows: [
-            "..cccc..",
-            ".cbbbbc.",
-            ".cbppbc.",
-            ".cbpkwc.",
-            ".cbbbbc.",
-            "..cc.cc."
-        ]
-    }, {
-        // Spezieller Gegner 4: Erzeugt in Intervallen Windböen, die Kai zur Seite schieben
-        name: "Politik",
-        speed: .55,
-        canFly: 1,
-        gustEmitter: 1,
-        points: 200,
-        defeatMessage: "Sturm abgeflaut!",
-        palette: { w: "#e6edf3", c: "#88d8ff", b: "#4b8bbe", y: "#ffd33d", k: "#111111" },
-        rows: [
-            ".....wwwwww.....",
-            "...wwccccccww...",
-            "..wccbbbbbbccw..",
-            "..wcbkwbbwkbcw..",
-            "..wcbkwbbwkbcw..",
-            ".wwcbbbbbbbbcww.",
-            ".wwccyyyyyyccww.",
-            "..wwwccccccwww..",
-            "...cc..cc..cc...",
-            "..cc....cc....cc"
-        ]
-    }];
-
-    // Sprüche bei Treffern gegen den Spieler oder Gegner
-    const DAMAGE_QUOTES = [
-        "Bitte erstellen Sie ein Ticket!", 
-        "Das muss der Betriebsrat sehen!", 
-        "Ist das auch sicher?", 
-        "Das bedeutet Überstunden!",
-        "Das war schon immer so!",
-        "Das braucht doch niemand!"
-    ];
-    const ENEMY_HIT_QUOTES = [
-        "Aua!", 
-        "Hey!", 
-        "Lass das!",
-        "Pass doch auf!",
-        "So nicht!"
-    ];
 
     /* ===== Sprites ===== */
     // Pixel-genaue Zeichenhelfer auf dem Canvas
     // Render-Auflösung 480x270 (1,5-fach); logische Koordinaten bleiben bei 320x180
     const RENDER_SCALE = 1.5;
-    canvas.width = 480;
-    canvas.height = 270;
+    canvas.width = VIEW_WIDTH * RENDER_SCALE;
+    canvas.height = VIEW_HEIGHT * RENDER_SCALE;
     // Zeichnet ein Rechteck exakt auf dem Geräte-Pixelraster (keine unscharfen Kanten)
     const drawRect = (color, x, y, width, height) => {
         const rx = Math.round(x * RENDER_SCALE) / RENDER_SCALE;
@@ -846,113 +135,6 @@
         context.fill()
     };
     
-    // Gemeinsamer Kopf von Spielerfigur KAI (Helm, Gesicht, Augen, Mund)
-    const PLAYER_HEAD = [
-        "...yyyyyy...",
-        "..yyyyyyyy..",
-        ".yyyyyyyyyy.",
-        ".oooooooooo.",
-        "..ssssssss..",
-        "..sesssses..",
-        "..ssssssss..",
-        "...ssmmss..."
-    ];
-
-    // Stand-Pose (Blaumann mit Trägern und hellem Hemd darunter)
-    const PLAYER_FRAME_IDLE = PLAYER_HEAD.concat([
-        "..wbwwwwbw..",
-        ".wwbbbbbbww.",
-        ".wwbybbybww.",
-        "ss.bbbbbb.ss",
-        "...bbbbbb...",
-        "...bbbbbb...",
-        "...bb..bb...",
-        "...bb..bb...",
-        "..kkk..kkk.."
-    ]);
-
-    // 4-Phasen-Laufzyklus mit Arm- und Beinbewegung + leichtem Wippen
-    const PLAYER_WALK_FRAMES = [
-        // Schritt 1: Rechtes Bein vor, linkes zurück
-        PLAYER_HEAD.concat([
-            "..wbwwwwbw..",
-            ".wwbbbbbbww.",
-            "ss.bybbyb.ss",
-            "...bbbbbb...",
-            "...bbbbbb...",
-            "..bbbbbbbb..",
-            ".bb......bb.",
-            ".kk......kk.",
-            "............"
-        ]),
-        // Zwischenschritt (Körper leicht angehoben)
-        PLAYER_HEAD.concat([
-            "..wbwwwwbw..",
-            ".wwbbbbbbww.",
-            ".wwbybbybww.",
-            ".ssbbbbbbss.",
-            "...bbbbbb...",
-            "...bbbbbb...",
-            "...bb..bb...",
-            "..kkk..kkk..",
-            "............"
-        ]),
-        // Schritt 2: Linkes Bein vor, rechts zurück (versetzte Beinstellung)
-        PLAYER_HEAD.concat([
-            "..wbwwwwbw..",
-            ".wwbbbbbbww.",
-            ".ssbybbybss.",
-            "...bbbbbb...",
-            "...bbbbbb...",
-            "...bbbbbb...",
-            "..bb....bb..",
-            ".bb......bb.",
-            "kk........kk"
-        ]),
-        // Zwischenschritt
-        PLAYER_HEAD.concat([
-            "..wbwwwwbw..",
-            ".wwbbbbbbww.",
-            ".wwbybbybww.",
-            ".ssbbbbbbss.",
-            "...bbbbbb...",
-            "...bbbbbb...",
-            "...bb..bb...",
-            "..kkk..kkk..",
-            "............"
-        ])
-    ];
-
-    // Sprung-Pose (Arme hoch, ein Bein angewinkelt)
-    const PLAYER_FRAME_JUMP = PLAYER_HEAD.concat([
-        "sswbwwwwbwss",
-        ".wwbbbbbbww.",
-        "..wbybbybw..",
-        "...bbbbbb...",
-        "...bbbbbb...",
-        "..bbbb.bb...",
-        ".bb....kk...",
-        ".kk.........",
-        "............"
-    ]);
-
-    const PLAYER_PALETTE = {
-        y: "#fd3",     // Helm & Messingknöpfe
-        o: "#c90",     // Helmkrempe
-        s: "#f0b080",  // Haut
-        e: "#000",     // Augen
-        m: "#c55",     // Mund
-        w: "#e6edf3",  // Arbeitshemd
-        b: "#1f5aa6",  // Blaumann (Arbeitsblau)
-        k: "#222"      // Arbeitsschuhe
-    };
-    
-    // Standardwerte für Skalierung und Lebenspunkte der Gegnertypen setzen
-    ENEMY_TYPES.forEach(enemyType => {
-        enemyType.scale = enemyType.scale || 1;
-        enemyType.maxHp = enemyType.maxHp || 1
-    });
-
     /* ===== Zustand und Levelaufbau ===== */
     // Globale Spiel-, Fortschritts- und Animationsvariablen
     let currentLevelIndex = 0,
@@ -992,66 +174,6 @@
         };
 
     /* ===== Erweiterungen: Mini-Bosse, NPCs, Atmosphäre, Power-ups ===== */
-    const BOSSES = [
-            ["Aktenordner-Golem", "AKTE", "#7a6a50", "#d9c9a0"], 
-            ["Datenschutz-Koloss", "DSGVO", "#2f5f9f", "#ffd33d"], 
-            ["Firewall-Wächter", "SEC", "#9f2f2f", "#ff9f1c"], 
-            ["Token-Kraken", "TOKEN", "#6f3f9f", "#ffd84a"], 
-            ["Daten-Silo", "DATEN", "#3f7f5f", "#9be3c0"], 
-            ["Langsamer IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
-            ["Skill-Gap-Golem", "SKILL", "#9f5f2f", "#f0d090"]
-        ],
-        NPCS = [
-            [
-                ["Heinz", ["Früher alles ohne KI. Nur Muskeln!", "Das Schichtbuch? Hab ich im Kopf."]], 
-                ["Lotte", ["Spring auf die Kohlewagen!", "Schichtende ist erst um acht."]]
-            ],
-            [
-                ["Murat", ["Förderband: Gegenlaufen hilft!", "Fernwärme für halb Mainz. Gern!"]], 
-                ["Petra", ["Gegner stapeln gibt Kombos!", "Stomps ohne Pause = mehr Punkte."]]
-            ],
-            [
-                ["Jürgen", ["Der Greifer trägt dich. Hüpf drauf!", "Hier landet alles. Auch Altlasten."]], 
-                ["Sabine", ["Flammen warnen erst. Beobachten!", "Müll ist unser Rohstoff."]]
-            ],
-            [
-                ["Tim", ["Firewall-Laser: Takt abwarten!", "Die Lüfter schieben dich."]], 
-                ["Nora", ["Rheinwasser kühlt die Server.", "Token sind teuer. Sammle sie!"]]
-            ],
-            [
-                ["Olaf", ["Bei Böen nicht gegen den Wind!", "Wind liefert Strom, keinen Rückenwind."]], 
-                ["Mia", ["Das Silo am Ende: aufs Haupt springen!", "Data Readiness fängt bei Daten an."]]
-            ],
-            [
-                ["Karl", ["Kranlasten pendeln. Takt abpassen!", "Termin? Läuft... fast termingerecht."]], 
-                ["Jule", ["Der IT-Dienstleister kommt gleich.", "Ticket 4711: in Bearbeitung."]]
-            ],
-            [
-                ["Elif", ["Zäune stehen unter Strom. Warten!", "Wir speichern Sonne für den Winter."]], 
-                ["Ben", ["Power-ups einsammeln lohnt sich!", "Skill-Gap? Wir bilden aus!"]]
-            ],
-            [
-                ["Dr. Stein", ["Schwerelos! Spring, so hoch du willst.", "Fusion: in 10 Jahren. Immer."]], 
-                ["Kai-Fan", ["Flugautos? Endlich Taxi in der Luft.", "Letzter Boss: Gib alles!"]]
-            ]
-        ],
-        AMBIENT = [
-            ["ash", "rgba(120,85,40,.16)"], 
-            ["rain", "rgba(40,60,90,.18)"], 
-            ["ember", "rgba(120,40,10,.12)"], 
-            ["data", "rgba(0,30,50,.10)"], 
-            ["wind", "rgba(255,255,255,.04)"], 
-            ["dust", "rgba(255,140,40,.10)"], 
-            ["spark", "rgba(20,30,60,.14)"], 
-            ["mote", "rgba(0,200,255,.07)"]
-        ],
-        POWER_INFO = { 
-            turbo: ["T", "#ff8a1f", "Kaffee-Turbo"], 
-            helm: ["H", "#ffd33d", "Schutzhelm"], 
-            jump2: ["2", "#3a9ad9", "Doppelsprung"], 
-            bot: ["KI", "#3ddc84", "KI-Assistent"] 
-        };
-
     const burst = (x, y, colors, count, speed) => {
             for (let index = 0; index < count; index++) {
                 const angle = Math.random() * 6.28,
@@ -1114,7 +236,7 @@
             const pickIdx = Math.floor(elevatedPlatforms.length * .55 + (seededRandom() - .5) * Math.min(2, elevatedPlatforms.length * .4));
             targetPlatform = elevatedPlatforms[Math.max(0, Math.min(elevatedPlatforms.length - 1, pickIdx))];
         } else {
-            const fallbackX = Math.round(levelWidth * .5 / 20) * 20;
+            const fallbackX = Math.round(levelWidth * .5 / TILE_SIZE) * TILE_SIZE;
             targetPlatform = [fallbackX, 110, 64];
             platforms.push(targetPlatform);
         }
@@ -1396,7 +518,7 @@
 
         // X-Positionen der Level-Details (Sammelobjekte) gleichmäßig im Level verteilen
         const collectibleXPositions = [];
-        for (let index = 0; index < bulletCount; index++) collectibleXPositions.push(Math.round((520 + index * (levelWidth - 1040) / (bulletCount - 1)) / 20) * 20);
+        for (let index = 0; index < bulletCount; index++) collectibleXPositions.push(Math.round((520 + index * (levelWidth - 1040) / (bulletCount - 1)) / TILE_SIZE) * TILE_SIZE);
 
         // Abgründe einfügen, dabei Sammelobjekte aussparen
         gaps = [];
@@ -1408,7 +530,7 @@
             wideGapCount = 0;
         const ferryEvery = levelIndex < 2 ? 3 : 2;
         for (let x = 640; x < levelWidth - 560; x += 380 + (seededRandom() * 220 | 0)) {
-            const gapStart = Math.round(x / 20) * 20,
+            const gapStart = Math.round(x / TILE_SIZE) * TILE_SIZE,
                 isWide = gapIndex % ferryEvery == ferryEvery - 1,
                 isVertical = isWide && levelIndex >= 2 && wideGapCount % 2 == 1,
                 gapWidth = !isWide ? 40 : isVertical ? 90 : 120;
@@ -1569,14 +691,14 @@
         // Zyklische Gefahrenstellen (Dampf/Flammen/Funken) auf festem Boden platzieren
         hazards = [];
         for (let x = 420; x < levelWidth - 350; x += 420 + (seededRandom() * 200 | 0)) {
-            const hazardX = Math.round(x / 20) * 20;
+            const hazardX = Math.round(x / TILE_SIZE) * TILE_SIZE;
             if (getGroundSegmentAt(hazardX) && getGroundSegmentAt(hazardX + 14) && !collectibleXPositions.some(itemX => Math.abs(itemX - hazardX) < 70)) hazards.push([hazardX, theme.hazardType])
         }
 
         // Sucht die nächste sichere Boden-X-Position ausgehend von einem relativen Anteil der Levelbreite
         const findSafeGroundX = fraction => {
-            let x = Math.round(levelWidth * fraction / 20) * 20 + 10;
-            while (!getGroundSegmentAt(x)) x += 20;
+            let x = Math.round(levelWidth * fraction / TILE_SIZE) * TILE_SIZE + 10;
+            while (!getGroundSegmentAt(x)) x += TILE_SIZE;
             return x
         };
 
@@ -1633,7 +755,7 @@
                 !collectibleXPositions.some(itemX => itemX > fromX - (loose ? 20 : 50) && itemX < toX + (loose ? 20 : 50)) && !checkpoints.some(checkpointX => checkpointX > fromX - 20 && checkpointX < toX + 20),
             place = (count, width, callback, startFraction, loose) => {
                 for (let index = 0; index < count; index++) {
-                    const target = Math.round((levelWidth * (startFraction || 0) + levelWidth * (1 - (startFraction || 0)) * (index + 1) / (count + 1)) / 20) * 20;
+                    const target = Math.round((levelWidth * (startFraction || 0) + levelWidth * (1 - (startFraction || 0)) * (index + 1) / (count + 1)) / TILE_SIZE) * TILE_SIZE;
                     for (let offset = 0; offset <= 600; offset += 40)
                         for (const direction of [1, -1]) {
                             const x = target + direction * offset;
@@ -1863,7 +985,7 @@
         if (player.invulnerableTimer > 0) player.invulnerableTimer--;
 
         // Absturz in einen Abgrund prüfen
-        if (player.y > 200) {
+        if (player.y > FALL_LIMIT_Y) {
             sfx.play("fall");
             player.invulnerableTimer = 0;
             damagePlayer();
@@ -2476,7 +1598,7 @@
             drawSmoke(screenX + 144, 40, index + 3, .5)
         });
         // Smogschleier
-        drawRect("rgba(110,90,60,.14)", 0, 0, 320, 150);
+        drawRect("rgba(110,90,60,.14)", 0, 0, VIEW_WIDTH, SKY_HEIGHT);
         // Ebene 4: Vordergrund mit Kohlehalde, Kohlenwagen und Gaslaterne
         drawParallaxLayer(300, .85, cameraX, (index, screenX) => {
             const variant = index % 3;
@@ -2613,7 +1735,7 @@
         skyGradient.addColorStop(.5, skyColors[1]);
         skyGradient.addColorStop(1, skyColors[2]);
         context.fillStyle = skyGradient;
-        context.fillRect(0, 0, 320, 150);
+        context.fillRect(0, 0, VIEW_WIDTH, SKY_HEIGHT);
         if ([0, 1, 3, 4, 5].includes(sceneIndex)) {
             // Weiche, langsam ziehende Wolken
             for (let cloud = 0; cloud < 5; cloud++) {
@@ -2921,7 +2043,7 @@
             glow.addColorStop(.5, "rgba(255,42,133,.10)");
             glow.addColorStop(1, "rgba(0,0,0,0)");
             context.fillStyle = glow;
-            context.fillRect(0, 0, 320, 150)
+            context.fillRect(0, 0, VIEW_WIDTH, SKY_HEIGHT)
         }
     }
 
@@ -3092,8 +2214,8 @@
             if (p.y > 150) { p.y = 0; p.x = Math.random() * 320 } else if (p.y < 0) { p.y = 150; p.x = Math.random() * 320 }
             if (p.x < 0) p.x = 320; else if (p.x > 320) p.x = 0
         });
-        if (fx.lightning > 0) drawRect("rgba(255,255,255," + fx.lightning * .06 + ")", 0, 0, 320, 180), fx.lightning--;
-        if (fx.flash > 0) drawRect("rgba(255,40,40," + fx.flash * .02 + ")", 0, 0, 320, 180), fx.flash--;
+        if (fx.lightning > 0) drawRect("rgba(255,255,255," + fx.lightning * .06 + ")", 0, 0, VIEW_WIDTH, VIEW_HEIGHT), fx.lightning--;
+        if (fx.flash > 0) drawRect("rgba(255,40,40," + fx.flash * .02 + ")", 0, 0, VIEW_WIDTH, VIEW_HEIGHT), fx.flash--;
         context.font = "bold 7px Arial";
         if (fx.combo > 1) {
             context.fillStyle = "#ffd84a";
@@ -3118,23 +2240,23 @@
         context.save();
         if (fx.shake > 0) { fx.shake--; context.translate(Math.round(Math.random() * 4 - 2) / RENDER_SCALE, Math.round(Math.random() * 4 - 2) / RENDER_SCALE) }
         // Kamera dem Spieler mit horizontalem Offset folgen lassen und an Levelgrenzen klemmen
-        const cameraX = Math.max(0, Math.min(levelWidth - 320, Math.round(player.x - 140))),
+        const cameraX = Math.max(0, Math.min(levelWidth - VIEW_WIDTH, Math.round(player.x - CAMERA_OFFSET_X))),
             theme = LEVEL_THEMES[currentLevelIndex],
             sceneIndex = currentLevelIndex - 1;
         // Gesamtes Bild zuerst komplett übermalen: Der Himmel deckt nur y 0-150 ab, darunter blieben in den Abgründen
         // sonst Reste alter Frames (Fähren/Aufzüge) stehen und verschmieren die Oberkante der Gräben
         context.fillStyle = "#0b0e12";
-        context.fillRect(0, 0, 320, 180);
+        context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         drawBackground(cameraX);
-        drawRect(AMBIENT[currentLevelIndex][1], 0, 0, 320, 150);
+        drawRect(AMBIENT[currentLevelIndex][1], 0, 0, VIEW_WIDTH, SKY_HEIGHT);
         // Dunkler, ruhiger Grabenhintergrund unterhalb der Bodenkante (Verlauf in festen Stufen statt weicher Überblendung)
-        drawRect("#0b0e12", 0, GROUND_Y, 320, 30);
+        drawRect("#0b0e12", 0, GROUND_Y, VIEW_WIDTH, PIT_DEPTH);
         drawRect("rgba(0,0,0,.35)", 0, GROUND_Y, 320, 4);
 
         // Flüssigkeit in den Abgründen: eine durchgehende Fläche je Abgrund (Wellen hängen an der Weltposition, nicht an Kacheln)
-        const liquidTop = GROUND_Y + 10;
+        const liquidTop = GROUND_Y + LIQUID_OFFSET;
         for (const gap of gaps) {
-            if (gap[1] < cameraX - 20 || gap[0] > cameraX + 340) continue;
+            if (gap[1] < cameraX - OFFSCREEN_MARGIN || gap[0] > cameraX + VIEW_WIDTH + OFFSCREEN_MARGIN) continue;
             const gapScreenX = gap[0] - cameraX;
             drawRect(theme.liquidColor, gapScreenX, liquidTop + 1, gap[1] - gap[0], 30);
             for (let column = 0; column < gap[1] - gap[0]; column += 2) {
@@ -3145,43 +2267,43 @@
             }
         }
 
-        // Kachelbasierten Boden zeichnen (an den Segmentkanten exakt abgeschnitten, auch wenn ein Abgrund nicht im 20-px-Raster liegt)
-        for (let worldX = Math.floor(cameraX / 20) * 20; worldX < cameraX + 340; worldX += 20) {
+        // Kachelbasierten Boden zeichnen (an den Segmentkanten exakt abgeschnitten, auch wenn ein Abgrund nicht im Kachelraster (TILE_SIZE) liegt)
+        for (let worldX = Math.floor(cameraX / TILE_SIZE) * TILE_SIZE; worldX < cameraX + VIEW_WIDTH + OFFSCREEN_MARGIN; worldX += TILE_SIZE) {
             const screenX = worldX - cameraX,
-                isAlternateTile = (worldX / 20) & 1,
-                groundSegment = groundSegments.find(segment => worldX + 20 > segment[0] && worldX < segment[1]);
+                isAlternateTile = (worldX / TILE_SIZE) & 1,
+                groundSegment = groundSegments.find(segment => worldX + TILE_SIZE > segment[0] && worldX < segment[1]);
             if (groundSegment) {
                 const clipLeft = Math.max(worldX, groundSegment[0]),
-                    clipRight = Math.min(worldX + 20, groundSegment[1]),
-                    isPartialTile = clipRight - clipLeft < 20;
+                    clipRight = Math.min(worldX + TILE_SIZE, groundSegment[1]),
+                    isPartialTile = clipRight - clipLeft < TILE_SIZE;
                 if (isPartialTile) {
                     context.save();
                     context.beginPath();
                     context.rect(clipLeft - cameraX, 0, clipRight - clipLeft, 200);
                     context.clip()
                 }
-                drawRect(theme.groundColor, screenX, GROUND_Y, 20, 30);
-                drawRect(theme.groundTopColor, screenX, GROUND_Y, 20, 3);
-                drawRect("rgba(255,255,255,.2)", screenX, GROUND_Y, 20, 1);
-                drawRect("rgba(0,0,0,.2)", screenX, GROUND_Y + 18, 20, 12);
+                drawRect(theme.groundColor, screenX, GROUND_Y, TILE_SIZE, PIT_DEPTH);
+                drawRect(theme.groundTopColor, screenX, GROUND_Y, TILE_SIZE, 3);
+                drawRect("rgba(255,255,255,.2)", screenX, GROUND_Y, TILE_SIZE, 1);
+                drawRect("rgba(0,0,0,.2)", screenX, GROUND_Y + 18, TILE_SIZE, 12);
                 drawRect("rgba(0,0,0,.25)", screenX + 2, GROUND_Y + 6, 1, 1);
                 drawRect("rgba(0,0,0,.25)", screenX + 17, GROUND_Y + 6, 1, 1);
-                if (sceneIndex == 3) for (let blade = 0; blade < 3; blade++) drawRect(blade % 2 ? "#8bd05a" : "#5f9a34", screenX + 2 + (worldX / 20 * 7 + blade * 6) % 16, GROUND_Y - 3, 1, 3);
-                if (sceneIndex == 0) drawRect(isAlternateTile ? "#222" : "#fdd835", screenX, GROUND_Y + 3, 20, 2);
+                if (sceneIndex == 3) for (let blade = 0; blade < 3; blade++) drawRect(blade % 2 ? "#8bd05a" : "#5f9a34", screenX + 2 + (worldX / TILE_SIZE * 7 + blade * 6) % 16, GROUND_Y - 3, 1, 3);
+                if (sceneIndex == 0) drawRect(isAlternateTile ? "#222" : "#fdd835", screenX, GROUND_Y + 3, TILE_SIZE, 2);
                 if (sceneIndex == 5) {
-                    drawRect(isAlternateTile ? "#40464d" : "#5c636a", screenX, GROUND_Y + 3, 20, 2);
+                    drawRect(isAlternateTile ? "#40464d" : "#5c636a", screenX, GROUND_Y + 3, TILE_SIZE, 2);
                     drawRect("#2e3338", screenX, GROUND_Y + 3, 1, 27);
                     if (isAlternateTile) drawRect("#b8921a", screenX + 3, GROUND_Y + 9, 14, 1)
                 }
-                if (sceneIndex == 6) drawRect(isAlternateTile ? "#00f0ff" : "#ff2a85", screenX, GROUND_Y + 3, 20, 2);
+                if (sceneIndex == 6) drawRect(isAlternateTile ? "#00f0ff" : "#ff2a85", screenX, GROUND_Y + 3, TILE_SIZE, 2);
                 if (sceneIndex == 3) drawRect("#6aab3a", screenX + isAlternateTile * 10, GROUND_Y - 2, 2, 3);
                 if (sceneIndex == 2) {
-                    drawRect(isAlternateTile ? "#1c222a" : "#323b45", screenX, GROUND_Y + 3, 20, 2);
+                    drawRect(isAlternateTile ? "#1c222a" : "#323b45", screenX, GROUND_Y + 3, TILE_SIZE, 2);
                     drawRect("#0f1419", screenX, GROUND_Y + 3, 1, 27);
                     for (let hole = 0; hole < 3; hole++) drawRect("#161c23", screenX + 4 + hole * 5, GROUND_Y + 10, 2, 2)
                 }
                 if (sceneIndex < 0) {
-                    drawRect(isAlternateTile ? "#2a211b" : "#5b4a3b", screenX, GROUND_Y + 3, 20, 2);
+                    drawRect(isAlternateTile ? "#2a211b" : "#5b4a3b", screenX, GROUND_Y + 3, TILE_SIZE, 2);
                     drawRect("#0f0c0a", screenX + isAlternateTile * 9 + 3, GROUND_Y - 1, 3, 2);
                     drawRect("#0f0c0a", screenX + 12 - isAlternateTile * 6, GROUND_Y - 2, 2, 2)
                 }
@@ -3192,7 +2314,7 @@
 
         // Dunkle Kante an der Innenseite jedes Abgrunds (unterhalb der Oberkante, damit diese sauber bleibt)
         for (const gap of gaps) {
-            if (gap[1] < cameraX - 20 || gap[0] > cameraX + 340) continue;
+            if (gap[1] < cameraX - OFFSCREEN_MARGIN || gap[0] > cameraX + VIEW_WIDTH + OFFSCREEN_MARGIN) continue;
             drawRect("rgba(0,0,0,.35)", gap[0] - cameraX - 1, GROUND_Y + 3, 1, 27);
             drawRect("rgba(0,0,0,.35)", gap[1] - cameraX, GROUND_Y + 3, 1, 27)
         }
@@ -3399,7 +2521,7 @@
         vignette.addColorStop(0, "rgba(0,0,0,0)");
         vignette.addColorStop(1, "rgba(0,0,0,.38)");
         context.fillStyle = vignette;
-        context.fillRect(0, 0, 320, 180);
+        context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         context.restore();
 
         // HUD nur aktualisieren, wenn sich der Anzeigetext geändert hat
@@ -3485,13 +2607,13 @@
         const deltaMs = lastTimestamp ? Math.min(50, timestamp - lastTimestamp) : 0;
         accumulatedTimeMs += deltaMs;
         lastTimestamp = timestamp;
-        while (accumulatedTimeMs >= 16.7) {
+        while (accumulatedTimeMs >= TICK_MS) {
             if (!isPaused) {
-                levelTimeMs += 16.7;
-                totalTimeMs += 16.7;
+                levelTimeMs += TICK_MS;
+                totalTimeMs += TICK_MS;
                 updateGame();
             }
-            accumulatedTimeMs -= 16.7
+            accumulatedTimeMs -= TICK_MS
         }
         renderFrame();
         requestAnimationFrame(gameLoop)
