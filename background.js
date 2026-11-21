@@ -78,7 +78,7 @@
 
         // Tiefenunschärfe: zeichnet eine fertig gemalte Ebene einmalig weichgezeichnet zurück (px = Radius in logischen Pixeln).
         // Ränder werden vorher fortgesetzt, damit links/rechts/unten kein heller Saum entsteht.
-        const AUTO_BLUR = f => f <= 0 ? 0 : f <= .15 ? 1.4 : f <= .25 ? .9 : 0; // je weiter hinten, desto unschärfer
+        const AUTO_BLUR = f => f <= 0 ? 0 : f <= .15 ? 1.8 : f <= .25 ? 1.2 : f <= .3 ? .8 : 0;
         const blurCanvas = (canvas, px) => {
             const w = canvas.width, h = canvas.height, pad = Math.ceil(px * S * 3), g = canvas.getContext("2d"),
                 big = document.createElement("canvas"), bg = big.getContext("2d");
