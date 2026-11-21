@@ -1283,6 +1283,38 @@
         document.head.appendChild(styleElement);
     }
 
+    // Fügt einmalig die Styles für den cinematischen Startbildschirm ein (gleiche Bühne, Letterbox und Typografie wie der Abspann)
+    function ensureTitleStyles() {
+        if (document.getElementById("title-styles")) return;
+        const styleElement = document.createElement("style");
+        styleElement.id = "title-styles";
+        styleElement.textContent =
+            ".title-stage{background:radial-gradient(ellipse at center,rgba(13,20,32,.84) 0%,rgba(4,6,10,.93) 70%,rgba(0,0,0,.98) 100%)}" +
+            ".title-stage.still,.title-stage.still *{animation:none!important}" +
+            ".title-stage .title-body{position:absolute;inset:12vh 0;z-index:1;display:flex;overflow-y:auto;padding:2vh 6vw;scrollbar-width:thin;scrollbar-color:#2a3442 transparent}" +
+            ".title-stage .title-inner{margin:auto;width:100%;max-width:700px;text-align:center}" +
+            ".title-stage .title-inner>*{animation:tt-rise .9s cubic-bezier(.2,.7,.2,1) calc(.8s + var(--i,0) * .14s) both}" +
+            ".title-stage .tt-kicker{font-size:clamp(11px,1.6vw,14px);letter-spacing:.4em;text-transform:uppercase;color:#8b98a8;margin:0 0 1em}" +
+            ".title-stage .title-inner h1{font-size:clamp(34px,7vw,64px);letter-spacing:.08em;line-height:1.1;margin:0 0 .3em;color:#e6edf3;text-shadow:0 0 28px rgba(255,216,74,.5)}" +
+            ".title-stage .tt-lead{font-size:clamp(14px,2vw,18px);font-weight:400;line-height:1.55;color:#c9d4e0;margin:0 auto;max-width:620px}" +
+            ".title-stage .tt-rule{width:96px;height:1px;margin:1.8em auto;background:linear-gradient(90deg,transparent,#ffd84a,transparent)}" +
+            ".title-stage .tt-text,.title-stage .tt-rules{font-size:clamp(12px,1.5vw,14px);line-height:1.75;color:#9aa7b6;margin:0 auto;max-width:640px}" +
+            ".title-stage .tt-pick{font-size:clamp(12px,1.6vw,14px);letter-spacing:.05em;color:#ffd84a;margin:2em auto 0;max-width:560px}" +
+            ".title-stage .tt-hint{font-size:clamp(11px,1.4vw,13px);color:#8b98a8;margin:1.6em 0 1.8em}" +
+            ".title-stage .diff-picker{display:flex;align-items:flex-end;justify-content:center;gap:16px;flex-wrap:wrap;margin:1.2em 0 2em}" +
+            ".title-stage .diff-kai{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer;padding:12px 18px 10px;border:1px solid rgba(255,255,255,.1);border-radius:3px;background:rgba(255,255,255,.03);opacity:.7;user-select:none;transition:opacity .2s,border-color .2s,background .2s,box-shadow .2s,transform .2s}" +
+            ".title-stage .diff-kai:hover,.title-stage .diff-kai:focus-visible{opacity:1;border-color:rgba(255,216,74,.5);outline:none;transform:translateY(-2px)}" +
+            ".title-stage .diff-kai[aria-pressed=true]{opacity:1;border-color:#ffd84a;background:rgba(255,216,74,.1);box-shadow:0 0 24px rgba(255,216,74,.2)}" +
+            ".title-stage .diff-kai img{image-rendering:pixelated;display:block;margin-bottom:8px;filter:drop-shadow(0 0 14px rgba(255,255,255,.18))}" +
+            ".title-stage .diff-kai span{font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:#e6edf3}" +
+            ".title-stage .diff-kai[aria-pressed=true] span{color:#ffd84a;font-weight:700}" +
+            ".title-stage #go{font:inherit;font-size:clamp(12px,1.6vw,14px);letter-spacing:.2em;text-transform:uppercase;color:#ffd84a;background:rgba(255,216,74,.08);border:1px solid #ffd84a;border-radius:2px;padding:.9em 2.2em;cursor:pointer;transition:background .2s,color .2s;animation:tt-glow 2.6s ease-in-out 2.6s infinite}" +
+            ".title-stage #go:hover,.title-stage #go:focus-visible{background:#ffd84a;color:#04060a;outline:none}" +
+            "@keyframes tt-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}" +
+            "@keyframes tt-glow{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 22px rgba(255,216,74,.35)}}";
+        document.head.appendChild(styleElement);
+    }
+
     // Baut den Rolltitel-Block mit allen Gegnern (Sprite, Name, Werte und letzte Worte)
     function buildEnemyCreditsHtml() {
         const credits = ENEMY_TYPES.filter(enemyType => !enemyType.isSplitChild).map(enemyType => {
@@ -1390,13 +1422,16 @@
         return previewCanvas.toDataURL();
     }
 
-    // Zeigt den Startbildschirm inklusive Schwierigkeitswahl (kleiner, mittlerer, großer KAI) und Steuerungshinweisen
-    function showTitleScreen() {
+    // Zeigt den Startbildschirm im Look des Abspanns (Letterbox, Einblendungen) inklusive Schwierigkeitswahl (kleiner, mittlerer, großer KAI)
+    // instant = true: ohne Einblend-Animation (beim Wechseln der Schwierigkeit)
+    function showTitleScreen(instant) {
         sfx.ambience(-1);
         totalScore = 0;
         totalTimeMs = 0;
         buildLevel(0);
         backgrounds.prepare(0, levelWidth);
+        ensureCreditsStyles();
+        ensureTitleStyles();
         const kaiSrc = createPlayerPreviewDataUrl();
         const kaiSizes = {
             einfach: { w: 26, h: 37 },
@@ -1404,36 +1439,40 @@
             schwer: { w: 52, h: 74 }
         };
         const difficultyPickerHtml =
-            "<div class=diff-picker style='display:flex;align-items:flex-end;justify-content:center;gap:18px;flex-wrap:wrap;margin:12px 0 8px'>" +
+            "<div class=diff-picker style='--i:6'>" +
             Object.entries(DIFFICULTIES).map(([key, cfg]) => {
                 const selected = key === currentDifficultyKey;
                 const sz = kaiSizes[key] || kaiSizes.mittel;
-                return "<div role=button tabindex=0 class=diff-kai data-diff='" + key + "' aria-pressed='" + (selected ? "true" : "false") + "' style='" +
-                    "display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer;padding:8px 12px;border-radius:8px;user-select:none;" +
-                    (selected ? "background:rgba(255,216,74,.18);outline:2px solid #ffd84a" : "background:rgba(255,255,255,.04);opacity:.78") +
-                    "'>" +
-                    "<img src='" + kaiSrc + "' alt='" + cfg.label + " KAI' style='width:" + sz.w + "px;height:" + sz.h + "px;image-rendering:pixelated;display:block;margin-bottom:6px'>" +
-                    "<span style='font-size:12px;font-weight:" + (selected ? "700" : "600") + ";color:" + (selected ? "#ffd84a" : "#e6edf3") + "'>" + cfg.label + "</span>" +
+                return "<div role=button tabindex=0 class=diff-kai data-diff='" + key + "' aria-pressed='" + (selected ? "true" : "false") + "'>" +
+                    "<img src='" + kaiSrc + "' alt='" + cfg.label + " KAI' style='width:" + sz.w + "px;height:" + sz.h + "px'>" +
+                    "<span>" + cfg.label + "</span>" +
                 "</div>";
             }).join("") +
             "</div>";
 
         showOverlay(
-            "<div class=eb>Das Abenteuer KMW</div>" +
-            "<h1>KAI unter Strom ⚡</h1>" +
-            "<h2>Begleite KAI auf seinem (mehr oder weniger) offiziellen Betriebsrundgang durch die Anlagen und Baustellen der KMW!</h2>" +
-            "<p>Von den verrußten Anfängen der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis hin zur Dauerbaustelle Campus und einer glänzenden Zukunftsvision im Jahr 2050: Jedes Level serviert dir ein weiteres Puzzleteil der KMW – ganz ohne langweilige PowerPoint-Präsentation.</p>" +
-            "<p><strong>Wähle deinen KAI (und entscheide, wie viel Nervennahrung du gleich brauchst):</strong></p>" +
-            difficultyPickerHtml +
-            "<p>Zeig den Gegnern, wer hier das Hausrecht hat, und springe sie von oben an – nur beim Sicherheitsinspektor empfiehlt sich der taktische Angriff von hinten (wegen der Vorschriften!). Halte dich fern von tiefen Abgründen, heißem Dampf, offenen Flammen, Schweißfunken und übereifrigen Drohnen. Nutze Fähren und Aufzüge, beweise Mut auf bröckelnden Plattformen sowie Sprungfedern und staube Token für fette Bonuspunkte ab. Augen auf: Auf einer Plattform in jedem Level versteckt sich ein unsichtbarer Geheimraum! Am Ende wartet jeweils ein Mini-Boss auf dein persönliches Feedback. Power-ups retten dir den Tag, aufsteigende Dampfsäulen dienen als Express-Lift nach oben, und wer ohne Pause Gegner plattmacht, kassiert satte Kombo-Punkte.</p>" +
-            "<p>🕹 <small>Steuere KAI mit den Pfeiltasten durch den Dienstplan und hebe mit der Leertaste elegant ab.</small></p>" +
-            "<p><button id=go>Schicht beginnen (Enter)</button></p>",
+            "<div class='credits-stage title-stage" + (instant === true ? " still" : "") + "'>" +
+                "<div class='credits-bar top'></div>" +
+                "<div class='credits-bar bottom'></div>" +
+                "<div class=title-body><div class=title-inner>" +
+                    "<div class=tt-kicker style='--i:0'>Das Abenteuer KMW</div>" +
+                    "<h1 style='--i:1'>KAI unter Strom ⚡</h1>" +
+                    "<h2 class=tt-lead style='--i:2'>Begleite KAI auf seinem (mehr oder weniger) offiziellen Betriebsrundgang durch die Anlagen und Baustellen der KMW!</h2>" +
+                    "<div class=tt-rule style='--i:3'></div>" +
+                    "<p class=tt-text style='--i:4'>Von den verrußten Anfängen der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis hin zur Dauerbaustelle Campus und einer glänzenden Zukunftsvision im Jahr 2050: Jedes Level serviert dir ein weiteres Puzzleteil der KMW – ganz ohne langweilige PowerPoint-Präsentation.</p>" +
+                    "<p class=tt-pick style='--i:5'><strong>Wähle deinen KAI (und entscheide, wie viel Nervennahrung du gleich brauchst):</strong></p>" +
+                    difficultyPickerHtml +
+                    "<p class=tt-rules style='--i:7'>Zeig den Gegnern, wer hier das Hausrecht hat, und springe sie von oben an – nur beim Sicherheitsinspektor empfiehlt sich der taktische Angriff von hinten (wegen der Vorschriften!). Halte dich fern von tiefen Abgründen, heißem Dampf, offenen Flammen, Schweißfunken und übereifrigen Drohnen. Nutze Fähren und Aufzüge, beweise Mut auf bröckelnden Plattformen sowie Sprungfedern und staube Token für fette Bonuspunkte ab. Augen auf: Auf einer Plattform in jedem Level versteckt sich ein unsichtbarer Geheimraum! Am Ende wartet jeweils ein Mini-Boss auf dein persönliches Feedback. Power-ups retten dir den Tag, aufsteigende Dampfsäulen dienen als Express-Lift nach oben, und wer ohne Pause Gegner plattmacht, kassiert satte Kombo-Punkte.</p>" +
+                    "<p class=tt-hint style='--i:8'>🕹 <small>Steuere KAI mit den Pfeiltasten durch den Dienstplan und hebe mit der Leertaste elegant ab.</small></p>" +
+                    "<p style='--i:9'><button id=go>Schicht beginnen (Enter)</button></p>" +
+                "</div></div>" +
+            "</div>",
             () => startLevel(0)
         );
         overlayElement.querySelectorAll(".diff-kai").forEach(el => {
             const selectDiff = () => {
                 currentDifficultyKey = el.getAttribute("data-diff");
-                showTitleScreen();
+                showTitleScreen(true);
             };
             el.onclick = selectDiff;
             el.onkeydown = e => {
