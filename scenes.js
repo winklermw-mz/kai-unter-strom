@@ -139,7 +139,7 @@
         skyAnim: clouds(CLOUD_LIGHT),
         layers: [
             { f: .12, paint: p => farSkyline(p, [[40, 8, 4, x => dom(p, x, B, 0, 0, 0, FLAT)], [40, 22, 6, x => kurhaus(p, x, B, FLAT)], [40, 31, 3, x => markt(p, x, B, FLAT)]]) },
-            { f: .3, paint: farChimneys, anim: null },
+            { f: .3, paint: farChimneys, blur: 0 },
             { f: 0, paint: p => p.R("#3f7fb5", 0, 128, 320, 22), anim: a => { // Rhein: Glitzern und Schiff „MS HANDKÄS“
                 for (let x = 0; x < 340; x += 18) a.R("#8cc4f0", x + ((a.t >> 4) % 18), 134 + (x / 18 % 3 | 0) * 4, 6, 1);
                 const sx = ((a.t / 4) % 1400) - 100;
@@ -168,7 +168,7 @@
         skyAnim: clouds(CLOUD_SOFT),
         layers: [
             { f: .12, paint: p => farSkyline(p, [[36, 10, 4, x => dom(p, x, B, 0, 0, 0, FLAT)]]) },
-            { f: .3, paint: farChimneys, anim: a => { // einige Möwen
+            { f: .3, paint: farChimneys, blur: 0, anim: a => { // einige Möwen
                 for (let g = 0; g < 3; g++) { const x = (a.t * (.5 + g % 2 * .2) + g * 130) % 380 - 30, y = 40 + g * 13 + Math.sin(a.t / 25 + g) * 3, fl = (a.t >> 3) + g & 1; a.R("rgba(235,230,225,.8)", x, y, 3, 1); a.R("rgba(235,230,225,.8)", x - 2, y - fl, 2, 1); a.R("rgba(235,230,225,.8)", x + 3, y - fl, 2, 1) }
             } },
             { f: 0, paint: p => p.R("#552a30", 0, 120, 320, 30) },
@@ -236,7 +236,7 @@
     const wind = {
         skyAnim: clouds(CLOUD_LIGHT),
         layers: [
-            { f: .3, paint: p => {
+            { f: .3, blur: .6, paint: p => {
                 for (let x = 0; x < p.W; x += 4) {
                     const h = 22 + Math.sin(x * .03) * 10;
                     p.R("#6fa84a", x, 150 - h, 4, h);

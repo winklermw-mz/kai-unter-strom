@@ -76,6 +76,28 @@
             }
         };
 
+        // Tiefenunschärfe: zeichnet eine fertig gemalte Ebene einmalig weichgezeichnet zurück (px = Radius in logischen Pixeln).
+        // Ränder werden vorher fortgesetzt, damit links/rechts/unten kein heller Saum entsteht.
+        const AUTO_BLUR = f => f <= 0 ? 0 : f <= .15 ? 1.4 : f <= .25 ? .9 : 0; // je weiter hinten, desto unschärfer
+        const blurCanvas = (canvas, px) => {
+            const w = canvas.width, h = canvas.height, pad = Math.ceil(px * S * 3), g = canvas.getContext("2d"),
+                big = document.createElement("canvas"), bg = big.getContext("2d");
+            big.width = w + pad * 2; big.height = h + pad;
+            bg.drawImage(canvas, pad, 0);
+            bg.drawImage(canvas, 0, 0, 1, h, 0, 0, pad, h);
+            bg.drawImage(canvas, w - 1, 0, 1, h, w + pad, 0, pad, h);
+            bg.drawImage(canvas, 0, h - 1, w, 1, pad, h, w, pad);
+            g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+            if ("filter" in g) { g.filter = "blur(" + px * S + "px)"; g.drawImage(big, -pad, 0); g.filter = "none" }
+            else { // Browser ohne Canvas-Filter (z. B. ältere Safari): verkleinern und wieder hochskalieren
+                const k = Math.max(2, Math.round(px * S * 2)), small = document.createElement("canvas");
+                small.width = Math.ceil(big.width / k); small.height = Math.ceil(big.height / k);
+                const sg = small.getContext("2d"); sg.imageSmoothingEnabled = true; sg.drawImage(big, 0, 0, small.width, small.height);
+                g.imageSmoothingEnabled = true; g.drawImage(small, 0, 0, small.width, small.height, -pad, 0, small.width * k, small.height * k)
+            }
+            g.restore()
+        };
+
         /* ===== Vorrendern ===== */
         // Generator: malt Ebene für Ebene (yield = Fortschritt 0..1); am Ende steht das Ergebnis in `baked`
         function* bake(levelIndex, levelWidth) {
@@ -90,6 +112,8 @@
             for (let i = 0; i < scene.layers.length; i++) {
                 const def = scene.layers[i], W = Math.ceil((levelWidth - VW) * def.f + VW) + 16, [canvas, ctx] = newCanvas(W, H), p = makePainter(ctx, W);
                 def.paint(p);
+                const blur = def.blur != null ? def.blur : AUTO_BLUR(def.f);
+                if (blur > 0) blurCanvas(canvas, blur);
                 layers.push({ canvas, f: def.f, W, dyn: p.dyn, anim: def.anim });
                 yield (i + 2) / total
             }

@@ -64,8 +64,8 @@
 
     /* ===== Sprites ===== */
     // Pixel-genaue Zeichenhelfer auf dem Canvas
-    // Render-Auflösung 480x270 (1,5-fach); logische Koordinaten bleiben bei 320x180
-    const RENDER_SCALE = 1.5;
+    // Render-Auflösung 640x360 (2-fach); logische Koordinaten bleiben bei 320x180
+    const RENDER_SCALE = 2;
     canvas.width = VIEW_WIDTH * RENDER_SCALE;
     canvas.height = VIEW_HEIGHT * RENDER_SCALE;
     // Zeichnet ein Rechteck exakt auf dem Geräte-Pixelraster (keine unscharfen Kanten)
