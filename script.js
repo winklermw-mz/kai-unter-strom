@@ -8,6 +8,280 @@
     const getRandomElement = array => array[Math.random() * array.length | 0],
         createSeededRng = seed => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 
+    /* ===== Audio: 8-Bit-Soundeffekte und Hintergrund-Atmosphäre (rein synthetisch per Web Audio, standardmäßig AUS) ===== */
+    const sfx = (() => {
+        let audioContext = null, masterGain = null, effectsGain = null, ambienceGain = null, noiseBuffer = null,
+            enabled = 0, desiredLevel = -1, ambienceToken = 0, ambienceNodes = [], ambienceTimers = [], volumeScale = 1;
+        const lastPlayed = {};
+
+        // AudioContext erst nach einer Benutzeraktion (Klick auf den Ton-Schalter) anlegen
+        const ensureContext = () => {
+            if (audioContext) return audioContext;
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            audioContext = new AudioContextClass();
+            masterGain = audioContext.createGain();
+            masterGain.gain.value = .7;
+            masterGain.connect(audioContext.destination);
+            effectsGain = audioContext.createGain();
+            effectsGain.gain.value = 1;
+            effectsGain.connect(masterGain);
+            ambienceGain = audioContext.createGain();
+            ambienceGain.gain.value = .55;
+            ambienceGain.connect(masterGain);
+            const length = audioContext.sampleRate * 2;
+            noiseBuffer = audioContext.createBuffer(1, length, audioContext.sampleRate);
+            const data = noiseBuffer.getChannelData(0);
+            for (let index = 0; index < length; index++) data[index] = Math.random() * 2 - 1;
+            return audioContext;
+        };
+
+        // Rechteck-/Dreieck-/Sägezahn-Ton mit hartem Einsatz und exponentiellem Ausklingen (klassischer Chip-Sound)
+        const tone = (type, freqStart, freqEnd, duration, volume, delay, destination) => {
+            const startTime = audioContext.currentTime + (delay || 0),
+                oscillator = audioContext.createOscillator(),
+                gain = audioContext.createGain();
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(freqStart, startTime);
+            if (freqEnd && freqEnd != freqStart) oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, freqEnd), startTime + duration);
+            gain.gain.setValueAtTime(Math.max(.0002, volume * volumeScale), startTime);
+            gain.gain.exponentialRampToValueAtTime(.0001, startTime + duration);
+            oscillator.connect(gain);
+            gain.connect(destination || effectsGain);
+            oscillator.start(startTime);
+            oscillator.stop(startTime + duration + .03)
+        };
+        // Gefiltertes Rauschen (Zischen, Knistern, Donner, Aufprall)
+        const noise = (duration, volume, filterType, freqStart, freqEnd, delay, destination) => {
+            const startTime = audioContext.currentTime + (delay || 0),
+                source = audioContext.createBufferSource(),
+                filter = audioContext.createBiquadFilter(),
+                gain = audioContext.createGain();
+            source.buffer = noiseBuffer;
+            source.loop = true;
+            filter.type = filterType;
+            filter.frequency.setValueAtTime(freqStart, startTime);
+            if (freqEnd && freqEnd != freqStart) filter.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), startTime + duration);
+            gain.gain.setValueAtTime(Math.max(.0002, volume * volumeScale), startTime);
+            gain.gain.exponentialRampToValueAtTime(.0001, startTime + duration);
+            source.connect(filter);
+            filter.connect(gain);
+            gain.connect(destination || effectsGain);
+            source.start(startTime, Math.random());
+            source.stop(startTime + duration + .03)
+        };
+        const arpeggio = (type, notes, step, duration, volume, delay, destination) =>
+            notes.forEach((frequency, index) => tone(type, frequency, frequency, duration, volume, (delay || 0) + index * step, destination));
+
+        // Alle Soundeffekte des Spiels
+        const SOUNDS = {
+            jump: () => tone("square", 260, 640, .14, .1),
+            doubleJump: () => { tone("square", 440, 900, .1, .09); tone("square", 700, 1300, .1, .09, .07) },
+            land: () => noise(.07, .1, "lowpass", 700, 200),
+            spring: () => { tone("square", 160, 900, .22, .1); tone("triangle", 320, 1200, .22, .1) },
+            stomp: () => { tone("square", 320, 70, .12, .14); noise(.05, .08, "highpass", 2200, 2200) },
+            enemyDie: () => arpeggio("square", [523, 392, 262, 196], .06, .09, .1),
+            hit: () => { tone("sawtooth", 240, 50, .32, .13); noise(.22, .1, "lowpass", 1600, 300) },
+            helm: () => { tone("triangle", 880, 440, .14, .12); noise(.08, .08, "highpass", 3000, 3000) },
+            shield: () => { tone("square", 880, 880, .05, .09); tone("square", 1320, 1320, .08, .09, .05) },
+            token: () => { tone("square", 988, 988, .05, .08); tone("square", 1319, 1319, .13, .08, .05) },
+            collect: () => arpeggio("square", [523, 659, 784, 1047, 1319], .05, .1, .09),
+            coffee: () => arpeggio("triangle", [392, 523, 659], .07, .14, .13),
+            powerup: () => arpeggio("square", [262, 330, 392, 523, 659, 784, 1047], .045, .1, .09),
+            checkpoint: () => arpeggio("triangle", [523, 659, 784, 1047], .09, .2, .14),
+            crumble: () => noise(.3, .12, "lowpass", 1000, 200),
+            droneShot: () => tone("square", 950, 200, .16, .07),
+            bossShot: () => { tone("sawtooth", 420, 110, .22, .08); noise(.1, .05, "bandpass", 900, 300) },
+            bossIntro: () => arpeggio("sawtooth", [110, 104, 98, 82], .16, .22, .12),
+            bossHit: () => { tone("square", 220, 60, .28, .14); noise(.18, .1, "lowpass", 1400, 250) },
+            bossDefeat: () => { noise(.5, .14, "lowpass", 1800, 120); arpeggio("square", [392, 523, 659, 784, 1047, 784, 1047, 1319], .08, .15, .1, .1) },
+            fall: () => tone("square", 700, 45, .75, .11),
+            locked: () => { tone("square", 160, 160, .1, .1); tone("square", 120, 120, .14, .1, .11) },
+            npc: () => tone("triangle", 660, 880, .09, .09),
+            thunder: () => { noise(1.6, .28, "lowpass", 500, 50) },
+            gust: () => noise(1.1, .1, "bandpass", 300, 900),
+            levelComplete: () => arpeggio("square", [523, 523, 523, 659, 784, 659, 784, 1047], .11, .17, .09),
+            gameComplete: () => { arpeggio("square", [523, 659, 784, 1047, 784, 1047, 1319, 1047, 1319, 1568], .13, .2, .09); arpeggio("triangle", [262, 330, 392, 523], .26, .4, .12) },
+            toggleOn: () => arpeggio("square", [659, 988], .07, .1, .08)
+        };
+        // Mindestabstand je Sound, damit schnelle Wiederholungen nicht zu einem Klangbrei werden
+        const MIN_GAP_MS = { token: 30, land: 60, crumble: 250, droneShot: 120, locked: 600, stomp: 40, hit: 150, gust: 1500, thunder: 1500 };
+
+        const play = (name, worldX) => {
+            if (!enabled || !audioContext || !SOUNDS[name]) return;
+            volumeScale = 1;
+            if (worldX !== undefined) {
+                const distance = Math.abs(worldX - player.x);
+                if (distance > 260) return;
+                volumeScale = 1 - distance / 340
+            }
+            const now = performance.now();
+            if (now - (lastPlayed[name] || 0) < (MIN_GAP_MS[name] || 20)) return;
+            lastPlayed[name] = now;
+            if (audioContext.state == "suspended") audioContext.resume();
+            try { SOUNDS[name]() } catch (error) { }
+            volumeScale = 1
+        };
+
+        /* --- Hintergrund-Atmosphäre je Level --- */
+        const stopAmbience = () => {
+            ambienceToken++;
+            ambienceTimers.forEach(clearTimeout);
+            ambienceTimers = [];
+            ambienceNodes.forEach(node => { try { node.stop() } catch (error) { } try { node.disconnect() } catch (error) { } });
+            ambienceNodes = []
+        };
+        // Dauerhaftes Rauschen durch einen Filter, optional mit langsam pendelnder Filterfrequenz (Wind, Lüfter, Rumpeln)
+        const loopNoise = (filterType, frequency, volume, lfoRate, lfoDepth) => {
+            const source = audioContext.createBufferSource(),
+                filter = audioContext.createBiquadFilter(),
+                gain = audioContext.createGain();
+            source.buffer = noiseBuffer;
+            source.loop = true;
+            filter.type = filterType;
+            filter.frequency.value = frequency;
+            gain.gain.value = volume;
+            source.connect(filter);
+            filter.connect(gain);
+            gain.connect(ambienceGain);
+            source.start();
+            ambienceNodes.push(source);
+            if (lfoRate) {
+                const lfo = audioContext.createOscillator(), lfoGain = audioContext.createGain();
+                lfo.frequency.value = lfoRate;
+                lfoGain.gain.value = lfoDepth;
+                lfo.connect(lfoGain);
+                lfoGain.connect(filter.frequency);
+                lfo.start();
+                ambienceNodes.push(lfo)
+            }
+        };
+        // Dauerton (Netzbrummen, Maschinen) mit optionalem Tremolo
+        const hum = (type, frequency, volume, tremoloRate) => {
+            const oscillator = audioContext.createOscillator(), gain = audioContext.createGain();
+            oscillator.type = type;
+            oscillator.frequency.value = frequency;
+            gain.gain.value = volume;
+            oscillator.connect(gain);
+            gain.connect(ambienceGain);
+            oscillator.start();
+            ambienceNodes.push(oscillator);
+            if (tremoloRate) {
+                const lfo = audioContext.createOscillator(), lfoGain = audioContext.createGain();
+                lfo.frequency.value = tremoloRate;
+                lfoGain.gain.value = volume * .7;
+                lfo.connect(lfoGain);
+                lfoGain.connect(gain.gain);
+                lfo.start();
+                ambienceNodes.push(lfo)
+            }
+        };
+        // Zufällig wiederkehrendes Einzelgeräusch (läuft nur, solange dieselbe Atmosphäre aktiv ist)
+        const schedule = (minSeconds, maxSeconds, callback) => {
+            const token = ambienceToken,
+                run = () => {
+                    if (token != ambienceToken || !enabled) return;
+                    volumeScale = 1;
+                    try { callback() } catch (error) { }
+                    ambienceTimers.push(setTimeout(run, (minSeconds + Math.random() * (maxSeconds - minSeconds)) * 1000))
+                };
+            ambienceTimers.push(setTimeout(run, (minSeconds + Math.random() * (maxSeconds - minSeconds)) * 1000))
+        };
+        const pick = list => list[Math.random() * list.length | 0];
+
+        const AMBIENCES = [
+            // 0 Vergangenheit: stampfende Dampfmaschine, Dampfpfeife, ferne Glocke
+            () => {
+                loopNoise("lowpass", 240, .32, .4, 80);
+                hum("triangle", 42, .1);
+                schedule(.55, .55, () => noise(.14, .12, "bandpass", 1300, 500, 0, ambienceGain));
+                schedule(9, 18, () => { tone("square", 700, 700, .4, .05, 0, ambienceGain); tone("square", 880, 880, .4, .04, 0, ambienceGain) });
+                schedule(12, 24, () => { tone("triangle", 1046, 1046, .8, .06, 0, ambienceGain); tone("triangle", 1568, 1568, .6, .03, 0, ambienceGain) })
+            },
+            // 1 Konventionelle Kraftwerke: Netzbrummen, Turbinen, Dampfzischen
+            () => {
+                hum("triangle", 50, .16);
+                hum("square", 100, .025);
+                loopNoise("bandpass", 900, .1, .2, 200);
+                schedule(6, 12, () => noise(.9, .07, "highpass", 3000, 6000, 0, ambienceGain));
+                schedule(10, 20, () => tone("square", 440, 440, .12, .04, 0, ambienceGain))
+            },
+            // 2 Müllheizkraftwerk: Feuerungsrauschen, Knistern, Kranklappern
+            () => {
+                loopNoise("lowpass", 300, .38, .25, 120);
+                schedule(.4, 1.6, () => noise(.04, .09, "highpass", 2500, 2500, 0, ambienceGain));
+                schedule(6, 13, () => { tone("square", 330, 300, .08, .06, 0, ambienceGain); tone("square", 495, 470, .1, .05, .09, ambienceGain) });
+                schedule(8, 16, () => noise(.6, .1, "lowpass", 700, 150, 0, ambienceGain))
+            },
+            // 3 Rechenzentrum: Lüfter, leises Server-Piepen
+            () => {
+                loopNoise("bandpass", 1100, .12, .1, 100);
+                hum("square", 120, .012);
+                schedule(.6, 2.2, () => { const frequency = pick([1568, 1975, 2349]); tone("square", frequency, frequency, .03, .035, 0, ambienceGain) });
+                schedule(12, 25, () => arpeggio("square", [1319, 1760], .09, .06, .03, 0, ambienceGain))
+            },
+            // 4 Windpark: Wind, Rotorschlag, Böen
+            () => {
+                loopNoise("bandpass", 500, .26, .12, 250);
+                loopNoise("highpass", 2500, .03, .08, 600);
+                schedule(1.7, 1.9, () => noise(.35, .05, "lowpass", 320, 140, 0, ambienceGain));
+                schedule(10, 20, () => noise(2, .1, "bandpass", 300, 800, 0, ambienceGain))
+            },
+            // 5 Baustelle Campus: Dieselmotor, Hammerschläge, Rückfahrwarner
+            () => {
+                loopNoise("lowpass", 180, .16, .3, 40);
+                hum("sawtooth", 55, .05, 6);
+                schedule(1.2, 3.5, () => { const times = pick([1, 2, 3]); for (let hit = 0; hit < times; hit++) { tone("square", 1800, 900, .05, .07, hit * .18, ambienceGain); noise(.03, .08, "highpass", 3000, 3000, hit * .18, ambienceGain) } });
+                schedule(9, 15, () => { for (let beep = 0; beep < 4; beep++) tone("square", 1000, 1000, .22, .03, beep * .5, ambienceGain) })
+            },
+            // 6 Batteriespeicher: elektrisches Brummen, Zischen, Relais-Klicken
+            () => {
+                hum("sawtooth", 100, .045);
+                hum("square", 50, .035);
+                loopNoise("highpass", 5000, .025, 0, 0);
+                schedule(2, 6, () => { noise(.1, .1, "highpass", 3000, 8000, 0, ambienceGain); tone("sawtooth", 2000, 200, .1, .04, 0, ambienceGain) });
+                schedule(3, 7, () => { noise(.02, .12, "highpass", 1000, 1000, 0, ambienceGain); noise(.02, .12, "highpass", 1000, 1000, .12, ambienceGain) })
+            },
+            // 7 Fusionskraftwerk: tiefes pulsierendes Plasma-Brummen, glitzernde Sci-Fi-Töne
+            () => {
+                hum("sine", 55, .2, .25);
+                hum("triangle", 82, .08, .4);
+                loopNoise("lowpass", 150, .14, .15, 50);
+                schedule(3, 7, () => arpeggio("sine", [1318, 1760, 2093, 2637], .12, .5, .035, 0, ambienceGain))
+            }
+        ];
+        const startAmbience = () => {
+            stopAmbience();
+            if (!enabled || !audioContext || desiredLevel < 0 || !AMBIENCES[desiredLevel]) return;
+            AMBIENCES[desiredLevel]()
+        };
+
+        document.addEventListener("visibilitychange", () => {
+            if (!audioContext) return;
+            if (document.hidden) audioContext.suspend(); else if (enabled) audioContext.resume()
+        });
+
+        return {
+            isEnabled: () => enabled,
+            play,
+            // Atmosphäre des Levels merken und (falls Ton an) starten; -1 beendet sie (z. B. Titelbildschirm)
+            ambience: levelIndex => { desiredLevel = levelIndex; startAmbience() },
+            setEnabled: on => {
+                if (on) {
+                    if (!ensureContext()) return 0;
+                    enabled = 1;
+                    audioContext.resume();
+                    startAmbience();
+                    play("toggleOn")
+                } else {
+                    enabled = 0;
+                    stopAmbience()
+                }
+                return enabled
+            }
+        }
+    })();
+
     // Inhaltliche Säulen/Level-Beschreibungen (Historie, Anlagen, Projekte und Ausblick 2050)
     const PILLARS = [
         {
@@ -998,6 +1272,7 @@
 
     // Tötet einen Gegner ohne Stomp (z. B. durch den KI-Assistenten)
     function killEnemy(enemy) {
+        sfx.play("enemyDie", enemy.x);
         enemy.isAlive = 0;
         addDeath(enemy);
         if (enemy.type.splitsOnDeath) spawnSplitChildren(enemy);
@@ -1007,6 +1282,7 @@
 
     // Aktualisiert Mini-Boss, Mechaniken, Power-ups, NPCs und Effekte (wird von updateGame aufgerufen)
     function updateExtras(previousBottom, wasOnGround, impactVy) {
+        if (player.onGround && !wasOnGround && impactVy > 2.5) sfx.play("land");
         if (player.onGround && !wasOnGround && impactVy > 2.5) burst(player.x + 5, player.y + PLAYER_HEIGHT, ["#bbb", "#888"], 5, .8);
         if (powers.turbo > 0 && frameTick % 4 == 0 && player.vx) burst(player.x + 5, player.y + 15, ["#ff8a1f", "#ffd33d"], 2, .6);
         for (const key in powers) if (powers[key] > 0 && key != "helm") powers[key]--;
@@ -1017,12 +1293,13 @@
         for (const laser of lasers) if (hazardCycle(laser.x, 240, 120, 170) == 2 && overlaps(laser.x, 0, 4, GROUND_Y)) damagePlayer();
         for (const pendulum of pendulums) { const position = pendulumPosition(pendulum); if (overlaps(position[0] - 6, position[1] - 6, 12, 12)) damagePlayer() }
         for (const fence of fences) if (hazardCycle(fence.x, 200, 100, 130) == 2 && overlaps(fence.x, GROUND_Y - 22, fence.w, 22)) damagePlayer();
-        if (currentLevelIndex == 4 && frameTick % 600 == 420) spawnFloatingText(player.x - 10, player.y - 20, "Windböe!");
-        if (currentLevelIndex == 1 && frameTick % 700 == 5) fx.lightning = 4;
+        if (currentLevelIndex == 4 && frameTick % 600 == 420) { spawnFloatingText(player.x - 10, player.y - 20, "Windböe!"); sfx.play("gust") }
+        if (currentLevelIndex == 1 && frameTick % 700 == 5) { fx.lightning = 4; sfx.play("thunder") }
         // Power-ups
         for (const pickup of pickups)
             if (!pickup.collected && overlaps(pickup.x - 6, pickup.y - 6, 12, 12)) {
                 pickup.collected = 1;
+                sfx.play("powerup");
                 powers[pickup.type] = pickup.type == "turbo" ? 480 : pickup.type == "helm" ? 1 : pickup.type == "jump2" ? 720 : 600;
                 spawnFloatingText(pickup.x - 20, pickup.y - 8, POWER_INFO[pickup.type][2] + "!");
                 burst(pickup.x, pickup.y, [POWER_INFO[pickup.type][1], "#fff"], 12, 1.8)
@@ -1041,6 +1318,7 @@
         // NPCs
         for (const npc of npcs) if (!npc.met && Math.abs(npc.x - player.x) < 60) {
             npc.met = 1;
+            sfx.play("npc");
             awardPoints(50);
             spawnFloatingText(npc.x - 10, GROUND_Y - 40, "+50 Smalltalk")
         }
@@ -1048,6 +1326,7 @@
         if (boss && boss.isAlive) {
             if (!boss.active && player.x > boss.x - 330) {
                 boss.active = 1;
+                sfx.play("bossIntro");
                 showBanner("Mini-Boss: " + BOSSES[currentLevelIndex][0] + "!", 2500)
             }
             if (boss.active) {
@@ -1064,12 +1343,14 @@
                 }
                 if (--boss.shotTimer <= 0) {
                     boss.shotTimer = Math.max(45, Math.round((130 - phase * 25) * diff.shootCooldownMult));
+                    sfx.play("bossShot", boss.x);
                     for (const vy of phase == 3 ? [-2.4, -1.4, -.4] : [-1.4]) bossShots.push({ x: boss.x + 14, y: boss.y + 8, vx: boss.dir * (1.2 + .3 * phase) * diff.projectileSpeedMult, vy })
                 }
                 if (boss.inv > 0) boss.inv--;
                 else if (overlaps(boss.x + 2, boss.y + 2, boss.w - 4, boss.h - 2)) {
                     if (player.vy > 0 && previousBottom <= boss.y + 10) {
                         boss.hp--;
+                        sfx.play("bossHit");
                         boss.inv = 45;
                         player.vy = -6;
                         bumpCombo();
@@ -1078,6 +1359,7 @@
                         burst(boss.x + 14, boss.y + 4, [BOSSES[currentLevelIndex][3], "#fff"], 12, 2);
                         if (boss.hp < 1) {
                             boss.isAlive = 0;
+                            sfx.play("bossDefeat");
                             const points = awardPoints(500 * Math.min(5, Math.max(1, fx.combo)));
                             fx.shake = 14;
                             burst(boss.x + 14, boss.y + 15, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
@@ -1429,11 +1711,13 @@
         if (powers.helm) {
             powers.helm = 0;
             player.invulnerableTimer = 60;
+            sfx.play("helm");
             spawnFloatingText(player.x - 8, player.y - 8, "Helm hält!");
             burst(player.x + 5, player.y + 6, ["#ffd33d", "#fff"], 12, 2);
             return
         }
         fx.flash = 12;
+        sfx.play("hit");
         fx.shake = 8;
         fx.combo = 0;
         player.invulnerableTimer = 90;
@@ -1501,6 +1785,7 @@
             if (crumbler.state == 1 && --crumbler.timer <= 0) {
                 crumbler.state = 2;
                 crumbler.timer = 200;
+                sfx.play("crumble", crumbler.x);
                 for (let index = 0; index < 8; index++) particles.push({ x: crumbler.x + crumbler.w * index / 8, y: crumbler.y + 3, vx: (index % 3 - 1) * .5, vy: .5 + (index % 2), life: 30, color: "#9aa0a8" })
             } else if (crumbler.state == 2 && --crumbler.timer <= 0) crumbler.state = 0
         }
@@ -1513,10 +1798,12 @@
             jumpBufferFrames--;
             if (wasOnGround) {
                 player.vy = -5.4;
+                sfx.play("jump");
                 jumpBufferFrames = 0
             } else if (powers.jump2 > 0 && !player.usedDouble) {
                 player.vy = -5;
                 player.usedDouble = 1;
+                sfx.play("doubleJump");
                 jumpBufferFrames = 0;
                 burst(player.x + 5, player.y + 16, ["#3a9ad9", "#fff"], 8, 1)
             }
@@ -1542,7 +1829,8 @@
                 player.vy = -7.4;
                 spring.cooldown = 15;
                 spring.anim = 12;
-                spawnFloatingText(spring.x - 4, GROUND_Y - 14, "Boing!")
+                spawnFloatingText(spring.x - 4, GROUND_Y - 14, "Boing!");
+                sfx.play("spring", spring.x)
             }
         if (player.vy >= 0) {
             for (const platform of platforms)
@@ -1565,6 +1853,7 @@
                     player.onGround = 1;
                     if (crumbler.state == 0) {
                         crumbler.state = 1;
+                        sfx.play("crumble", crumbler.x);
                         crumbler.timer = 40
                     }
                 }
@@ -1575,6 +1864,7 @@
 
         // Absturz in einen Abgrund prüfen
         if (player.y > 200) {
+            sfx.play("fall");
             player.invulnerableTimer = 0;
             damagePlayer();
             respawnPlayer()
@@ -1584,7 +1874,8 @@
         for (const checkpointX of checkpoints)
             if (player.x > checkpointX && checkpointX > activeCheckpointX) {
                 activeCheckpointX = checkpointX;
-                spawnFloatingText(checkpointX, GROUND_Y - 40, "Kontrollpunkt!")
+                spawnFloatingText(checkpointX, GROUND_Y - 40, "Kontrollpunkt!");
+                sfx.play("checkpoint")
             }
 
         // Kollision mit aktiven Gefahrenstellen prüfen
@@ -1627,6 +1918,7 @@
                         color: enemyType.palette.r || "#ff4d4d"
                     });
                     burst(centerX, centerY, ["#ffd33d", "#ff4d4d"], 4, .8);
+                    sfx.play("droneShot", centerX);
                 }
             } else {
                 enemy.x += enemy.direction * enemyType.speed * diff.enemySpeedMult;
@@ -1680,10 +1972,12 @@
                         fx.shake = 3;
                         burst(centerX + enemy.direction * (width / 2), enemy.y + 4, ["#da3633", "#ffd33d", "#f0f6fc"], 7, 1.3);
                         spawnFloatingText(enemy.x - 10, enemy.y - 8, "Schild! Von hinten!");
+                        sfx.play("shield", enemy.x);
                         continue;
                     }
 
                     enemy.hp--;
+                    sfx.play("stomp", enemy.x);
                     bumpCombo();
                     fx.hitStop = 3;
                     fx.shake = 3;
@@ -1696,6 +1990,7 @@
                         const gainedPoints = awardPoints((enemyType.points || 100) * Math.min(5, fx.combo));
                         spawnFloatingText(enemy.x, enemy.y - 12, "+" + gainedPoints + " Pkt.");
                         spawnFloatingText(enemy.x, enemy.y - 4, enemyType.defeatMessage);
+                        sfx.play("enemyDie", enemy.x);
                     } else spawnFloatingText(enemy.x, enemy.y - 4, getRandomElement(ENEMY_HIT_QUOTES))
                 } else damagePlayer();
             }
@@ -1722,6 +2017,7 @@
             if (!item.collected && player.x + 10 > item.x && player.x < item.x + 12 && player.y + PLAYER_HEIGHT > item.y && player.y < item.y + 14) {
                 item.collected = 1;
                 collectedCount++;
+                sfx.play("collect");
                 for (let index = 0; index < 26; index++) {
                     const angle = Math.random() * 6.28,
                         speed = .6 + Math.random() * 1.8;
@@ -1741,6 +2037,7 @@
             if (!token.collected && player.x + 10 > token.x - 4 && player.x < token.x + 4 && player.y + PLAYER_HEIGHT > token.y - 4 && player.y < token.y + 4) {
                 token.collected = 1;
                 const pts = awardPoints(25);
+                sfx.play("token");
                 spawnFloatingText(token.x - 6, token.y - 6, "+" + pts);
                 for (let index = 0; index < 6; index++) particles.push({ x: token.x, y: token.y, vx: Math.cos(index * 1.05) * 1.2, vy: Math.sin(index * 1.05) * 1.2 - .5, life: 20, color: "#ffd84a" })
             }
@@ -1749,6 +2046,7 @@
         for (const cup of coffeeCups)
             if (!cup.collected && player.x + 10 > cup.x && player.x < cup.x + 8 && player.y + PLAYER_HEIGHT > cup.y) {
                 cup.collected = 1;
+                sfx.play("coffee");
                 if (hearts < 3) {
                     hearts++;
                     spawnFloatingText(cup.x, cup.y - 6, "+1 Motivation")
@@ -1768,6 +2066,7 @@
         if (player.x > levelWidth - 50) {
             if (collectedCount < collectibles.length || (boss && boss.isAlive)) {
                 player.x = levelWidth - 52;
+                sfx.play("locked");
                 showBanner(collectedCount < collectibles.length ? "Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Details!" : "Tür verschlossen: Erst den Mini-Boss besiegen!", 2500)
             } else showLevelCompleteOverlay()
         }
@@ -1793,6 +2092,7 @@
     // Baut das gewählte Level auf und zeigt den Intro-Dialog
     function startLevel(levelIndex) {
         buildLevel(levelIndex);
+        sfx.ambience(levelIndex);
         const pillar = PILLARS[levelIndex];
         showOverlay("<div class=eb>Level " + (levelIndex + 1) + " von " + LEVEL_COUNT + " · " + pillar.title + " · Stufe: " + getDiff().label + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1><p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
         querySelector("#go").onclick = hideOverlay;
@@ -1800,6 +2100,8 @@
 
     // Zeigt nach Abschluss eines Levels Punktzahl, Zeiten und inhaltliche Fakten zur Säule
     function showLevelCompleteOverlay() {
+        sfx.ambience(-1);
+        sfx.play("levelComplete");
         const pillar = PILLARS[currentLevelIndex],
             isLastLevel = currentLevelIndex == LEVEL_COUNT - 1;
         showOverlay(
@@ -1867,6 +2169,8 @@
 
     // Zeigt den Abspann als Film-Abspann: Letterbox, Rolltitel mit den Gegnern, danach Score und Gesamtzeit
     function showGameCompleteOverlay() {
+        sfx.ambience(-1);
+        sfx.play("gameComplete");
         ensureCreditsStyles();
         const enemyCredits = buildEnemyCreditsHtml(),
             rollSeconds = Math.round(16 + enemyCredits.count * 4.2),
@@ -1954,6 +2258,7 @@
 
     // Zeigt den Startbildschirm inklusive Schwierigkeitswahl (kleiner, mittlerer, großer KAI) und Steuerungshinweisen
     function showTitleScreen() {
+        sfx.ambience(-1);
         totalScore = 0;
         totalTimeMs = 0;
         buildLevel(0);
@@ -3119,6 +3424,7 @@
             jumpBufferFrames = 8;
             if (!isPaused) event.preventDefault()
         }
+        if (keyCode == "KeyM") toggleSound();
         if (keyCode.startsWith("Arrow")) event.preventDefault()
     });
     addEventListener("keyup", event => {
@@ -3154,6 +3460,22 @@
         };
         querySelector("#nav").appendChild(button);
     }
+
+    // Ton-Schalter (standardmäßig aus): Button in der Navigation oder Taste M
+    const soundButton = document.createElement("button");
+    const updateSoundButton = () => {
+        soundButton.textContent = sfx.isEnabled() ? "Ton: an" : "Ton: aus";
+        soundButton.setAttribute("aria-pressed", sfx.isEnabled() ? "true" : "false")
+    };
+    const toggleSound = () => {
+        sfx.setEnabled(!sfx.isEnabled());
+        updateSoundButton()
+    };
+    soundButton.title = "Soundeffekte und Hintergrundgeräusche an/aus (Taste M)";
+    soundButton.style.cssText = "width:auto;min-width:0;padding-left:14px;padding-right:14px;margin-left:12px";
+    soundButton.onclick = () => { toggleSound(); soundButton.blur() };
+    updateSoundButton();
+    querySelector("#nav").appendChild(soundButton);
 
     // Fixed-Timestep-Loop (~60 Hz Logik-Ticks, entkoppelt von der Monitor-Bildwiederholrate)
     let lastTimestamp = 0,
