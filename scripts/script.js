@@ -43,6 +43,10 @@
     const getEnemyWidth = enemyType => enemyType.rows[0].length * enemyType.scale,
         getEnemyHeight = enemyType => enemyType.rows.length * enemyType.scale;
 
+    // Level 1-7 haben einen Mini-Boss, Level 8 den Endgegner (mehr Leben). Die Tür öffnet erst, wenn der Boss besiegt ist.
+    const getBossMaxHp = levelIndex => levelIndex == LEVEL_COUNT - 1 ? 10 : 4 + (levelIndex >> 1),
+        getBossLabel = levelIndex => levelIndex == LEVEL_COUNT - 1 ? "Endgegner" : "Mini-Boss";
+
     let currentDifficultyKey = "mittel";
     const getDiff = () => DIFFICULTIES[currentDifficultyKey] || DIFFICULTIES.mittel;
     const awardPoints = basePoints => {
@@ -473,7 +477,7 @@
             if (!boss.active && player.x > boss.x - 330) {
                 boss.active = 1;
                 sfx.play("bossIntro");
-                showBanner("Mini-Boss: " + BOSSES[currentLevelIndex][0] + "!", 2500)
+                showBanner(getBossLabel(currentLevelIndex) + ": " + BOSSES[currentLevelIndex][0] + "!", 2500)
             }
             if (boss.active) {
                 const diff = getDiff();
@@ -510,7 +514,7 @@
                             fx.shake = 14;
                             burst(boss.x + boss.w / 2, boss.y + boss.h / 2, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
                             spawnFloatingText(boss.x, boss.y - 14, "+" + points + " Pkt.");
-                            showBanner("Mini-Boss besiegt! Die Tür ist frei.", 2500)
+                            showBanner(getBossLabel(currentLevelIndex) + " besiegt! Die Tür ist frei.", 2500)
                         } else spawnFloatingText(boss.x, boss.y - 10, "Autsch!")
                     } else damagePlayer()
                 }
@@ -785,7 +789,7 @@
         const powerTypes = ["turbo", "helm", "jump2", "bot"];
         place(3, 16, (x, index) => pickups.push({ x: x + 8, y: 128, type: powerTypes[(index + levelIndex) % 4], collected: 0 }), .05);
         place(2, 24, (x, index) => npcs.push({ x, name: NPCS[levelIndex][index][0], tips: NPCS[levelIndex][index][1], colors: [["#e8643c", "#2e7d4f"], ["#8a4fbf", "#c24a6b"], ["#2fa8a0", "#e0a020"]][(index + levelIndex) % 3], met: 0 }), .02);
-        if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - BOSS_SPRITES[levelIndex].frames[0].length, w: BOSS_SPRITES[levelIndex].frames[0][0].length - 4, h: BOSS_SPRITES[levelIndex].frames[0].length, hp: 4 + (levelIndex >> 1), maxHp: 4 + (levelIndex >> 1), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
+        if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - BOSS_SPRITES[levelIndex].frames[0].length, w: BOSS_SPRITES[levelIndex].frames[0][0].length - 4, h: BOSS_SPRITES[levelIndex].frames[0].length, hp: getBossMaxHp(levelIndex), maxHp: getBossMaxHp(levelIndex), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
         ambient = Array.from({ length: 40 }, () => ({ x: Math.random() * 320, y: Math.random() * 150, v: .5 + Math.random() }));
         powers = { turbo: 0, helm: 0, jump2: 0, bot: 0 };
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 };
@@ -1182,7 +1186,7 @@
             if (collectedCount < collectibles.length || (boss && boss.isAlive)) {
                 player.x = levelWidth - 52;
                 sfx.play("locked");
-                showBanner(collectedCount < collectibles.length ? "Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Details!" : "Tür verschlossen: Erst den Mini-Boss besiegen!", 2500)
+                showBanner(collectedCount < collectibles.length ? "Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Details!" : "Tür verschlossen: Erst den " + getBossLabel(currentLevelIndex) + " besiegen!", 2500)
             } else showLevelCompleteOverlay()
         }
     }
@@ -1250,11 +1254,32 @@
         return { html: credits.join(""), count: credits.length };
     }
 
+    // Bosse im Abspann: erst die Mini-Bosse, dann der Endgegner
+    function buildBossCreditsHtml() {
+        const bossCredit = levelIndex => {
+            const sprite = BOSS_SPRITES[levelIndex], info = BOSSES[levelIndex];
+            return "<div class=cr-actor>" +
+                "<img src='" + createSpritePreviewDataUrl(sprite.frames[0], sprite.palette, 3) + "' alt='" + info[0] + "'>" +
+                "<div class=cr-name>" + info[0] + "</div>" +
+                "<div class=cr-meta>" + LEVEL_THEMES[levelIndex].name + " · " + getBossMaxHp(levelIndex) + " ♡</div>" +
+            "</div>";
+        };
+        const indices = BOSSES.map((info, levelIndex) => levelIndex),
+            finalIndices = indices.filter(levelIndex => levelIndex == LEVEL_COUNT - 1),
+            miniIndices = indices.filter(levelIndex => levelIndex != LEVEL_COUNT - 1);
+        return {
+            html: "<div class=cr-section>Die Mini-Bosse</div>" + miniIndices.map(bossCredit).join("") +
+                (finalIndices.length ? "<div class=cr-section>Der Endgegner</div>" + finalIndices.map(bossCredit).join("") : ""),
+            count: BOSSES.length
+        };
+    }
+
     function showGameCompleteOverlay() {
         sfx.ambience(-1);
         sfx.play("gameComplete");
         const enemyCredits = buildEnemyCreditsHtml(),
-            rollSeconds = Math.round(16 + enemyCredits.count * 4.2),
+            bossCredits = buildBossCreditsHtml(),
+            rollSeconds = Math.round(16 + (enemyCredits.count + bossCredits.count) * 4.2),
             openedAt = performance.now();
         showOverlay(
             "<div class=credits-stage>" +
@@ -1274,6 +1299,7 @@
                 "<div class=cr-kicker>Ein Rundgang durch Geschichte und Zukunft</div>" +
                 "<div class=cr-section>In den Rollen der Widersacher</div>" +
                 enemyCredits.html +
+                bossCredits.html +
                 "<div class=cr-section>Und in der Hauptrolle</div>" +
                 "<div class=cr-actor><img src='" + createPlayerPreviewDataUrl(8) + "' alt='KAI' class=cr-hero>" +
                     "<div class=cr-name>KAI</div>" +

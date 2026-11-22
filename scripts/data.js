@@ -7,7 +7,7 @@
         {
             title: "Vergangenheit",
             summary: "Die KMW (Kraftwerke Mainz-Wiesbaden AG) blickt auf eine lange Geschichte der Energieversorgung zurück. Ende des 19. Jahrhunderts entstand auf der Ingelheimer Aue ein Elektrizitätswerk, 1899 begann dort die Stromerzeugung. 1931 wurde die KMW gegründet, um die Energieversorgung von Mainz und Wiesbaden gemeinsam zu sichern. Im Laufe der Jahrzehnte wurden neue Kraftwerke gebaut und alte Anlagen stillgelegt. Neben Kohle und Gas setzte KMW zunehmend auf moderne, effizientere Technologien. Seit 2015 investiert das Unternehmen verstärkt in erneuerbare Energien wie Windkraft und Photovoltaik. Heute setzt KMW auch auf Wasserstoff und Batteriespeicher, um die Energieversorgung nachhaltiger und zukunftsfähiger zu gestalten.",
-            bullets: 10,
+            bullets: 2,
         },
         {
             title: "Konventionelle Kraftwerke",
@@ -42,7 +42,7 @@
         {
             title: "Eine mögliche Zukunft mit Fusionsenergie",
             summary: "Im Jahr 2050 betreibt KMW auf der Ingelheimer Aue ein modernes Fusionskraftwerk, das nahezu unerschöpfliche und CO₂-arme Energie erzeugt. Mithilfe der Kernfusion, bei der leichte Atomkerne miteinander verschmelzen, wird Wärme freigesetzt, die zur Strom- und Fernwärmeversorgung genutzt wird. Das Kraftwerk ergänzt Wind- und Solarenergie und sorgt gemeinsam mit Batteriespeichern und Wasserstofftechnologien für eine zuverlässige Energieversorgung in Mainz und Wiesbaden. Die Ingelheimer Aue entwickelt sich dadurch zu einem hochmodernen Energiezentrum. Mit dem Fusionskraftwerk setzt KMW ein Zeichen für Innovation, Klimaschutz und eine nachhaltige Energieversorgung zukünftiger Generationen (Fiktion).",
-            bullets: 11,
+            bullets: 2,
         },
     ];
 
@@ -716,7 +716,7 @@
         enemyType.maxHp = enemyType.maxHp || 1
     });
 
-    // Mini-Boss-Sprites (40x40, je zwei Animationsphasen; Index = Level)
+    // Boss-Sprites (Mini-Bosse 40x40, Endgegner 48x44, je zwei Animationsphasen; Index = Level)
     const BOSS_SPRITES = [
         {   // Aktenordner-Golem
             palette: { a: "#7a6a50", b: "#a99e8d", c: "#4c4232", d: "#d9c9a0", e: "#e6dcc1", f: "#877d63", g: "#8a3a2a", h: "#b37f75", i: "#56241a", j: "#4a6a8a", k: "#899eb3", l: "#2e4256", m: "#aab2bd", n: "#c8cdd4", o: "#696e75", p: "#111111", q: "#fdfdf8", r: "#ff9f1c", s: "#ffc16b", t: "#9e6311", u: "#c9c2b0", v: "#3a3a3a", w: "#d52b2b", x: "#e47575", y: "#841b1b", z: "#ffd0d0" },
@@ -1340,6 +1340,103 @@
                     ".......oooooooooooo..oooooooooooo......."
                 ]
             ]
+        },
+        {   // Status-quo-Reaktor (Endgegner in Level 8, 48x44)
+            palette: { a: "#4a5d7a", b: "#8996a9", c: "#2e3a4c", d: "#2b3a52", e: "#757f8f", f: "#1b2433", g: "#9fb3cf", h: "#c1cee0", i: "#636f80", j: "#d29922", k: "#e2bd6f", l: "#825f15", m: "#00f0ff", n: "#59f5ff", o: "#00959e", p: "#ff2a85", q: "#ff75b0", r: "#9e1a52", s: "#0a0e16", t: "#ffd33d", u: "#ffffff", v: "#d52b2b", w: "#e47575", x: "#841b1b", y: "#2a3345", z: "#c8dcf0", A: "#bff9ff", B: "#141c2b" },
+            frames: [
+                [
+                    "..................m..........m..................",
+                    "..................i..........i..................",
+                    "..................i..........i..................",
+                    "...................hhhhhhhhii...................",
+                    "..................hhhhhhhhhhii..................",
+                    ".................hhggggggggggii.................",
+                    "................hhggggggggggggii................",
+                    "...............hhppggggggggggppii...............",
+                    "..............hhsssppssssssppsssii..............",
+                    "..............hhssnnnnossnnnnossii...z..........",
+                    "..............hhssnmumossnmumossii..............",
+                    "..............ihssooooossooooossii..............",
+                    ".........z....iissssssssssssssssii....z.........",
+                    "...............iiggggggggggggggii...............",
+                    "..........z.....iidgdgdgdgdgdgii.....z..........",
+                    ".................idgdgdgdgdgdii.................",
+                    "...kkkkl..........iiiiiiiiiiii..........kkkkl...",
+                    "..lllllll...eeeeeeeiiiiiiiiiieeeeeff...lllllll..",
+                    ".kjjjjjjjleeeeeeeeeehhhhhhiieeeeeeeeeekjjjjjjjl.",
+                    ".kjjjjjjjleeddddddhhhhhhdhhhiiddddddffkjjjjjjjl.",
+                    "llllllllllldddddhhhdgiiidiigdhiidddddlllllllllll",
+                    ".kjjjjjjjldddddhhhgdiiiiiiiidghiidddddkjjjjjjjl.",
+                    ".ljjjjjjjlddddhhgggiidnnnodiigggiiddddljjjjjjjl.",
+                    ".bbbbbbbceddddhhdiidnnmmmpnodihdiiddddfbbbbbbbc.",
+                    ".baaaaaacedddhhgdiinmmAAAAmmoihdgiidddfbaaaaaac.",
+                    ".jjjjjjjjedddhhgiidnmAAuuAAmophhgiidddfjjjjjjjj.",
+                    ".lllllllledddhhdiiommAuuuuAmmohhdiidddfllllllll.",
+                    ".baaaaaacedddihdiipnmAAuuAAmodhhdiidddfbaaaaaac.",
+                    ".jjjjjjjjedddihggiiommAAAAmmohhggiidddfjjjjjjjj.",
+                    ".lllllllleddddihdiidopmmmmoodhhdiiddddfllllllll.",
+                    ".baaaaaaceddddiidggiidoooodhhggdiiddddfbaaaaaac.",
+                    ".jjjjjjjjfdddddiiighhhhhhhhhhgiiidddddfjjjjjjjj.",
+                    ".llllllllffdddddiiidwwwwwwwxdiiidddddffllllllll.",
+                    ".baaaaaac.ffddddddidwvuvvuvxdiddddddff.baaaaaac.",
+                    ".ccnnnocc..fffffffffxxxxxxxxfffffffff..ccnnnocc.",
+                    "..nmmmmo...bffffffffffffffffffffffffc...nmmmmo..",
+                    ".nmmuummo..baaaaaaac........baaaaaaac..nmmuummo.",
+                    ".nmmmmmmo..sttssttss........ttssttsst..nmmmmmmo.",
+                    ".ommmmmmo..baaaaaaac........baaaaaaac..ommmmmmo.",
+                    "..ommmmo...baaaaaaac........baaaaaaac...ommmmo..",
+                    "...oooo....caaaaaaac........caaaaaaac....oooo...",
+                    "............ccccccc..........ccccccc............",
+                    "........yyyyyyyyyyyyys....yyyyyyyyyyyyys........",
+                    "........ssssssssssssss....ssssssssssssss........"
+                ],
+                [
+                    "..................p..........p..................",
+                    "..................i..........i.............p....",
+                    "..................i..........i..................",
+                    "...................hhhhhhhhii...........p.......",
+                    "..................hhhhhhhhhhii...............p..",
+                    ".................hhggggggggggii..........nnno...",
+                    "................hhggggggggggggii........nmmmmo..",
+                    "...............hhppggggggggggppii......nmmuummo.",
+                    "..............hhsssppssssssppsssii.....nmmmmmmo.",
+                    "..........z...hhssnnnnossnnnnossii.....ommmmmmo.",
+                    "..............hhssnmumossnmumossii......ommmmo..",
+                    "..............ihssooooossooooossii...z...oooo...",
+                    "..........z...iissssssssssssssssii.....bbbbbbbc.",
+                    ".........z.....iiggggggggggggggii.....zbaaaaaac.",
+                    "................iidgdgdgdgdgdgii.......jjjjjjjj.",
+                    ".................idgdgdgdgdgdii........llllllll.",
+                    "...kkkkl..........iiiiiiiiiiii.........baaaaaac.",
+                    "..lllllll...eeeeeeeiiiiiiiiiieeeeeff...jjjjjjjj.",
+                    ".kjjjjjjjleeeeeeeeeehhhhhhiieeeeeeeeeekllllllll.",
+                    ".kjjjjjjjleeddddddhhhhhhdhhhiiddddddffkbaaaaaac.",
+                    "llllllllllldddddhhhdgiiidiigdhiidddddlljjjjjjjjl",
+                    ".kjjjjjjjldddddhhhgdiiiiiiiidghiidddddkllllllll.",
+                    ".ljjjjjjjlddddhhgggiidnnnodiigggiiddddlcccccccc.",
+                    ".bbbbbbbceddddhhdiidnnpmmmnodihdiiddddflllllll..",
+                    ".baaaaaacedddhhgdiinmmAAAAmmoihdgiidddfflllll...",
+                    ".jjjjjjjjedddhhgipdnmAAuuAAmodhhgiidddff........",
+                    ".lllllllledddhhdiiommAuuuuAmmohhdiidddff........",
+                    ".baaaaaacedddihdiidnmAAuuAAmodphdiidddff........",
+                    ".jjjjjjjjedddihggiiommAAAAmmohhggiidddff........",
+                    ".lllllllleddddihdiidoommmmpodhhdiiddddff........",
+                    ".baaaaaaceddddiidggiidoooodhhggdiiddddff........",
+                    ".jjjjjjjjfdddddiiighhhhhhhhhhgiiidddddff........",
+                    ".llllllllffdddddiiidwwwwwwwxdiiidddddff.........",
+                    ".baaaaaac.ffddddddidwvuvvuvxdiddddddff..........",
+                    ".ccnnnocc..fffffffffxxxxxxxxfffffffff...........",
+                    "..nmmmmo...bffffffffffffffffffffffffc...........",
+                    ".nmmuummo..baaaaaaac........baaaaaaac...........",
+                    ".nmmmmmmo..sttssttss........ttssttsst...........",
+                    ".ommmmmmo..baaaaaaac........baaaaaaac...........",
+                    "..ommmmo...baaaaaaac........baaaaaaac...........",
+                    "...oooo....caaaaaaac........caaaaaaac...........",
+                    "............ccccccc..........ccccccc............",
+                    "........yyyyyyyyyyyyys....yyyyyyyyyyyyys........",
+                    "........ssssssssssssss....ssssssssssssss........"
+                ]
+            ]
         }
     ];
 
@@ -1350,7 +1447,8 @@
             ["Token-Kraken", "TOKEN", "#6f3f9f", "#ffd84a"], 
             ["Daten-Silo", "DATEN", "#3f7f5f", "#9be3c0"], 
             ["Langsamer IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
-            ["Skill-Gap-Golem", "SKILL", "#9f5f2f", "#f0d090"]
+            ["Skill-Gap-Golem", "SKILL", "#9f5f2f", "#f0d090"],
+            ["Status-quo-Reaktor", "2050", "#35608f", "#00f0ff"]
         ],
         NPCS = [
             [
