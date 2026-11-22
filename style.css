@@ -253,3 +253,416 @@ button:focus-visible {
     opacity: 0.75;
     font-size: 12px;
 }
+
+/* ===== Level-Ladebalken ===== */
+.loadbar {
+    height: 8px;
+    border: 1px solid #888;
+    background: #111
+}
+
+.loadbar>i {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: #7fb523
+}
+
+/* ===== Sound-Schalter ===== */
+#nav .snd {
+    width: auto;
+    min-width: 0;
+    padding-left: 14px;
+    padding-right: 14px;
+    margin-left: 12px
+}
+
+/* ===== Titelbildschirm & Abspann (KMW Corporate Design) =====
+   Gemeinsame Bühne "credits-stage"; der Titelbildschirm ergänzt sie
+   um "title-stage". Farben kommen aus den :root-Variablen und passen
+   sich damit automatisch dem Dark Mode an. */
+
+/* Die Bühne liegt fixiert über allem – die Overlay-Karte darf dahinter nicht sichtbar sein */
+.card:has(.credits-stage) {
+    max-width: none;
+    padding: 0;
+    background: none;
+    box-shadow: none
+}
+
+.credits-stage {
+    /* Immer dunkel, unabhängig vom Light/Dark-Mode der Seite */
+    --bg: #090b0f;
+    --card: #12161d;
+    --ink: #eceff3;
+    --line: #2a313c;
+    --sch: #b9c0cc;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--bg) 0%, var(--card) 100%);
+    color: var(--ink);
+    font-family: inherit;
+    animation: cr-fade-in 1.4s ease-out both
+}
+
+/* Cinemascope-Balken: schwarzer Rand ohne Border */
+.credits-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 12vh;
+    background: #000;
+    z-index: 3;
+    animation: cr-bar 1.6s cubic-bezier(.2, .7, .2, 1) both
+}
+
+.credits-bar.top {
+    top: 0;
+    --cr-from: -12vh
+}
+
+.credits-bar.bottom {
+    bottom: 0;
+    --cr-from: 12vh
+}
+
+.credits-body {
+    position: absolute;
+    inset: 0;
+    z-index: 1
+}
+
+.credits-skip {
+    position: absolute;
+    right: 3vw;
+    bottom: calc(12vh + 14px);
+    z-index: 4;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    color: var(--sch);
+    animation: cr-fade-in 2s 3s ease-out both
+}
+
+/* Gemeinsame Typografie von Titelbildschirm und Abspann */
+.credits-stage h1 {
+    font-family: Montserrat, Arial, sans-serif;
+    font-weight: 800;
+    color: #e6edf3;
+    line-height: 1.1
+}
+
+.cr-kicker,
+.tt-kicker {
+    font-size: clamp(11px, 1.6vw, 14px);
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--rot);
+    margin: 0 0 1.2em
+}
+
+.credits-stage button {
+    font-size: clamp(13px, 1.8vw, 16px);
+    padding: 12px 28px
+}
+
+.credits-stage button {
+    background: #4b5262;
+    border-bottom-color: #373b45
+}
+
+.credits-stage button:hover {
+    background: var(--rot);
+    border-bottom-color: #8f1a1a
+}
+
+/* --- Abspann: rollender Text --- */
+.credits-roll {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    text-align: center;
+    padding: 0 6vw;
+    animation: cr-roll var(--cr-duration, 40s) linear 1.2s both;
+    will-change: transform
+}
+
+.credits-roll h1 {
+    font-size: clamp(28px, 6vw, 54px);
+    letter-spacing: .02em;
+    margin: 0 0 .3em;
+    text-shadow: 0 0 24px rgba(255, 216, 74, .45)
+}
+
+.credits-roll .cr-section {
+    display: inline-block;
+    font-size: clamp(11px, 1.6vw, 14px);
+    font-weight: 500;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--rot);
+    margin: 14vh 0 5vh;
+    padding-top: 14px;
+    border-top: 3px solid var(--rot)
+}
+
+.credits-roll .cr-actor {
+    margin: 0 auto 9vh;
+    max-width: 520px
+}
+
+.credits-roll .cr-actor img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: none;
+    margin: 0 auto 12px;
+    padding: 10px 16px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-bottom: 4px solid var(--rot);
+    border-radius: 3px
+}
+
+.credits-roll .cr-name {
+    font: 800 clamp(18px, 3.2vw, 28px) Montserrat, Arial, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sch)
+}
+
+.credits-roll .cr-meta {
+    font-size: clamp(11px, 1.6vw, 14px);
+    font-weight: 500;
+    color: var(--sch);
+    margin-top: .4em
+}
+
+.credits-roll .cr-quote {
+    font-size: clamp(12px, 1.8vw, 15px);
+    margin-top: .7em
+}
+
+.credits-roll .cr-note {
+    font-size: clamp(11px, 1.6vw, 14px);
+    color: var(--sch);
+    margin: 14vh auto 0;
+    max-width: 460px;
+    line-height: 1.6
+}
+
+.credits-roll .cr-spacer-top {
+    height: 30vh
+}
+
+.credits-roll .cr-spacer-bottom {
+    height: 40vh
+}
+
+/* --- Abspann: Schlussbild --- */
+.credits-final {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 14vh 6vw;
+    gap: .6em;
+    animation: cr-fade-in 1.6s ease-out both
+}
+
+.credits-final h1 {
+    font-size: clamp(20px, 3.6vw, 34px);
+    line-height: 1.2;
+    max-width: 760px;
+    margin: .2em 0
+}
+
+.credits-final .score-box {
+    background: var(--card);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .12);
+    margin: .6em 0
+}
+
+/* --- Titelbildschirm --- */
+.title-stage {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 94%, transparent) 0%, color-mix(in srgb, var(--card) 97%, transparent) 100%)
+}
+
+.title-stage.still,
+.title-stage.still * {
+    animation: none !important
+}
+
+.title-stage .title-body {
+    position: absolute;
+    inset: 12vh 0;
+    z-index: 1;
+    display: flex;
+    overflow-y: auto;
+    padding: 2vh 6vw;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent
+}
+
+.title-stage .title-inner {
+    margin: auto;
+    width: 100%;
+    max-width: 700px;
+    text-align: center
+}
+
+.title-stage .title-inner>* {
+    animation: tt-rise .9s cubic-bezier(.2, .7, .2, 1) calc(.8s + var(--i, 0) * .14s) both
+}
+
+.title-stage .title-inner h1 {
+    font-size: clamp(34px, 7vw, 64px);
+    letter-spacing: .02em;
+    margin: 0 0 .3em;
+    text-shadow: 0 0 28px rgba(255, 216, 74, .5)
+}
+
+.title-stage .tt-lead {
+    font-size: clamp(14px, 2vw, 18px);
+    font-weight: 500;
+    line-height: 1.55;
+    margin: 0 auto;
+    max-width: 620px
+}
+
+.title-stage .tt-rule {
+    width: 72px;
+    height: 4px;
+    margin: 1.8em auto;
+    background: var(--rot)
+}
+
+.title-stage .tt-text,
+.title-stage .tt-rules {
+    font-size: clamp(12px, 1.5vw, 14px);
+    line-height: 1.75;
+    color: var(--sch);
+    margin: 0 auto;
+    max-width: 640px
+}
+
+.title-stage .tt-pick {
+    font-size: clamp(12px, 1.6vw, 14px);
+    color: var(--ink);
+    margin: 2em auto 0;
+    max-width: 560px
+}
+
+.title-stage .tt-hint {
+    font-size: clamp(11px, 1.4vw, 13px);
+    color: var(--sch);
+    margin: 1.6em 0 1.8em
+}
+
+/* Schwierigkeitsauswahl: drei KAI-Karten */
+.title-stage .diff-picker {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 1.2em 0 2em
+}
+
+.title-stage .diff-kai {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    cursor: pointer;
+    padding: 12px 18px 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-bottom: 4px solid var(--line);
+    border-radius: 3px;
+    opacity: .8;
+    user-select: none;
+    transition: opacity .2s, border-color .2s, box-shadow .2s, transform .2s
+}
+
+.title-stage .diff-kai:hover,
+.title-stage .diff-kai:focus-visible {
+    opacity: 1;
+    border-bottom-color: var(--rot);
+    transform: translateY(-2px)
+}
+
+.title-stage .diff-kai:focus-visible {
+    outline: 3px solid var(--rot);
+    outline-offset: 2px
+}
+
+.title-stage .diff-kai[aria-pressed=true] {
+    opacity: 1;
+    border-color: var(--rot);
+    box-shadow: 0 4px 18px rgba(213, 43, 43, .2)
+}
+
+.title-stage .diff-kai img {
+    display: block;
+    margin-bottom: 8px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges
+}
+
+/* KAI wächst mit der Schwierigkeit */
+.title-stage .diff-kai[data-diff=einfach] img {
+    width: 28px;
+    height: 40px
+}
+
+.title-stage .diff-kai[data-diff=mittel] img {
+    width: 42px;
+    height: 60px
+}
+
+.title-stage .diff-kai[data-diff=schwer] img {
+    width: 56px;
+    height: 80px
+}
+
+.title-stage .diff-kai span {
+    font-size: 12px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--sch)
+}
+
+.title-stage .diff-kai[aria-pressed=true] span {
+    color: var(--rot)
+}
+
+@keyframes cr-fade-in {
+    from { opacity: 0 }
+    to { opacity: 1 }
+}
+
+@keyframes cr-bar {
+    from { transform: translateY(var(--cr-from)) }
+    to { transform: translateY(0) }
+}
+
+@keyframes cr-roll {
+    from { transform: translateY(100vh) }
+    to { transform: translateY(-100%) }
+}
+
+@keyframes tt-rise {
+    from { opacity: 0; transform: translateY(14px) }
+    to { opacity: 1; transform: none }
+}

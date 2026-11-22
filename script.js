@@ -23,12 +23,14 @@
         ENEMY_TYPES,
         DAMAGE_QUOTES,
         ENEMY_HIT_QUOTES,
-        PLAYER_HEAD,
+        PLAYER_SPRITE,
+        makePlayerPalette,
         PLAYER_FRAME_IDLE,
         PLAYER_WALK_FRAMES,
         PLAYER_FRAME_JUMP,
         PLAYER_PALETTE,
         BOSSES,
+        BOSS_SPRITES,
         NPCS,
         AMBIENT,
         POWER_INFO
@@ -36,6 +38,10 @@
     // Ton ist optional: Fehlt audio.js, läuft das Spiel stumm weiter
     const SILENT_AUDIO = { isEnabled: () => 0, play: () => {}, ambience: () => {}, setEnabled: () => 0 };
     const sfx = KMW.createAudio ? KMW.createAudio({ getPlayerX: () => player.x }) : SILENT_AUDIO;
+
+    // Größe der Gegner-Sprites (Pixel x Skalierung); Hitboxen folgen dem Sprite
+    const getEnemyWidth = enemyType => enemyType.rows[0].length * enemyType.scale,
+        getEnemyHeight = enemyType => enemyType.rows.length * enemyType.scale;
 
     let currentDifficultyKey = "mittel";
     const getDiff = () => DIFFICULTIES[currentDifficultyKey] || DIFFICULTIES.mittel;
@@ -60,7 +66,7 @@
         CAMERA_OFFSET_X = 140,               // Kai steht etwas links von der Bildmitte
         FALL_LIMIT_Y = 200,                  // Ab dieser Höhe gilt Kai als abgestürzt
         TICK_MS = 16.7,                      // Dauer eines Logik-Ticks (~60 Hz)
-        PLAYER_HEIGHT = 17;
+        PLAYER_HEIGHT = 17;                  // Hitbox-Höhe von Kai (der Sprite ist 20 Pixel hoch, siehe PLAYER_SPRITE)
 
     /* ===== Sprites ===== */
     // Pixel-genaue Zeichenhelfer auf dem Canvas
@@ -195,16 +201,16 @@
         },
         addDeath = enemy => {
             deaths.push({ type: enemy.type, x: enemy.x, y: enemy.y, dir: enemy.direction, t: 0 });
-            burst(enemy.x + 8 * enemy.type.scale, enemy.y + 8 * enemy.type.scale, Object.values(enemy.type.palette), 14, 2)
+            burst(enemy.x + getEnemyWidth(enemy.type) / 2, enemy.y + getEnemyHeight(enemy.type) / 2, Object.values(enemy.type.palette), 14, 2)
         },
         getWindPush = () => {
             let total = currentLevelIndex == 4 && frameTick % 600 >= 480 ? ((frameTick / 600 | 0) % 2 ? -1 : 1) * .9 : 0;
             // Aktive Böen-Wächter in der Nähe von Kai drücken ihn ebenfalls zur Seite
             for (const enemy of enemies) {
                 if (!enemy.isAlive || !enemy.type.gustEmitter) continue;
-                const width = 16 * enemy.type.scale,
+                const width = getEnemyWidth(enemy.type),
                     centerX = enemy.x + width / 2,
-                    centerY = enemy.y + width / 2,
+                    centerY = enemy.y + getEnemyHeight(enemy.type) / 2,
                     dx = (player.x + 5) - centerX,
                     dy = (player.y + PLAYER_HEIGHT / 2) - centerY;
                 if (Math.abs(dx) < 88 && Math.abs(dy) < 42 && enemy.gustActive) {
@@ -376,7 +382,8 @@
         const segment = getGroundSegmentAt(parentEnemy.x + 8),
             segMin = segment ? segment[0] + 6 : Math.max(20, parentEnemy.x - 90),
             segMax = segment ? segment[1] - 6 : Math.min(levelWidth - 20, parentEnemy.x + 106),
-            childWidth = 16 * childType.scale;
+            childWidth = getEnemyWidth(childType),
+            childHeight = getEnemyHeight(childType);
         [-1, 1].forEach((dir, idx) => {
             const spawnX = Math.max(segMin, Math.min(segMax - childWidth, parentEnemy.x + dir * 10)),
                 minX = Math.max(segMin, spawnX - 65),
@@ -387,7 +394,7 @@
                 minX,
                 maxX: Math.max(minX + childWidth + 12, maxX),
                 direction: dir,
-                y: Math.min(GROUND_Y - childWidth, parentEnemy.y + 4),
+                y: Math.min(GROUND_Y - childHeight, parentEnemy.y + 4),
                 vy: -3.2 - idx * .6,
                 hopCooldown: 22 + idx * 14,
                 hp: childType.maxHp,
@@ -461,7 +468,7 @@
             if (boss.active) {
                 const diff = getDiff();
                 const phase = boss.hp <= 1 ? 3 : boss.hp <= Math.ceil(boss.maxHp * .6) ? 2 : 1;
-                boss.dir = player.x + 5 < boss.x + 14 ? -1 : 1;
+                boss.dir = player.x + 5 < boss.x + boss.w / 2 ? -1 : 1;
                 boss.x = Math.max(boss.minX, Math.min(boss.maxX, boss.x + boss.dir * (.4 + .3 * phase) * diff.enemySpeedMult));
                 boss.vy += .25;
                 boss.y += boss.vy;
@@ -473,7 +480,7 @@
                 if (--boss.shotTimer <= 0) {
                     boss.shotTimer = Math.max(45, Math.round((130 - phase * 25) * diff.shootCooldownMult));
                     sfx.play("bossShot", boss.x);
-                    for (const vy of phase == 3 ? [-2.4, -1.4, -.4] : [-1.4]) bossShots.push({ x: boss.x + 14, y: boss.y + 8, vx: boss.dir * (1.2 + .3 * phase) * diff.projectileSpeedMult, vy })
+                    for (const vy of phase == 3 ? [-2.4, -1.4, -.4] : [-1.4]) bossShots.push({ x: boss.x + boss.w / 2, y: boss.y + boss.h * .3, vx: boss.dir * (1.2 + .3 * phase) * diff.projectileSpeedMult, vy })
                 }
                 if (boss.inv > 0) boss.inv--;
                 else if (overlaps(boss.x + 2, boss.y + 2, boss.w - 4, boss.h - 2)) {
@@ -485,13 +492,13 @@
                         bumpCombo();
                         fx.hitStop = 5;
                         fx.shake = 6;
-                        burst(boss.x + 14, boss.y + 4, [BOSSES[currentLevelIndex][3], "#fff"], 12, 2);
+                        burst(boss.x + boss.w / 2, boss.y + 6, [BOSSES[currentLevelIndex][3], "#fff"], 12, 2);
                         if (boss.hp < 1) {
                             boss.isAlive = 0;
                             sfx.play("bossDefeat");
                             const points = awardPoints(500 * Math.min(5, Math.max(1, fx.combo)));
                             fx.shake = 14;
-                            burst(boss.x + 14, boss.y + 15, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
+                            burst(boss.x + boss.w / 2, boss.y + boss.h / 2, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
                             spawnFloatingText(boss.x, boss.y - 14, "+" + points + " Pkt.");
                             showBanner("Mini-Boss besiegt! Die Tür ist frei.", 2500)
                         } else spawnFloatingText(boss.x, boss.y - 10, "Autsch!")
@@ -610,7 +617,8 @@
             const segment = getGroundSegmentAt(centerX);
             if (!segment) return;
             const enemyType = ENEMY_TYPES[enemyTypeIndex],
-                width = 16 * enemyType.scale,
+                width = getEnemyWidth(enemyType),
+                height = getEnemyHeight(enemyType),
                 minX = Math.max(segment[0] + 8, centerX - patrolHalfWidth),
                 maxX = Math.min(segment[1] - 8, centerX + patrolHalfWidth + width);
             if (maxX - minX < width + 20) return;
@@ -620,7 +628,7 @@
                 minX,
                 maxX,
                 direction: 1,
-                y: enemyType.canFly ? 98 + (seededRandom() * 14 | 0) : GROUND_Y - width,
+                y: enemyType.canFly ? 98 + (seededRandom() * 14 | 0) : GROUND_Y - height,
                 vy: 0,
                 hopCooldown: 30 + (seededRandom() * 60 | 0),
                 shootTimer: 75 + (seededRandom() * 70 | 0),
@@ -767,7 +775,7 @@
         const powerTypes = ["turbo", "helm", "jump2", "bot"];
         place(3, 16, (x, index) => pickups.push({ x: x + 8, y: 128, type: powerTypes[(index + levelIndex) % 4], collected: 0 }), .05);
         place(2, 24, (x, index) => npcs.push({ x, name: NPCS[levelIndex][index][0], tips: NPCS[levelIndex][index][1], colors: [["#e8643c", "#2e7d4f"], ["#8a4fbf", "#c24a6b"], ["#2fa8a0", "#e0a020"]][(index + levelIndex) % 3], met: 0 }), .02);
-        if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - 30, w: 28, h: 30, hp: 4 + (levelIndex >> 1), maxHp: 4 + (levelIndex >> 1), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
+        if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - BOSS_SPRITES[levelIndex].frames[0].length, w: BOSS_SPRITES[levelIndex].frames[0][0].length - 4, h: BOSS_SPRITES[levelIndex].frames[0].length, hp: 4 + (levelIndex >> 1), maxHp: 4 + (levelIndex >> 1), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
         ambient = Array.from({ length: 40 }, () => ({ x: Math.random() * 320, y: Math.random() * 150, v: .5 + Math.random() }));
         powers = { turbo: 0, helm: 0, jump2: 0, bot: 0 };
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 };
@@ -1173,7 +1181,7 @@
         buildLevel(levelIndex);
         sfx.ambience(levelIndex);
         const pillar = PILLARS[levelIndex], head = "<div class=eb>Level " + (levelIndex + 1) + " von " + LEVEL_COUNT + " · " + pillar.title + " · Stufe: " + getDiff().label + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1>";
-        showOverlay(head + "<p>Hintergründe werden gemalt …</p><div style=\"height:8px;border:1px solid #888;background:#111\"><div id=ldb style=\"height:100%;width:0;background:#7fb523\"></div></div>");
+        showOverlay(head + "<p>Hintergründe werden gemalt …</p><div class=loadbar><i id=ldb></i></div>");
         backgrounds.prepare(levelIndex, levelWidth, fraction => { const bar = querySelector("#ldb"); if (bar) bar.style.width = Math.round(fraction * 100) + "%" }).then(() => {
             if (currentLevelIndex !== levelIndex) return;
             showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
@@ -1200,67 +1208,6 @@
         querySelector("#nx").onclick = overlayCloseCallback;
     }
 
-    function ensureCreditsStyles() {
-        if (document.getElementById("credits-styles")) return;
-        const styleElement = document.createElement("style");
-        styleElement.id = "credits-styles";
-        styleElement.textContent =
-            ".credits-stage{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at center,#0d1420 0%,#04060a 70%,#000 100%);overflow:hidden;color:#e6edf3;font-family:inherit;animation:cr-fade-in 1.4s ease-out both}" +
-            ".credits-stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}" +
-            ".credits-bar{position:absolute;left:0;right:0;height:12vh;background:#000;z-index:3;animation:cr-bar 1.6s cubic-bezier(.2,.7,.2,1) both}" +
-            ".credits-bar.top{top:0;--cr-from:-12vh}.credits-bar.bottom{bottom:0;--cr-from:12vh}" +
-            ".credits-body{position:absolute;inset:0;z-index:1}" +
-            ".credits-roll{position:absolute;left:0;right:0;top:0;text-align:center;padding:0 6vw;animation:cr-roll var(--cr-duration,40s) linear 1.2s both;will-change:transform}" +
-            ".credits-roll h1{font-size:clamp(28px,6vw,54px);letter-spacing:.08em;margin:0 0 .3em;text-shadow:0 0 24px rgba(255,216,74,.45)}" +
-            ".credits-roll .cr-kicker{font-size:clamp(11px,1.6vw,14px);letter-spacing:.4em;text-transform:uppercase;color:#8b98a8;margin:0 0 1.2em}" +
-            ".credits-roll .cr-section{font-size:clamp(11px,1.6vw,14px);letter-spacing:.35em;text-transform:uppercase;color:#ffd84a;margin:14vh 0 5vh}" +
-            ".credits-roll .cr-actor{margin:0 auto 9vh;max-width:520px}" +
-            ".credits-roll .cr-actor img{width:72px;height:72px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 14px rgba(255,255,255,.18));display:block;margin:0 auto 10px}" +
-            ".credits-roll .cr-name{font-size:clamp(18px,3.2vw,28px);letter-spacing:.18em;text-transform:uppercase;font-weight:700}" +
-            ".credits-roll .cr-meta{font-size:clamp(11px,1.6vw,14px);color:#9aa7b6;margin-top:.4em;letter-spacing:.06em}" +
-            ".credits-roll .cr-quote{font-size:clamp(12px,1.8vw,15px);color:#c9d4e0;margin-top:.7em}" +
-            ".credits-roll .cr-note{font-size:clamp(11px,1.6vw,14px);color:#8b98a8;margin:0 auto;max-width:460px;line-height:1.6}" +
-            ".credits-skip{position:absolute;right:3vw;bottom:calc(12vh + 10px);z-index:4;font-size:11px;letter-spacing:.12em;color:#6b7788;animation:cr-fade-in 2s 3s ease-out both}" +
-            ".credits-final{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14vh 6vw;gap:.6em;animation:cr-fade-in 1.6s ease-out both}" +
-            ".credits-final h1{font-size:clamp(20px,3.6vw,34px);max-width:760px;margin:.2em 0}" +
-            ".credits-final .score-box{margin:.6em 0}" +
-            "@keyframes cr-fade-in{from{opacity:0}to{opacity:1}}" +
-            "@keyframes cr-bar{from{transform:translateY(var(--cr-from))}to{transform:translateY(0)}}" +
-            "@keyframes cr-roll{from{transform:translateY(100vh)}to{transform:translateY(-100%)}}";
-        document.head.appendChild(styleElement);
-    }
-
-    function ensureTitleStyles() {
-        if (document.getElementById("title-styles")) return;
-        const styleElement = document.createElement("style");
-        styleElement.id = "title-styles";
-        styleElement.textContent =
-            ".title-stage{background:radial-gradient(ellipse at center,rgba(13,20,32,.84) 0%,rgba(4,6,10,.93) 70%,rgba(0,0,0,.98) 100%)}" +
-            ".title-stage.still,.title-stage.still *{animation:none!important}" +
-            ".title-stage .title-body{position:absolute;inset:12vh 0;z-index:1;display:flex;overflow-y:auto;padding:2vh 6vw;scrollbar-width:thin;scrollbar-color:#2a3442 transparent}" +
-            ".title-stage .title-inner{margin:auto;width:100%;max-width:700px;text-align:center}" +
-            ".title-stage .title-inner>*{animation:tt-rise .9s cubic-bezier(.2,.7,.2,1) calc(.8s + var(--i,0) * .14s) both}" +
-            ".title-stage .tt-kicker{font-size:clamp(11px,1.6vw,14px);letter-spacing:.4em;text-transform:uppercase;color:#8b98a8;margin:0 0 1em}" +
-            ".title-stage .title-inner h1{font-size:clamp(34px,7vw,64px);letter-spacing:.08em;line-height:1.1;margin:0 0 .3em;color:#e6edf3;text-shadow:0 0 28px rgba(255,216,74,.5)}" +
-            ".title-stage .tt-lead{font-size:clamp(14px,2vw,18px);font-weight:400;line-height:1.55;color:#c9d4e0;margin:0 auto;max-width:620px}" +
-            ".title-stage .tt-rule{width:96px;height:1px;margin:1.8em auto;background:linear-gradient(90deg,transparent,#ffd84a,transparent)}" +
-            ".title-stage .tt-text,.title-stage .tt-rules{font-size:clamp(12px,1.5vw,14px);line-height:1.75;color:#9aa7b6;margin:0 auto;max-width:640px}" +
-            ".title-stage .tt-pick{font-size:clamp(12px,1.6vw,14px);letter-spacing:.05em;color:#ffd84a;margin:2em auto 0;max-width:560px}" +
-            ".title-stage .tt-hint{font-size:clamp(11px,1.4vw,13px);color:#8b98a8;margin:1.6em 0 1.8em}" +
-            ".title-stage .diff-picker{display:flex;align-items:flex-end;justify-content:center;gap:16px;flex-wrap:wrap;margin:1.2em 0 2em}" +
-            ".title-stage .diff-kai{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer;padding:12px 18px 10px;border:1px solid rgba(255,255,255,.1);border-radius:3px;background:rgba(255,255,255,.03);opacity:.7;user-select:none;transition:opacity .2s,border-color .2s,background .2s,box-shadow .2s,transform .2s}" +
-            ".title-stage .diff-kai:hover,.title-stage .diff-kai:focus-visible{opacity:1;border-color:rgba(255,216,74,.5);outline:none;transform:translateY(-2px)}" +
-            ".title-stage .diff-kai[aria-pressed=true]{opacity:1;border-color:#ffd84a;background:rgba(255,216,74,.1);box-shadow:0 0 24px rgba(255,216,74,.2)}" +
-            ".title-stage .diff-kai img{image-rendering:pixelated;display:block;margin-bottom:8px;filter:drop-shadow(0 0 14px rgba(255,255,255,.18))}" +
-            ".title-stage .diff-kai span{font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:#e6edf3}" +
-            ".title-stage .diff-kai[aria-pressed=true] span{color:#ffd84a;font-weight:700}" +
-            ".title-stage #go{font:inherit;font-size:clamp(12px,1.6vw,14px);letter-spacing:.2em;text-transform:uppercase;color:#ffd84a;background:rgba(255,216,74,.08);border:1px solid #ffd84a;border-radius:2px;padding:.9em 2.2em;cursor:pointer;transition:background .2s,color .2s;animation:tt-glow 2.6s ease-in-out 2.6s infinite}" +
-            ".title-stage #go:hover,.title-stage #go:focus-visible{background:#ffd84a;color:#04060a;outline:none}" +
-            "@keyframes tt-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}" +
-            "@keyframes tt-glow{0%,100%{box-shadow:0 0 0 rgba(255,216,74,0)}50%{box-shadow:0 0 22px rgba(255,216,74,.35)}}";
-        document.head.appendChild(styleElement);
-    }
-
     function buildEnemyCreditsHtml() {
         const credits = ENEMY_TYPES.filter(enemyType => !enemyType.isSplitChild).map(enemyType => {
             let extraTag = "";
@@ -1281,7 +1228,6 @@
     function showGameCompleteOverlay() {
         sfx.ambience(-1);
         sfx.play("gameComplete");
-        ensureCreditsStyles();
         const enemyCredits = buildEnemyCreditsHtml(),
             rollSeconds = Math.round(16 + enemyCredits.count * 4.2),
             openedAt = performance.now();
@@ -1297,18 +1243,18 @@
         const body = overlayElement.querySelector(".credits-body");
         body.innerHTML =
             "<div class=credits-roll style='--cr-duration:" + rollSeconds + "s'>" +
-                "<div style='height:30vh'></div>" +
+                "<div class=cr-spacer-top></div>" +
                 "<div class=cr-kicker>KMW präsentiert</div>" +
                 "<h1>KAI unter Strom ⚡</h1>" +
                 "<div class=cr-kicker>Ein Rundgang durch Geschichte und Zukunft</div>" +
                 "<div class=cr-section>In den Rollen der Widersacher</div>" +
                 enemyCredits.html +
                 "<div class=cr-section>Und in der Hauptrolle</div>" +
-                "<div class=cr-actor><img src='" + createPlayerPreviewDataUrl() + "' alt='KAI' style='width:96px;height:136px'>" +
+                "<div class=cr-actor><img src='" + createPlayerPreviewDataUrl(8) + "' alt='KAI' class=cr-hero>" +
                     "<div class=cr-name>KAI</div>" +
                     "<div class=cr-meta>Springt, sammelt, rettet die Energiewende</div></div>" +
-                "<p class=cr-note style='margin-top:14vh'>Bei den Dreharbeiten wurde kein Kraftwerk beschädigt.<br>Kein Regulator wurde dauerhaft reguliert.</p>" +
-                "<div style='height:40vh'></div>" +
+                "<p class=cr-note>Bei den Dreharbeiten wurde kein Kraftwerk beschädigt.<br>Kein Regulator wurde dauerhaft reguliert.</p>" +
+                "<div class=cr-spacer-bottom></div>" +
             "</div>";
         body.querySelector(".credits-roll").addEventListener("animationend", showCreditsFinalScreen)
     }
@@ -1329,38 +1275,31 @@
         querySelector("#ag").onclick = showTitleScreen
     }
 
-    function createEnemyPreviewDataUrl(enemyType) {
+    // Rendert ein Raster-Sprite in ganzzahliger Vergrößerung als Data-URL (Vorschau in Titelbildschirm und Abspann)
+    function createSpritePreviewDataUrl(rows, palette, zoom) {
         const previewCanvas = document.createElement("canvas");
-        previewCanvas.width = enemyType.rows[0].length;
-        previewCanvas.height = enemyType.rows.length;
+        previewCanvas.width = Math.max(...rows.map(row => row.length)) * zoom;
+        previewCanvas.height = rows.length * zoom;
         const previewCtx = previewCanvas.getContext("2d");
-        enemyType.rows.forEach((row, rowIndex) => {
+        rows.forEach((row, rowIndex) => {
             for (let colIndex = 0; colIndex < row.length; colIndex++) {
-                const color = enemyType.palette[row[colIndex]];
+                const color = palette[row[colIndex]];
                 if (color) {
                     previewCtx.fillStyle = color;
-                    previewCtx.fillRect(colIndex, rowIndex, 1, 1);
+                    previewCtx.fillRect(colIndex * zoom, rowIndex * zoom, zoom, zoom);
                 }
             }
         });
         return previewCanvas.toDataURL();
     }
 
-    function createPlayerPreviewDataUrl() {
-        const previewCanvas = document.createElement("canvas");
-        previewCanvas.width = 12;
-        previewCanvas.height = 17;
-        const previewCtx = previewCanvas.getContext("2d");
-        PLAYER_FRAME_IDLE.forEach((row, rowIndex) => {
-            for (let colIndex = 0; colIndex < row.length; colIndex++) {
-                const color = PLAYER_PALETTE[row[colIndex]];
-                if (color) {
-                    previewCtx.fillStyle = color;
-                    previewCtx.fillRect(colIndex, rowIndex, 1, 1);
-                }
-            }
-        });
-        return previewCanvas.toDataURL();
+    function createEnemyPreviewDataUrl(enemyType) {
+        const size = Math.max(enemyType.rows[0].length, enemyType.rows.length);
+        return createSpritePreviewDataUrl(enemyType.rows, enemyType.palette, Math.max(1, Math.floor(80 / size)));
+    }
+
+    function createPlayerPreviewDataUrl(zoom) {
+        return createSpritePreviewDataUrl(PLAYER_FRAME_IDLE, PLAYER_PALETTE, zoom || 1);
     }
 
     function showTitleScreen(instant) {
@@ -1369,21 +1308,13 @@
         totalTimeMs = 0;
         buildLevel(0);
         backgrounds.prepare(0, levelWidth);
-        ensureCreditsStyles();
-        ensureTitleStyles();
         const kaiSrc = createPlayerPreviewDataUrl();
-        const kaiSizes = {
-            einfach: { w: 26, h: 37 },
-            mittel: { w: 38, h: 54 },
-            schwer: { w: 52, h: 74 }
-        };
         const difficultyPickerHtml =
             "<div class=diff-picker style='--i:6'>" +
             Object.entries(DIFFICULTIES).map(([key, cfg]) => {
                 const selected = key === currentDifficultyKey;
-                const sz = kaiSizes[key] || kaiSizes.mittel;
                 return "<div role=button tabindex=0 class=diff-kai data-diff='" + key + "' aria-pressed='" + (selected ? "true" : "false") + "'>" +
-                    "<img src='" + kaiSrc + "' alt='" + cfg.label + " KAI' style='width:" + sz.w + "px;height:" + sz.h + "px'>" +
+                    "<img src='" + kaiSrc + "' alt='" + cfg.label + " KAI'>" +
                     "<span>" + cfg.label + "</span>" +
                 "</div>";
             }).join("") +
@@ -1499,7 +1430,7 @@
         }
     }
 
-    const npcPalette = npc => npc.palette || (npc.palette = Object.assign({}, PLAYER_PALETTE, { y: npc.colors[0], o: npc.colors[0], b: npc.colors[1] }));
+    const npcPalette = npc => npc.palette || (npc.palette = makePlayerPalette(npc.colors[0], npc.colors[1]));
 
     function drawMechs(cameraX) {
         const sx = x => Math.round(x - cameraX);
@@ -1581,9 +1512,9 @@
             if (x < -30 || x > 340) continue;
             const idleBob = Math.sin(frameTick / 22 + npc.x) > 0.75 ? -0.5 : 0;
             const blink = ((frameTick + Math.floor(npc.x)) % 150) < 5;
-            const pal = blink ? Object.assign({}, npcPalette(npc), { e: npcPalette(npc).s }) : npcPalette(npc);
+            const pal = blink ? Object.assign({}, npcPalette(npc), { e: npcPalette(npc).s, f: npcPalette(npc).s }) : npcPalette(npc);
             drawShadow(x + 5, GROUND_Y, 12);
-            drawSprite(PLAYER_FRAME_IDLE, pal, x, GROUND_Y - PLAYER_HEIGHT + idleBob, 1, player.x < npc.x);
+            drawSprite(PLAYER_FRAME_IDLE, pal, x - PLAYER_SPRITE.padX, GROUND_Y - PLAYER_SPRITE.h + idleBob, 1, player.x < npc.x);
             if (Math.abs(player.x - npc.x) < 80) {
                 const text = npc.tips[(frameTick / 360 | 0) % npc.tips.length], width = text.length * 3.6 + 8;
                 context.font = "bold 6px Arial";
@@ -1598,27 +1529,22 @@
         }
         for (const death of deaths) if ((death.t >> 1) & 1) drawSprite(death.type.rows, death.type.palette, sx(death.x), death.y - death.t, death.type.scale, death.dir < 0);
         if (boss && boss.isAlive && !(boss.inv > 0 && (frameTick >> 1) & 1)) {
-            const info = BOSSES[currentLevelIndex], x = sx(boss.x), y = Math.round(boss.y);
-            drawRect("#111", x + 3, y + 26, 8, 4);
-            drawRect("#111", x + 17, y + 26, 8, 4);
-            drawRect(info[2], x - 4, y + 10, 4, 10);
-            drawRect(info[2], x + 28, y + 10, 4, 10);
-            drawRect(info[2], x, y + 8, 28, 18);
-            drawRect(info[3], x + 2, y + 13, 24, 8);
-            context.font = "bold 6px Arial";
-            context.fillStyle = "#111";
-            context.fillText(info[1], x + 14 - info[1].length * 1.8, y + 20);
-            drawRect(info[2], x + 4, y, 20, 10);
-            drawRect(info[3], x + 3, y - 2, 22, 3);
-            drawRect("#fff", x + 8, y + 4, 4, 3);
-            drawRect("#fff", x + 16, y + 4, 4, 3);
-            drawRect("#c00", x + 9 + boss.dir, y + 5, 2, 2);
-            drawRect("#c00", x + 17 + boss.dir, y + 5, 2, 2);
-            drawRect("#111", x + 7, y + 2, 6, 1);
-            drawRect("#111", x + 15, y + 2, 6, 1);
-            drawRect("#300", x, y - 8, 28, 3);
-            drawRect("#e33", x, y - 8, 28 * boss.hp / boss.maxHp, 3);
-            if (boss.active) { context.fillStyle = "#fff"; context.fillText(info[0], x + 14 - info[0].length * 1.8, y - 11) }
+            const info = BOSSES[currentLevelIndex],
+                bossSprite = BOSS_SPRITES[currentLevelIndex],
+                phase = boss.hp <= 1 ? 3 : boss.hp <= Math.ceil(boss.maxHp * .6) ? 2 : 1,
+                padX = (bossSprite.frames[0][0].length - boss.w) / 2,
+                x = sx(boss.x),
+                y = Math.round(boss.y),
+                frameIndex = boss.active ? (frameTick >> (5 - phase)) & 1 : 0,   // wird mit sinkender Gesundheit hektischer
+                rageShake = phase == 3 && boss.active ? ((frameTick >> 1) & 1 ? .5 : -.5) : 0;
+            drawShadow(x + boss.w / 2, y + boss.h, boss.w + 4);
+            if (phase == 3 && boss.active) { context.shadowColor = "rgba(255,70,40,.95)"; context.shadowBlur = 10 }   // rotes Leuchten in der Wutphase
+            drawSprite(bossSprite.frames[frameIndex], bossSprite.palette, x - padX + rageShake, y, 1, boss.dir < 0);
+            context.shadowColor = "transparent";
+            context.shadowBlur = 0;
+            drawRect("#300", x, y - 8, boss.w, 3);
+            drawRect("#e33", x, y - 8, boss.w * boss.hp / boss.maxHp, 3);
+            if (boss.active) { context.font = "bold 6px Arial"; context.fillStyle = "#fff"; context.fillText(info[0], x + boss.w / 2 - info[0].length * 1.8, y - 11) }
         }
     }
 
@@ -1932,7 +1858,7 @@
                 idleOffsetY = Math.sin(frameTick / 18) > 0.65 ? -0.5 : 0;
             }
             drawShadow(player.x + 4 - cameraX, player.y + PLAYER_HEIGHT, 12);
-            drawSprite(currentSprite, PLAYER_PALETTE, player.x - 1 - cameraX, player.y + idleOffsetY, 1, player.direction < 0);
+            drawSprite(currentSprite, PLAYER_PALETTE, player.x - PLAYER_SPRITE.padX - cameraX, player.y - PLAYER_SPRITE.padTop + idleOffsetY, 1, player.direction < 0);
         }
 
         drawFx(cameraX);
@@ -2021,7 +1947,7 @@
         updateSoundButton()
     };
     soundButton.title = "Soundeffekte und Hintergrundgeräusche an/aus (Taste M)";
-    soundButton.style.cssText = "width:auto;min-width:0;padding-left:14px;padding-right:14px;margin-left:12px";
+    soundButton.className = "snd";
     soundButton.onclick = () => { toggleSound(); soundButton.blur() };
     updateSoundButton();
     querySelector("#nav").appendChild(soundButton);
