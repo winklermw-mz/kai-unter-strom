@@ -237,7 +237,7 @@
                 for (let x = 0; x < 340; x += 18) a.R("#8cc4f0", x + ((a.t >> 4) % 18), 134 + (x / 18 % 3 | 0) * 4, 6, 1);
                 const sx = ((a.t / 4) % 1400) - 100;
                 a.R("#c33", sx, 119, 24, 6); a.R("#eee", sx + 14, 112, 7, 7);
-                a.ctx.font = "bold 4px Arial"; a.ctx.fillStyle = "#fff"; a.ctx.fillText("HANDKÄS", sx + 2, 124)
+                a.ctx.font = "bold 4px Arial"; a.ctx.fillStyle = "#fff"; a.ctx.fillText("95 JAHRE", sx + 2, 124)
             } },
             { f: .3, paint: p => p.each(210, (i, x) => turbine(p, x, 56, 17, i)) },
             { f: .6, paint: p => p.each(190, (index, x) => {
