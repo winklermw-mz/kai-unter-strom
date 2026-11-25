@@ -1441,14 +1441,14 @@
     ];
 
     const BOSSES = [
-            ["Aktenordner-Golem", "AKTE", "#7a6a50", "#d9c9a0"], 
-            ["Datenschutz-Koloss", "DSGVO", "#2f5f9f", "#ffd33d"], 
-            ["Firewall-Wächter", "SEC", "#9f2f2f", "#ff9f1c"], 
+            ["Aktenordner", "AKTE", "#7a6a50", "#d9c9a0"], 
+            ["Datenschutz", "DSGVO", "#2f5f9f", "#ffd33d"], 
+            ["Firewall", "SEC", "#9f2f2f", "#ff9f1c"], 
             ["Token-Kraken", "TOKEN", "#6f3f9f", "#ffd84a"], 
-            ["Daten-Silo", "DATEN", "#3f7f5f", "#9be3c0"], 
-            ["Langsamer IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
-            ["Skill-Gap-Golem", "SKILL", "#9f5f2f", "#f0d090"],
-            ["Status-quo-Reaktor", "2050", "#35608f", "#00f0ff"]
+            ["Datensilo", "DATEN", "#3f7f5f", "#9be3c0"], 
+            ["IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
+            ["Wissenslücke", "SKILL", "#9f5f2f", "#f0d090"],
+            ["Status-quo", "2050", "#35608f", "#00f0ff"]
         ],
         NPCS = [
             [

@@ -1186,7 +1186,7 @@
             if (collectedCount < collectibles.length || (boss && boss.isAlive)) {
                 player.x = levelWidth - 52;
                 sfx.play("locked");
-                showBanner(collectedCount < collectibles.length ? "Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Details!" : "Tür verschlossen: Erst den " + getBossLabel(currentLevelIndex) + " besiegen!", 2500)
+                showBanner(collectedCount < collectibles.length ? "Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Items!" : "Tür verschlossen: Erst den " + getBossLabel(currentLevelIndex) + " besiegen!", 2500)
             } else showLevelCompleteOverlay()
         }
     }
@@ -1979,7 +1979,7 @@
         context.restore();
         drawCrtEffect();
 
-        const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + getDiff().label + " · " + "♥".repeat(hearts) + "♡".repeat(Math.max(0, 3 - hearts)) + " · Details " + collectedCount + "/" + collectibles.length + " · Zeit " + formatDuration(levelTimeMs) + " · Score: " + totalScore;
+        const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + getDiff().label + " · " + "♥".repeat(hearts) + "♡".repeat(Math.max(0, 3 - hearts)) + " · Items " + collectedCount + "/" + collectibles.length + " · Zeit " + formatDuration(levelTimeMs) + " · Score: " + totalScore;
         if (hudText != lastHudText) {
             lastHudText = hudText;
             querySelector("#hud").textContent = hudText
