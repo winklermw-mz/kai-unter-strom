@@ -193,7 +193,7 @@
         platformColor: "#8a6038",
         hazardType: 0,
         introMessage: "Bonuslevel: Willkommen im Faultierhaus! Hier hängt alles ein bisschen länger durch – die Äste, die Lianen und die Tiere sowieso. Manche Kollegen behaupten, das Verwaltungsgebäude würde genauso heißen, aber dieses hier ist das Original, mit echtem Eukalyptus. Vorsicht: Manche Faultiere hängen kopfüber über dem Weg und lassen sich fallen, sobald du darunter durchgehst. Und wer zu hastig durchs Gehege rennt, weckt den Chef.",
-        signs: ["FAULTIERHAUS", "BITTE NICHT FÜTTERN", "LEISE: HIER WIRD GESCHLAFEN", "DIENSTWEG: GEHEGE 3 → 4 → 3", "FÜTTERUNG: 10:00 – 10:15 – 10:40"]
+        signs: ["FAULTIERHAUS", "BITTE NICHT FÜTTERN", "LEISE: HIER WIRD GESCHLAFEN", "IMMER MIT DER RUHE", "FÜTTERUNG: 6:30 UND 12:00"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);

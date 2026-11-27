@@ -550,8 +550,8 @@
                 for (let k = 0; k < 5; k++) { R("rgba(255,255,255,.14)", x + 8 + k * 42, 60, 6, 50); R("rgba(255,255,255,.08)", x + 16 + k * 42, 60, 3, 50) }
                 R("#c9b88f", x, 118, 210, 32); R("#a99a72", x, 118, 210, 3); R("#b8a87c", x, 134, 210, 1);
                 R("#6a4a2a", x + 60, 32, 92, 17); R("#8a6038", x + 60, 32, 92, 2); R("#4a3220", x + 60, 47, 92, 2); p.T("FAULTIERHAUS", x + 67, 45, "#f5ecd4", 8);
-                p.sign("ZWEIFINGER-FAULTIER · AKTIV: NIE", x + 14, 126, "#2a4a38", "#f5ecd4", 4);
-                if (i % 2 == 0) p.sign("DIENSTWEG: GEHEGE 3 → 4 → 3", x + 112, 130, "#2a3846", "#fff", 4)
+                p.sign("FAULTIER · ENERGIE: KEINE", x + 14, 126, "#2a4a38", "#f5ecd4", 4);
+                if (i % 2 == 0) p.sign("FÜTTERUNG: 6:30 UND 12:00", x + 112, 130, "#2a3846", "#fff", 4)
             }) },
             { f: .8, paint: p => p.each(250, (i, x) => { // Vordergrund: Farne, Absperrseil, Bank
                 const R = p.R, v = i % 3;

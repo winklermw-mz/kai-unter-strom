@@ -1376,7 +1376,7 @@
                 "<div class=cr-actor><img src='" + createPlayerPreviewDataUrl(8) + "' alt='KAI' class=cr-hero>" +
                     "<div class=cr-name>KAI</div>" +
                     "<div class=cr-meta>Springt, sammelt, rettet die Energiewende</div></div>" +
-                "<p class=cr-note>Bei den Dreharbeiten wurde kein Kraftwerk beschädigt.<br>Kein Regulator wurde dauerhaft reguliert.</p>" +
+                "<p class=cr-note>Bei den Dreharbeiten wurden keine Kraftwerk beschädigt.<br>Allen besiegten Gegnern geht es den Umständen entsprechend.</p>" +
                 "<div class=cr-spacer-bottom></div>" +
             "</div>";
         body.querySelector(".credits-roll").addEventListener("animationend", showCreditsFinalScreen)
