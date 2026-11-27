@@ -1062,7 +1062,10 @@
                 distToKai = Math.hypot(playerCenterX - centerX, playerCenterY - centerY);
 
             if (enemy.hanging) {
-                if (Math.abs(playerCenterX - centerX) < 16 && player.y + PLAYER_HEIGHT > enemy.y + height) {
+                const withinX = Math.abs(playerCenterX - centerX) < Math.max(16, width / 2 + 6);
+                const isUnder = player.y + PLAYER_HEIGHT > enemy.y + height && player.y < enemy.y + height + 54;
+                const isOver = player.y + PLAYER_HEIGHT <= enemy.y + height + 2 && player.y + PLAYER_HEIGHT >= enemy.y - 24;
+                if (withinX && (isUnder || isOver)) {
                     enemy.hanging = 0;
                     enemy.vy = 0;
                     enemy.direction = playerCenterX >= centerX ? 1 : -1;
