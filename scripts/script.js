@@ -248,6 +248,28 @@
         pendulumPosition = pendulum => { const angle = Math.sin(frameTick * pendulum.speed + pendulum.phase) * .75; return [pendulum.x + Math.sin(angle) * pendulum.len, 16 + Math.cos(angle) * pendulum.len] },
         overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && player.y < y + h;
 
+    const spawnFirework = (x, y) => {
+        const palette = ["#ffd84a", "#ff4d6d", "#38bdf8", "#4ade80", "#ffffff"];
+        for (let wave = 0; wave < 3; wave++) {
+            setTimeout(() => {
+                const ox = x + (Math.random() - 0.5) * 28;
+                const oy = y - 10 - wave * 10 + (Math.random() - 0.5) * 10;
+                for (let i = 0; i < 22; i++) {
+                    const angle = (Math.PI * 2 * i) / 22 + Math.random() * 0.25;
+                    const speed = 0.8 + Math.random() * 2.1;
+                    particles.push({
+                        x: ox,
+                        y: oy,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 0.8,
+                        life: 28 + (Math.random() * 18 | 0),
+                        color: palette[(i + wave) % palette.length]
+                    });
+                }
+            }, wave * 160);
+        }
+    };
+
     // Erzeugt genau 1 Geheimraum pro Level auf einer erhöhten Plattform (nie auf dem Boden)
     function buildSecretRooms(levelIndex, seededRandom) {
         secretRooms = [];
@@ -402,7 +424,7 @@
                 const pts = awardPoints(200);
                 fx.shake = 3;
                 sfx.play("powerup");
-                burst(room.key.x, room.key.y, ["#ffd84a", "#6fb04a", "#ffffff"], 20, 2.2);
+                spawnFirework(room.key.x, room.key.y);
                 spawnFloatingText(room.key.x - 30, room.key.y - 12, "Faultier-Ticket! +" + pts);
                 showBanner("Goldenes Faultier-Ticket gefunden! Nach diesem Level geht es in ein geheimes Gehege …", 3600);
             }

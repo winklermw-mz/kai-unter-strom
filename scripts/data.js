@@ -1590,7 +1590,7 @@
             ["IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
             ["Wissenslücke", "SKILL", "#9f5f2f", "#f0d090"],
             ["Status-quo", "2050", "#35608f", "#00f0ff"],
-            ["Chef-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"]
+            ["Ober-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"]
         ],
         NPCS = [
             [
