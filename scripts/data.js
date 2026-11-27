@@ -47,7 +47,7 @@
         {   // Bonuslevel (versteckt, nicht in der Levelübersicht)
             title: "Bonus: Das Faultierhaus",
             summary: "Bonuslevel geschafft! Das Faultierhaus ist kein Ort für Hektik: Hier gibt es Eukalyptus, Nebelduschen und die Erkenntnis, dass nicht jeder Dienstweg schnell sein muss. Mit dem KMW-Wissen aus den anderen Leveln hat dieses Level nichts zu tun – es ist ein Dankeschön an alle, die in jede Ecke geschaut haben. Zurück zur Ingelheimer Aue!",
-            bullets: 4,
+            bullets: 7,
         },
     ];
 
