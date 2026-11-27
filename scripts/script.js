@@ -478,7 +478,7 @@
             bot.x += (player.x - 14 * player.direction - bot.x) * .08;
             bot.y += (player.y - 12 + Math.sin(frameTick / 10) * 3 - bot.y) * .1;
             if (frameTick % 70 == 0) {
-                const target = enemies.filter(enemy => enemy.isAlive && Math.abs(enemy.x - player.x) < 150).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
+                const target = enemies.filter(enemy => enemy.isAlive && !enemy.hanging && Math.abs(enemy.x - player.x) < 150).sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
                 if (target) {
                     pings.push({ x1: bot.x + 4, y1: bot.y + 4, x2: target.x + 8, y2: target.y + 8, life: 8 });
                     if (--target.hp < 1) killEnemy(target); else spawnFloatingText(target.x, target.y - 4, "Ping!")
@@ -681,7 +681,6 @@
                 if (idx % 3 === 0) return 9;
                 return rngVal < .55 ? 7 : 8;
             }
-            if (levelIndex === BONUS_LEVEL) return rngVal < .6 ? 12 : 8;
             if (rngVal < .45) return 7;
             if (levelIndex === 1 || levelIndex === 2) return 8;
             if (levelIndex === 4 || levelIndex === 6) return 11;
@@ -695,12 +694,12 @@
             } else if (isFinalLevel) {
                 enemyTypeIndex = (index === bulletCount - 1) ? 5 : (index % 2 === 0 ? 9 : 7);
             } else {
-                enemyTypeIndex = levelIndex === BONUS_LEVEL ? 12 : (levelIndex === 6) ? 6 : levelIndex - 1;
+                enemyTypeIndex = levelIndex === BONUS_LEVEL ? [0, 1, 2, 3, 4, 6][index % 6] : (levelIndex === 6) ? 6 : levelIndex - 1;
             }
             spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
 
             if (!isPastLevel && index === 1) {
-                spawnEnemy(levelIndex === BONUS_LEVEL ? 12 : 7, x + 45, 55);
+                spawnEnemy(7, x + 45, 55);
             } else if (seededRandom() < .55) {
                 spawnEnemy(getLevelSpecialEnemyIndex(index, seededRandom()), x + (index % 2 ? -45 : 45), 55);
             }
@@ -718,9 +717,22 @@
                     chosenType = getLevelSpecialEnemyIndex(index + subIndex + 2, seededRandom());
                 } else {
                     chosenType = seededRandom() < .3 + .05 * difficulty ? 6 : Math.floor(seededRandom() * 5);
-                    if (levelIndex === BONUS_LEVEL && seededRandom() < .55) chosenType = 12;
                 }
                 spawnEnemy(chosenType, posX, 55);
+            }
+        }
+
+        if (levelIndex === BONUS_LEVEL) {
+            const sloth = ENEMY_TYPES.find(enemyType => enemyType.name == "Faultier"), slothW = getEnemyWidth(sloth), slothH = getEnemyHeight(sloth);
+            for (const platform of platforms) {
+                if (platform[1] >= GROUND_Y || platform[1] < 60 || platform[2] < 30 || platform[0] < 260 || platform[0] > levelWidth - 300 || seededRandom() > .6) continue;
+                const hangX = platform[0] + (platform[2] - slothW) / 2, segment = getGroundSegmentAt(hangX + slothW / 2);
+                if (!segment || !getGroundSegmentAt(hangX) || !getGroundSegmentAt(hangX + slothW)) continue;
+                enemies.push({
+                    type: sloth, x: hangX, minX: Math.max(segment[0] + 8, hangX - 50), maxX: Math.min(segment[1] - 8, hangX + slothW + 50),
+                    direction: 1, y: platform[1] + 6, vy: 0, hopCooldown: 60, shootTimer: 99, gustTimer: 99, gustActive: 0,
+                    hp: sloth.maxHp, isAlive: 1, invulnerableTimer: 0, phase: seededRandom() * 6, hanging: 1
+                })
             }
         }
 
@@ -1049,6 +1061,15 @@
                 playerCenterY = player.y + PLAYER_HEIGHT / 2,
                 distToKai = Math.hypot(playerCenterX - centerX, playerCenterY - centerY);
 
+            if (enemy.hanging) {
+                if (Math.abs(playerCenterX - centerX) < 16 && player.y + PLAYER_HEIGHT > enemy.y + height) {
+                    enemy.hanging = 0;
+                    enemy.vy = 0;
+                    enemy.direction = playerCenterX >= centerX ? 1 : -1;
+                    spawnFloatingText(enemy.x - 6, enemy.y - 8, "Plumps!");
+                    sfx.play("stomp", enemy.x)
+                } else continue
+            }
             if (enemyType.aimDrone && distToKai < 210) {
                 enemy.direction = playerCenterX >= centerX ? 1 : -1;
                 enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x + enemy.direction * enemyType.speed * .65 * diff.enemySpeedMult));
@@ -1968,7 +1989,7 @@
                 screenX = enemy.x - cameraX;
             if (screenX > 350 || screenX < -60) continue;
             if (enemy.invulnerableTimer > 0 && (frameTick >> 2) & 1) continue;
-            drawShadow(screenX + spriteW / 2, enemy.y + spriteH, spriteW);
+            if (!enemy.hanging) drawShadow(screenX + spriteW / 2, enemy.y + spriteH, spriteW);
 
             if (enemyType.gustEmitter && enemy.gustActive) {
                 const dir = enemy.direction || 1;
@@ -1979,6 +2000,11 @@
                 }
             }
 
+            if (enemy.hanging) {
+                enemyType.hangRows = enemyType.hangRows || enemyType.rows.slice().reverse(); // kopfüber am Ast
+                drawSprite(enemyType.hangRows, enemyType.palette, screenX + Math.round(Math.sin(frameTick / 50 + enemy.phase) * 1.2), enemy.y, enemyType.scale, enemy.direction < 0);
+                continue
+            }
             drawSprite(enemyType.rows, enemyType.palette, screenX, enemy.y, enemyType.scale, enemy.direction < 0);
 
             if (enemyType.frontShield) {

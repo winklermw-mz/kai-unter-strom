@@ -12,7 +12,7 @@
         {
             title: "Konventionelle Kraftwerke",
             summary: "KMW betreibt mehrere konventionelle Kraftwerke, die eine zuverlässige Strom- und Wärmeversorgung sicherstellen. Das 2020 fertiggestellte Blockheizkraftwerk erzeugt mit zehn Gasmotoren Strom und Fernwärme und kann innerhalb weniger Minuten hochgefahren werden. Das Gas- und Dampfturbinenkraftwerk (GuD) auf der Ingelheimer Aue ist seit 2001 in Betrieb und erzeugt durch die Kombination von Gas- und Dampfturbine besonders effizient Strom. Das ältere Kombikraftwerk von 1977 dient heute als Netzreserve und wird bei Engpässen eingesetzt. Die Anlagen ergänzen erneuerbare Energien und sichern die Versorgung, wenn Wind und Sonne nicht ausreichend Energie liefern.",
-            bullets: 2,
+            bullets: 5,
         },
         {
             title: "Müllheizkraftwerke",
@@ -47,7 +47,7 @@
         {   // Bonuslevel (versteckt, nicht in der Levelübersicht)
             title: "Bonus: Das Faultierhaus",
             summary: "Bonuslevel geschafft! Das Faultierhaus ist kein Ort für Hektik: Hier gibt es Eukalyptus, Nebelduschen und die Erkenntnis, dass nicht jeder Dienstweg schnell sein muss. Mit dem KMW-Wissen aus den anderen Leveln hat dieses Level nichts zu tun – es ist ein Dankeschön an alle, die in jede Ecke geschaut haben. Zurück zur Ingelheimer Aue!",
-            bullets: 2,
+            bullets: 4,
         },
     ];
 
@@ -192,7 +192,7 @@
         liquidColor: "#2f7a6e",
         platformColor: "#8a6038",
         hazardType: 0,
-        introMessage: "Bonuslevel: Willkommen im Faultierhaus! Hier hängt alles ein bisschen länger durch – die Äste, die Lianen und die Tiere sowieso. Manche Kollegen behaupten, das Verwaltungsgebäude würde genauso heißen, aber dieses hier ist das Original, mit echtem Eukalyptus. Wer zu hastig durchs Gehege rennt, weckt den Chef.",
+        introMessage: "Bonuslevel: Willkommen im Faultierhaus! Hier hängt alles ein bisschen länger durch – die Äste, die Lianen und die Tiere sowieso. Manche Kollegen behaupten, das Verwaltungsgebäude würde genauso heißen, aber dieses hier ist das Original, mit echtem Eukalyptus. Vorsicht: Manche Faultiere hängen kopfüber über dem Weg und lassen sich fallen, sobald du darunter durchgehst. Und wer zu hastig durchs Gehege rennt, weckt den Chef.",
         signs: ["FAULTIERHAUS", "BITTE NICHT FÜTTERN", "LEISE: HIER WIRD GESCHLAFEN", "DIENSTWEG: GEHEGE 3 → 4 → 3", "FÜTTERUNG: 10:00 – 10:15 – 10:40"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
