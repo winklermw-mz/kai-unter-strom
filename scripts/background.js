@@ -68,6 +68,14 @@
                 c.strokeStyle = "#b8ab98"; c.beginPath(); c.moveTo(px, py); c.lineTo(cx, d.y); c.stroke();
                 a.R("#8c8274", cx - 3, d.y - 3, 6, 6); a.R("#c9a040", x - 2, d.y - 2, 4, 4)
             },
+            sloth: (a, d, x) => { // Faultier hängt am Ast, schwingt kaum merklich und blinzelt alle paar Sekunden
+                const sw = Math.round(Math.sin(a.t / 140 + d.s) * 1.5), blink = (a.t + d.s * 47) % 300 < 8;
+                a.R("#8a6b4a", x + 2, d.y, 2, 4); a.R("#8a6b4a", x + 12, d.y, 2, 4);
+                a.R("#8a6b4a", x + 3 + sw, d.y + 3, 10, 8); a.R("#b89a74", x + 5 + sw, d.y + 5, 6, 5);
+                a.R("#e8d9b8", x + 4 + sw, d.y + 10, 8, 6); a.R("#2e2118", x + 4 + sw, d.y + 11, 8, 2);
+                a.R(blink ? "#2e2118" : "#fff", x + 5 + sw, d.y + 11, 2, 1); a.R(blink ? "#2e2118" : "#fff", x + 9 + sw, d.y + 11, 2, 1);
+                a.R("#2a1a14", x + 7 + sw, d.y + 13, 2, 1)
+            },
             crane: (a, d, x) => { const cx = x + Math.sin(a.t / 50 + d.s) * 45, sw = Math.sin(a.t / 20) * 4; a.R("#e8b020", cx, 46, 14, 9); a.R("#222", cx + 7, 55, 1, 30 + sw); a.R("#444", cx + 2, 84 + sw, 10, 6) },
             cable: (a, d, x) => { const l = 30 + Math.sin(a.t / 40 + d.s) * 8; a.R("#444", x, 14, 1, l); a.R("#e8b020", x - 4, 14 + l, 9, 5); a.R("#e84a5f", x - 2, 12 + l, 5, 2); a.R("#ffd33d", x - 1, 10 + l, 3, 2) },
             plasma: (a, d, x) => { // pulsierender Plasma-Torus, Magnetspulen liegen darüber

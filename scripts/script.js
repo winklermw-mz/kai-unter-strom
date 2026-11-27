@@ -20,6 +20,7 @@
         DIFFICULTIES,
         LEVEL_THEMES,
         LEVEL_COUNT,
+        BONUS_LEVEL,
         ENEMY_TYPES,
         DAMAGE_QUOTES,
         ENEMY_HIT_QUOTES,
@@ -35,6 +36,11 @@
         AMBIENT,
         POWER_INFO
     } = KMW.data;
+    // Bonuslevel „Faultierhaus“: steht am Ende der Listen, ist nicht in der Levelübersicht und wird über das Ticket im Geheimraum von Level 2 freigeschaltet
+    let bonusKeyFound = 0, bonusSeen = 0;
+    const BONUS_RETURN_LEVEL = LEVEL_THEMES[BONUS_LEVEL].unlockedIn + 1,
+        getNextLevelIndex = levelIndex => levelIndex == BONUS_LEVEL ? BONUS_RETURN_LEVEL : levelIndex == LEVEL_THEMES[BONUS_LEVEL].unlockedIn && bonusKeyFound ? BONUS_LEVEL : levelIndex + 1,
+        getLevelLabel = levelIndex => levelIndex == BONUS_LEVEL ? "Bonuslevel" : "Level " + (levelIndex + 1) + "/" + LEVEL_COUNT;
     // Ton ist optional: Fehlt audio.js, läuft das Spiel stumm weiter
     const SILENT_AUDIO = { isEnabled: () => 0, play: () => {}, ambience: () => {}, setEnabled: () => 0 };
     const sfx = KMW.createAudio ? KMW.createAudio({ getPlayerX: () => player.x }) : SILENT_AUDIO;
@@ -44,7 +50,7 @@
         getEnemyHeight = enemyType => enemyType.rows.length * enemyType.scale;
 
     // Level 1-7 haben einen Mini-Boss, Level 8 den Endgegner (mehr Leben). Die Tür öffnet erst, wenn der Boss besiegt ist.
-    const getBossMaxHp = levelIndex => levelIndex == LEVEL_COUNT - 1 ? 10 : 4 + (levelIndex >> 1),
+    const getBossMaxHp = levelIndex => levelIndex == BONUS_LEVEL ? 5 : levelIndex == LEVEL_COUNT - 1 ? 10 : 4 + (levelIndex >> 1),
         getBossLabel = levelIndex => levelIndex == LEVEL_COUNT - 1 ? "Endgegner" : "Mini-Boss";
 
     let currentDifficultyKey = "mittel";
@@ -325,7 +331,9 @@
             discovered: 0,
             tokens: roomTokens,
             pickup: roomPickup,
-            cup: roomCup
+            cup: roomCup,
+            // Verstecktes Ticket (nur in Level 2): schaltet das Bonuslevel „Faultierhaus“ frei
+            key: levelIndex == LEVEL_THEMES[BONUS_LEVEL].unlockedIn ? { x: roomStartX + Math.round(roomW * .6), y: platY - 27, collected: 0 } : null
         });
     }
 
@@ -385,6 +393,18 @@
                     const pts = awardPoints(50);
                     spawnFloatingText(room.cup.x, room.cup.y - 6, "+" + pts + " Kaffee!");
                 }
+            }
+
+            // Verstecktes Faultier-Ticket
+            if (room.key && !room.key.collected && overlaps(room.key.x - 6, room.key.y - 5, 12, 10)) {
+                room.key.collected = 1;
+                bonusKeyFound = 1;
+                const pts = awardPoints(200);
+                fx.shake = 3;
+                sfx.play("powerup");
+                burst(room.key.x, room.key.y, ["#ffd84a", "#6fb04a", "#ffffff"], 20, 2.2);
+                spawnFloatingText(room.key.x - 30, room.key.y - 12, "Faultier-Ticket! +" + pts);
+                showBanner("Goldenes Faultier-Ticket gefunden! Nach diesem Level geht es in ein geheimes Gehege …", 3600);
             }
         }
     }
@@ -540,7 +560,7 @@
             seededRandom = createSeededRng(levelIndex ? (levelIndex - 1) * 977 + 13 : 1899),
             isPastLevel = levelIndex == 0,
             isFinalLevel = levelIndex == LEVEL_COUNT - 1,
-            difficulty = Math.max(0, levelIndex - 1);
+            difficulty = levelIndex == BONUS_LEVEL ? 1 : Math.max(0, levelIndex - 1);
         levelWidth = 1500 + bulletCount * 420;
         enemyProjectiles = [];
 
@@ -661,6 +681,7 @@
                 if (idx % 3 === 0) return 9;
                 return rngVal < .55 ? 7 : 8;
             }
+            if (levelIndex === BONUS_LEVEL) return rngVal < .6 ? 12 : 8;
             if (rngVal < .45) return 7;
             if (levelIndex === 1 || levelIndex === 2) return 8;
             if (levelIndex === 4 || levelIndex === 6) return 11;
@@ -674,12 +695,12 @@
             } else if (isFinalLevel) {
                 enemyTypeIndex = (index === bulletCount - 1) ? 5 : (index % 2 === 0 ? 9 : 7);
             } else {
-                enemyTypeIndex = (levelIndex === 6) ? 6 : levelIndex - 1;
+                enemyTypeIndex = levelIndex === BONUS_LEVEL ? 12 : (levelIndex === 6) ? 6 : levelIndex - 1;
             }
             spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
 
             if (!isPastLevel && index === 1) {
-                spawnEnemy(7, x + 45, 55);
+                spawnEnemy(levelIndex === BONUS_LEVEL ? 12 : 7, x + 45, 55);
             } else if (seededRandom() < .55) {
                 spawnEnemy(getLevelSpecialEnemyIndex(index, seededRandom()), x + (index % 2 ? -45 : 45), 55);
             }
@@ -697,6 +718,7 @@
                     chosenType = getLevelSpecialEnemyIndex(index + subIndex + 2, seededRandom());
                 } else {
                     chosenType = seededRandom() < .3 + .05 * difficulty ? 6 : Math.floor(seededRandom() * 5);
+                    if (levelIndex === BONUS_LEVEL && seededRandom() < .55) chosenType = 12;
                 }
                 spawnEnemy(chosenType, posX, 55);
             }
@@ -772,7 +794,7 @@
                 }
             },
             mover = (x, y, w, axis, min, max, speed, style) => movingPlatforms.push({ x, y, w, axis, min, max, speed, dir: 1, dx: 0, dy: 0, style });
-        place([0, 1, 2, 0, 1, 2, 1, 1][levelIndex], 190, x => {
+        place([0, 1, 2, 0, 1, 2, 1, 1, 2][levelIndex], 190, x => {
             for (let k = 0; k < 3; k++) {
                 steamVents.push({ x: x + 20 + k * 70, phase: k * 70 });
                 platforms.push([x + 10 + k * 70, 64, 40]);
@@ -782,6 +804,7 @@
         if (levelIndex == 0) place(2, 130, x => mover(x, 138, 30, "x", x, x + 100, .7, "cart"));
         if (levelIndex == 1) place(3, 120, (x, index) => conveyors.push({ x, w: 120, dir: index % 2 ? -1 : 1 }));
         if (levelIndex == 2) place(2, 40, x => { mover(x, 110, 34, "y", 84, 130, .7, "grab"); tokens.push({ x: x + 17, y: 70, collected: 0 }) });
+        if (levelIndex == BONUS_LEVEL) place(3, 40, x => { mover(x, 110, 34, "y", 84, 130, .45, "vine"); tokens.push({ x: x + 17, y: 70, collected: 0 }) });
         if (levelIndex == 3) { place(3, 24, x => lasers.push({ x: x + 10 })); place(2, 100, (x, index) => windZones.push({ x, w: 100, dir: index % 2 ? -1 : 1 })) }
         if (levelIndex == 5) place(3, 190, (x, index) => pendulums.push({ x: x + 95, len: 120, speed: .03 + .005 * index, phase: index * 2 }));
         if (levelIndex == 6) place(3, 36, x => fences.push({ x, w: 34 }));
@@ -1207,9 +1230,10 @@
     }
 
     function startLevel(levelIndex) {
+        if (levelIndex == BONUS_LEVEL) { bonusKeyFound = 0; bonusSeen = 1 }
         buildLevel(levelIndex);
         sfx.ambience(levelIndex);
-        const pillar = PILLARS[levelIndex], head = "<div class=eb>Level " + (levelIndex + 1) + " von " + LEVEL_COUNT + " · " + pillar.title + " · Stufe: " + getDiff().label + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1>";
+        const pillar = PILLARS[levelIndex], head = "<div class=eb>" + (levelIndex == BONUS_LEVEL ? "Bonuslevel · Geheimer Fund" : "Level " + (levelIndex + 1) + " von " + LEVEL_COUNT) + " · " + pillar.title + " · Stufe: " + getDiff().label + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1>";
         showOverlay(head + "<p>Hintergründe werden gemalt …</p><div class=loadbar><i id=ldb></i></div>");
         backgrounds.prepare(levelIndex, levelWidth, fraction => { const bar = querySelector("#ldb"); if (bar) bar.style.width = Math.round(fraction * 100) + "%" }).then(() => {
             if (currentLevelIndex !== levelIndex) return;
@@ -1222,23 +1246,25 @@
         sfx.ambience(-1);
         sfx.play("levelComplete");
         const pillar = PILLARS[currentLevelIndex],
-            isLastLevel = currentLevelIndex == LEVEL_COUNT - 1;
+            isLastLevel = currentLevelIndex == LEVEL_COUNT - 1,
+            nextLevelIndex = getNextLevelIndex(currentLevelIndex);
         showOverlay(
-            "<div class=eb>Level " + (currentLevelIndex + 1) + " geschafft · Stufe: " + getDiff().label + "</div>" +
+            "<div class=eb>" + (currentLevelIndex == BONUS_LEVEL ? "Bonuslevel" : "Level " + (currentLevelIndex + 1)) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
             "<p class=score-box>" +
                 "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + " (" + foundSecretsCount + " von " + secretRooms.length + " Geheimräumen)<br>" +
                 "<strong>Gesamt:</strong> " + totalScore + " Punkte in " + formatDuration(totalTimeMs) +
             "</p>" +
             "<h2>" + pillar.summary + "</h2>" +
-            "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : "Weiter zu Level " + (currentLevelIndex + 2)) + " (Enter)</button></p>",
-            () => isLastLevel ? showGameCompleteOverlay() : startLevel(currentLevelIndex + 1)
+            (nextLevelIndex == BONUS_LEVEL ? "<p>In deiner Tasche raschelt das goldene Faultier-Ticket. Es gilt für genau einen Besuch im Faultierhaus – ganz in Ruhe.</p>" : "") +
+            "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : nextLevelIndex == BONUS_LEVEL ? "Zum Faultierhaus" : "Weiter zu Level " + (nextLevelIndex + 1)) + " (Enter)</button></p>",
+            () => isLastLevel ? showGameCompleteOverlay() : startLevel(nextLevelIndex)
         );
         querySelector("#nx").onclick = overlayCloseCallback;
     }
 
     function buildEnemyCreditsHtml() {
-        const credits = ENEMY_TYPES.filter(enemyType => !enemyType.isSplitChild).map(enemyType => {
+        const credits = ENEMY_TYPES.filter(enemyType => !enemyType.isSplitChild && (!enemyType.bonus || bonusSeen)).map(enemyType => {
             let extraTag = "";
             if (enemyType.aimDrone) extraTag = " · schießt";
             else if (enemyType.frontShield) extraTag = " · Schild vorn";
@@ -1264,7 +1290,7 @@
                 "<div class=cr-meta>" + LEVEL_THEMES[levelIndex].name + " · " + getBossMaxHp(levelIndex) + " ♡</div>" +
             "</div>";
         };
-        const indices = BOSSES.map((info, levelIndex) => levelIndex),
+        const indices = BOSSES.map((info, levelIndex) => levelIndex).filter(levelIndex => levelIndex != BONUS_LEVEL || bonusSeen),
             finalIndices = indices.filter(levelIndex => levelIndex == LEVEL_COUNT - 1),
             miniIndices = indices.filter(levelIndex => levelIndex != LEVEL_COUNT - 1);
         return {
@@ -1357,6 +1383,8 @@
         sfx.ambience(-1);
         totalScore = 0;
         totalTimeMs = 0;
+        bonusKeyFound = 0;
+        bonusSeen = 0;
         buildLevel(0);
         backgrounds.prepare(0, levelWidth);
         const kaiSrc = createPlayerPreviewDataUrl();
@@ -1457,6 +1485,20 @@
                 drawRect("#fff", cx + 7, cy + 2, 2, 4);
                 drawRect("rgba(255,255,255,.6)", cx + 2, cy - 4 - ((frameTick >> 3) % 3), 1, 2);
             }
+
+            if (room.key && !room.key.collected) {
+                const kx = sx(room.key.x),
+                    ky = Math.round(room.key.y + Math.sin(frameTick / 14) * 2);
+                drawCircle("rgba(255,240,150," + (.2 + .1 * Math.sin(frameTick / 8)) + ")", kx, ky, 11);
+                drawRect("#a87d12", kx - 7, ky - 5, 14, 10);
+                drawRect("#ffd84a", kx - 6, ky - 4, 12, 8);
+                drawRect("#fff6c0", kx - 6, ky - 4, 12, 1);
+                drawRect("#3f9a52", kx - 2, ky - 2, 4, 4);
+                drawRect("#2f6b3a", kx - 1, ky - 1, 2, 2);
+                drawRect("#a87d12", kx - 8, ky - 1, 2, 2);
+                drawRect("#a87d12", kx + 6, ky - 1, 2, 2);
+                drawRect("#fff", kx + Math.cos(frameTick / 10) * 9, ky - 7 + Math.sin(frameTick / 10) * 3, 2, 2)
+            }
         }
     }
 
@@ -1529,6 +1571,10 @@
             const x = sx(mover.x), y = Math.round(mover.y);
             if (mover.style == "cart") { drawRect("#111", x + 3, y + 8, 5, 4); drawRect("#111", x + mover.w - 8, y + 8, 5, 4); drawRect("#1c1c1c", x + 2, y - 3, mover.w - 4, 3) }
             if (mover.style == "grab") { drawRect("#222", x + mover.w / 2, 0, 1, y); drawRect("#e8b020", x + mover.w / 2 - 3, y - 3, 7, 3) }
+            if (mover.style == "vine") {
+                drawRect("#7a5632", x, y, mover.w, 8); drawRect("#9a7446", x, y, mover.w, 2); drawRect("#5a3e22", x, y + 6, mover.w, 2);
+                drawRect("#2f6b3a", x + mover.w / 2, 0, 1, y); drawRect("#3f9a52", x + mover.w / 2 - 3, y - 3, 7, 2); drawRect("#6aad58", x + mover.w / 2 - 5, y - 2, 3, 2); drawRect("#6aad58", x + mover.w / 2 + 3, y - 2, 3, 2)
+            }
             if (mover.style == "car") { drawRect("#7df", x + 4, y - 4, mover.w - 8, 4); drawRect("#fff", x + mover.w - 3, y + 2, 3, 2); drawRect("rgba(0,240,255,.5)", x + 6, y + 8, mover.w - 12, 2) }
         }
         for (const vent of steamVents) {
@@ -1613,6 +1659,7 @@
         ambient.forEach((p, index) => {
             if (kind == "ash") { p.y += .3 * p.v; p.x += Math.sin(frameTick / 40 + index) * .2 - .1; drawRect("rgba(40,35,30,.7)", p.x, p.y, 1 + index % 2, 1 + index % 2) }
             if (kind == "rain") { p.y += 4 * p.v; p.x -= 1; drawRect("rgba(200,220,255,.5)", p.x, p.y, 1, 5) }
+            if (kind == "leaf") { p.y += .4 * p.v; p.x += Math.sin(frameTick / 30 + index) * .5; drawRect(index % 2 ? "rgba(70,150,60,.8)" : "rgba(190,200,70,.8)", p.x, p.y, 3, 2) }
             if (kind == "ember") { p.y -= .5 * p.v; p.x += Math.sin(frameTick / 20 + index) * .3; drawRect(index % 2 ? "#ff8a1f" : "#ffd33d", p.x, p.y, 1 + index % 2, 1 + index % 2) }
             if (kind == "data") { p.y += 1.2 * p.v; drawRect(index % 2 ? "rgba(61,220,132,.6)" : "rgba(43,208,240,.6)", p.x, p.y, 1, 3) }
             if (kind == "wind") { p.x += 3 * p.v * wind; drawRect("rgba(255,255,255," + (.15 + Math.abs(wind) * .3) + ")", p.x, p.y, 6, 1) }
@@ -1753,6 +1800,11 @@
                     drawRect(isAlternateTile ? "#1c222a" : "#323b45", screenX, GROUND_Y + 3, TILE_SIZE, 2);
                     drawRect("#0f1419", screenX, GROUND_Y + 3, 1, 27);
                     for (let hole = 0; hole < 3; hole++) drawRect("#161c23", screenX + 4 + hole * 5, GROUND_Y + 10, 2, 2)
+                }
+                if (currentLevelIndex == BONUS_LEVEL) {
+                    drawRect(isAlternateTile ? "#5d4a30" : "#6e5838", screenX, GROUND_Y + 3, TILE_SIZE, 2);
+                    drawRect("#4a3a24", screenX, GROUND_Y + 3, 1, 27);
+                    for (let blade = 0; blade < 3; blade++) drawRect(blade % 2 ? "#8bd05a" : "#4f9a3a", screenX + 2 + (worldX / TILE_SIZE * 7 + blade * 6) % 16, GROUND_Y - 3, 1, 3)
                 }
                 if (sceneIndex < 0) {
                     drawRect(isAlternateTile ? "#2a211b" : "#5b4a3b", screenX, GROUND_Y + 3, TILE_SIZE, 2);
@@ -1979,7 +2031,7 @@
         context.restore();
         drawCrtEffect();
 
-        const hudText = "Level " + (currentLevelIndex + 1) + "/" + LEVEL_COUNT + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + getDiff().label + " · " + "♥".repeat(hearts) + "♡".repeat(Math.max(0, 3 - hearts)) + " · Items " + collectedCount + "/" + collectibles.length + " · Zeit " + formatDuration(levelTimeMs) + " · Score: " + totalScore;
+        const hudText = getLevelLabel(currentLevelIndex) + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + getDiff().label + " · " + "♥".repeat(hearts) + "♡".repeat(Math.max(0, 3 - hearts)) + " · Items " + collectedCount + "/" + collectibles.length + " · Zeit " + formatDuration(levelTimeMs) + " · Score: " + totalScore;
         if (hudText != lastHudText) {
             lastHudText = hudText;
             querySelector("#hud").textContent = hudText

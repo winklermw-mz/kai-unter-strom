@@ -241,6 +241,15 @@
                 hum("triangle", 82, .08, .4);
                 loopNoise("lowpass", 150, .14, .15, 50);
                 schedule(3, 7, () => arpeggio("sine", [1318, 1760, 2093, 2637], .12, .5, .035, 0, ambienceGain))
+            },
+            // 8 Bonus Faultierhaus: Tropenhalle mit Nebelduschen, Wassertropfen und fernen Vögeln
+            () => {
+                loopNoise("bandpass", 650, .07, .1, 120);
+                hum("sine", 64, .03, .2);
+                schedule(.8, 2.6, () => { const f = pick([1500, 1800, 2200]); tone("sine", f, f * .6, .07, .035, 0, ambienceGain) });
+                schedule(5, 11, () => noise(1.2, .05, "highpass", 4000, 6500, 0, ambienceGain));
+                schedule(4, 9, () => { const f = pick([2093, 2349, 2794]); arpeggio("sine", [f, f * 1.26, f * 1.12], .07, .09, .03, 0, ambienceGain) });
+                schedule(20, 38, () => { tone("sawtooth", 180, 110, .7, .03, 0, ambienceGain) })
             }
         ];
         const startAmbience = () => {

@@ -44,6 +44,11 @@
             summary: "Im Jahr 2050 betreibt KMW auf der Ingelheimer Aue ein modernes Fusionskraftwerk, das nahezu unerschöpfliche und CO₂-arme Energie erzeugt. Mithilfe der Kernfusion, bei der leichte Atomkerne miteinander verschmelzen, wird Wärme freigesetzt, die zur Strom- und Fernwärmeversorgung genutzt wird. Das Kraftwerk ergänzt Wind- und Solarenergie und sorgt gemeinsam mit Batteriespeichern und Wasserstofftechnologien für eine zuverlässige Energieversorgung in Mainz und Wiesbaden. Die Ingelheimer Aue entwickelt sich dadurch zu einem hochmodernen Energiezentrum. Mit dem Fusionskraftwerk setzt KMW ein Zeichen für Innovation, Klimaschutz und eine nachhaltige Energieversorgung zukünftiger Generationen (Fiktion).",
             bullets: 11,
         },
+        {   // Bonuslevel (versteckt, nicht in der Levelübersicht)
+            title: "Bonus: Das Faultierhaus",
+            summary: "Bonuslevel geschafft! Das Faultierhaus ist kein Ort für Hektik: Hier gibt es Eukalyptus, Nebelduschen und die Erkenntnis, dass nicht jeder Dienstweg schnell sein muss. Mit dem KMW-Wissen aus den anderen Leveln hat dieses Level nichts zu tun – es ist ein Dankeschön an alle, die in jede Ecke geschaut haben. Zurück zur Ingelheimer Aue!",
+            bullets: 7,
+        },
     ];
 
     // Name des Geheimraums auf einer erhöhten Plattform je Level
@@ -55,7 +60,8 @@
         "Windmesser-Plattform",
         "Altes Bau-Archiv",
         "Versteckter Zell-Tresor",
-        "Verstecktes Plasma-Labor"
+        "Verstecktes Plasma-Labor",
+        "Geheime Futterkammer"
     ];
 
     // Wählbare Schwierigkeitsgrade
@@ -175,8 +181,22 @@
         hazardType: 2,
         introMessage: "Anno 2050: Willkommen in der glänzenden Zukunft! Unser Fusionskraftwerk liefert endlich saubere Energie im Überfluss, der Kaffee wird quantengebrüht und die Autos haben tatsächlich fliegen gelernt – zumindest solange der Flugkorridor zwischen Mainz und Wiesbaden nicht wieder im Stau steckt.",
         signs: ["FUSIONSREAKTOR", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
+    }, {
+        name: "Das Faultierhaus",
+        bonus: 1,
+        unlockedIn: 1,
+        startSign: "FAULTIERHAUS · BONUS",
+        skyColors: ["#3f7a52", "#76b36c", "#c6e3a4"],
+        groundColor: "#5e4a32",
+        groundTopColor: "#6fb04a",
+        liquidColor: "#2f7a6e",
+        platformColor: "#8a6038",
+        hazardType: 0,
+        introMessage: "Bonuslevel: Willkommen im Faultierhaus! Hier hängt alles ein bisschen länger durch – die Äste, die Lianen und die Tiere sowieso. Manche Kollegen behaupten, das Verwaltungsgebäude würde genauso heißen, aber dieses hier ist das Original, mit echtem Eukalyptus. Wer zu hastig durchs Gehege rennt, weckt den Chef.",
+        signs: ["FAULTIERHAUS", "BITTE NICHT FÜTTERN", "LEISE: HIER WIRD GESCHLAFEN", "DIENSTWEG: GEHEGE 3 → 4 → 3", "FÜTTERUNG: 10:00 – 10:15 – 10:40"]
     }];
-    const LEVEL_COUNT = LEVEL_THEMES.length;
+    const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
+        BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
 
     /* ===== Gegner mit individuellen Pixel-Art-Designs (ca. 20x20, Altlasten 32x32) & Spezialverhalten ===== */
     const ENEMY_TYPES = [{
@@ -517,6 +537,38 @@
             ".....cccjnnj.cccccc.g.",
             "........l..l..........",
             "......................"
+        ]
+    }, {
+        // Gegner Bonuslevel: gemächliches Faultier mit Kaffeetasse und Dienstausweis (kleine Anspielung auf die Verwaltung)
+        name: "Faultier",
+        bonus: 1,
+        speed: .3,
+        maxHp: 2,
+        points: 200,
+        defeatMessage: "Dienstschluss!",
+        tauntMessage: "Gääähn … Wiedervorlage?",
+        palette: { a: "#8a6b4a", b: "#b89a74", c: "#4f3b28", d: "#2e2118", e: "#e8d9b8", f: "#f5ecd4", g: "#111111", h: "#ffffff", i: "#2a1a14", j: "#efe6d0", k: "#b8ab8c", l: "#f0f0f0", m: "#c8c8c8", n: "#d52b2b", p: "#c9ad84", r: "#4a6a8a", z: "#bcd8ff" },
+        rows: [
+            "....................",
+            "..zzz...............",
+            "...z.......ccbca....",
+            "..zzz.....baaaaab...",
+            ".........caaeeeaac..",
+            ".........aadheedea..",
+            "........caadgeedgac.",
+            ".........aaedeiida..",
+            "....ccccccaeeeeedc..",
+            "...cbaaabacaeeddmmmm",
+            "..baaabaarbccccclmmn",
+            ".caaaapppraaabbbllln",
+            ".caaapppprpaaaajnnnn",
+            ".caappppnnnpaacjllll",
+            ".caapppphkhpaac.....",
+            "..caappphhhaac......",
+            "...aaappppaaa.......",
+            "...caacccccaa.......",
+            "...j.j....j.j.......",
+            "...................."
         ]
     }];
 
@@ -1437,6 +1489,95 @@
                     "........ssssssssssssss....ssssssssssssss........"
                 ]
             ]
+        },
+        {   // Chef-Faultier (Bonuslevel, 40x40)
+            palette: { a: "#8a6b4a", b: "#b89a74", c: "#4f3b28", d: "#2e2118", e: "#e8d9b8", f: "#f5ecd4", g: "#8a3a2a", h: "#ffffff", i: "#2a1a14", j: "#efe6d0", k: "#b8ab8c", l: "#f0f0f0", m: "#c8c8c8", n: "#d52b2b", p: "#c9ad84", r: "#4a6a8a", z: "#bcd8ff", o: "#3a3f47", q: "#fdfdf8", t: "#9e8b5a", u: "#d9c9a0", v: "#222222", w: "#2f5f9f", x: "#6f9fd9", y: "#1c3b66" },
+            frames: [
+                [
+                    "........................................",
+                    "........................................",
+                    "........................................",
+                    "................................ooooo...",
+                    ".............bb.................ooooo...",
+                    ".........bb..bb..bb..............nnn....",
+                    ".........bbccccccbb..............nnn....",
+                    "......bbcaaaaaaaac...............nnn....",
+                    "......bbaaaaaaaaaaccbb...........nnn....",
+                    ".....caaaaaaaaaaaaaabb...........nnn....",
+                    ".....bbaaeeeeeeeaaaac.........ooonnnooo.",
+                    "....cbbcccceeecccccaac........ooooooooo.",
+                    "....caddhddfffddhdddac........ooooooooo.",
+                    "....caddggdfffddggdaac..........baaa....",
+                    "....caddddddffdddddaac..........baaa....",
+                    "qqqqqqqqqffffdfffeeaac..........baaa....",
+                    "qqqqqqqqqffffffffeeaaccccc......baaa....",
+                    "tttttttttffiiifffeaacaaaaacccc..baaa....",
+                    "uuuuuuuuuffiiiffeaaacabaaaaabcccbaaa....",
+                    "uuuuuuuuueefffeeaaccaaaabaaaaabcbaaab...",
+                    "tttttttttdaaaaadacaabaaaaabaraaabaaa....",
+                    "qqqqqqqqqcdddddccaaaaaaaaaaaraaabaaa....",
+                    "qqqbbbbbbbaaaaaaaaaawwwaaaaraaaabaaa....",
+                    "tttaaaaaaaaaaaaaaaaawwwaaaaraaaabaaa....",
+                    "uuuaaaaaaaaaaaaappppwwwpppraaaaabaaac...",
+                    "uuujujujuaaaaaappppwxwwwppraaaaabaaac...",
+                    "tttttttttaaaappppppwxwywppnnnnnabaaac...",
+                    ".......caaaaappppppwxwywppqqqqqabaaac...",
+                    ".......caaaapppppppwxwywppqwwqqaajajc...",
+                    ".......caaaapppppppwxwywppqqqqqaaaaac...",
+                    "........caaapppppppwxwywppppppaaaaac....",
+                    "........caaapppppppppwppppppppaaaaac....",
+                    ".........caaappppppppppppppppaaaaac.....",
+                    "..........caappppppppppppppppaaaac......",
+                    "..........bbbbbbbbbpppppppbbbbbbbbb.....",
+                    "........a.aaaaaaaaapapppppaaaaaaaaa.....",
+                    "..........aaaaaaaaaaaaaaaaaaaaaaaaaa....",
+                    "..........jjajjajjacccccccjjajjajja.....",
+                    "..........jj.jj.jj........jj.jj.jj......",
+                    "..........kj.kj.kj........kj.kj.kj......"
+                ],
+                [
+                    "........................................",
+                    "........................................",
+                    "........................................",
+                    "........................................",
+                    ".............bb.........................",
+                    ".........bb..bb..bb.....................",
+                    ".........bbccccccbb.....................",
+                    "......bbcaaaaaaaac......................",
+                    "......bbaaaaaaaaaaccbb..................",
+                    ".....caaaaaaaaaaaaaabb..................",
+                    ".....bbaaeeeeeeeaaaac...................",
+                    "....cbbcccceeecccccaac..................",
+                    "....caddhddfffddhdddac..................",
+                    "....caddggdfffddggdaac..................",
+                    "....caddddddffdddddaac..................",
+                    "qqqqqqqqqffffdfffeeaac..................",
+                    "qqqqqqqqqffffffffeeaaccccc..............",
+                    "tttttttttffiiifffeaacaaaaacccc..........",
+                    "uuuuuuuuuffiiiffeaaacabaaaaabccc..b.....",
+                    "uuuuuuuuueefffeeaaccaaaabaaaaabcooooo...",
+                    "tttttttttdaaaaadacaabaaaaabaraaaooooo...",
+                    "qqqqqqqqqcdddddccaaaaaaaaaaaraaabnnna...",
+                    "qqqbbbbbbbaaaaaaaaaawwwaaaaraaaabnnna...",
+                    "tttaaaaaaaaaaaaaaaaawwwaaaaraaaabnnna...",
+                    "uuuaaaaaaaaaaaaappppwwwpppraaaaabnnna...",
+                    "uuujujujuaaaaaappppwxwwwppraaaaabnnna...",
+                    "tttttttttaaaappppppwxwywppnnnnooonnnooo.",
+                    ".......caaaaappppppwxwywppqqqqooooooooo.",
+                    ".......caaaapppppppwxwywppqwwqooooooooo.",
+                    ".......caaaapppppppwxwywppqqqqqabaaaa...",
+                    "........caaapppppppwxwywppppggggggggggg.",
+                    "........caaapppppppppwppppppggwgggwgggg.",
+                    ".........caaappppppppppppppppaaaaac.....",
+                    "..........caappppppppppppppppaaaac......",
+                    "..........bbbbbbbbbpppppppbbbbbbbbb.....",
+                    "........a.aaaaaaaaapapppppaaaaaaaaa.....",
+                    "..........aaaaaaaaaaaaaaaaaaaaaaaaaa....",
+                    "..........jjajjajjacccccccjjajjajja.....",
+                    "..........jj.jj.jj........jj.jj.jj......",
+                    "..........kj.kj.kj........kj.kj.kj......"
+                ]
+            ]
         }
     ];
 
@@ -1448,7 +1589,8 @@
             ["Datensilo", "DATEN", "#3f7f5f", "#9be3c0"], 
             ["IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
             ["Wissenslücke", "SKILL", "#9f5f2f", "#f0d090"],
-            ["Status-quo", "2050", "#35608f", "#00f0ff"]
+            ["Status-quo", "2050", "#35608f", "#00f0ff"],
+            ["Chef-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"]
         ],
         NPCS = [
             [
@@ -1482,6 +1624,10 @@
             [
                 ["Dr. Stein", ["Schwerelos! Spring, so hoch du willst.", "Fusion: in 10 Jahren. Immer."]], 
                 ["Kai-Fan", ["Flugautos? Endlich Taxi in der Luft.", "Letzter Boss: Gib alles!"]]
+            ],
+            [
+                ["Hannes", ["Leise! Hier wird gerade geschlafen.", "Nicht füttern. Die sind auf Eukalyptus-Diät."]], 
+                ["Dr. Lena", ["Vier Meter pro Minute: Faultier-Rekord.", "Der Chef hängt ganz hinten. Er hat Termine."]]
             ]
         ],
         AMBIENT = [
@@ -1492,7 +1638,8 @@
             ["wind", "rgba(255,255,255,.04)"], 
             ["dust", "rgba(255,140,40,.10)"], 
             ["spark", "rgba(20,30,60,.14)"], 
-            ["mote", "rgba(0,200,255,.07)"]
+            ["mote", "rgba(0,200,255,.07)"], 
+            ["leaf", "rgba(40,110,50,.10)"]
         ],
         POWER_INFO = { 
             turbo: ["T", "#ff8a1f", "Kaffee-Turbo"], 
@@ -1507,6 +1654,7 @@
         DIFFICULTIES,
         LEVEL_THEMES,
         LEVEL_COUNT,
+        BONUS_LEVEL,
         ENEMY_TYPES,
         DAMAGE_QUOTES,
         ENEMY_HIT_QUOTES,

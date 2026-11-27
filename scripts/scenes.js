@@ -499,5 +499,73 @@
         ]
     };
 
-    KMW.scenes = [past, konv, muell, rz, wind, campus, akku, fusion];
+
+    /* ===== Bonuslevel: Das Faultierhaus (Zoo-Tropenhalle mit Glasdach, Lianen, Gehege) ===== */
+    const shafts = a => { // weiche Lichtstrahlen durchs Glasdach
+        const c = a.ctx;
+        for (let k = 0; k < 4; k++) {
+            const x = 20 + k * 85 + Math.sin(a.t / 200 + k) * 6 - a.cameraX * .02;
+            c.fillStyle = "rgba(255,250,200," + (.05 + .025 * Math.sin(a.t / 90 + k)).toFixed(3) + ")";
+            c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 16, 0); c.lineTo(x + 66, 150); c.lineTo(x + 24, 150); c.fill()
+        }
+    };
+    const fern = (p, x, y, n, c) => {
+        p.g.strokeStyle = c; p.g.lineWidth = 2; p.g.beginPath();
+        for (let k = -n; k <= n; k++) { p.g.moveTo(x, y); p.g.quadraticCurveTo(x + k * 6, y - 22, x + k * 11, y - 12 + Math.abs(k) * 4) }
+        p.g.stroke()
+    };
+    const zoo = {
+        sky: p => { // Glasdach-Gerüst
+            p.g.strokeStyle = "rgba(25,55,40,.55)"; p.g.lineWidth = 2; p.g.beginPath();
+            for (let x = 0; x <= 320; x += 40) { p.g.moveTo(x, 0); p.g.lineTo(x, 66); p.g.moveTo(x, 0); p.g.lineTo(x + 20, 33); p.g.lineTo(x + 40, 0) }
+            p.g.moveTo(0, 33); p.g.lineTo(320, 33); p.g.moveTo(0, 66); p.g.lineTo(320, 66); p.g.stroke();
+            p.R("rgba(25,55,40,.65)", 0, 0, 320, 3);
+            p.R("rgba(255,255,255,.10)", 0, 3, 320, 28)
+        },
+        layers: [
+            { f: .12, blur: 1.5, paint: p => { // ferner Urwald
+                for (let x = -10; x < p.W + 10; x += 10) p.D("#2f6b45", x, B - 46 - Math.sin(x * .05) * 12 - Math.sin(x * .13 + 2) * 6 + 14, 14);
+                for (let x = -8; x < p.W + 10; x += 9) p.D("#3f8a52", x, B - 30 - Math.sin(x * .07 + 1) * 10 + 12, 12);
+                p.R("#3f8a52", 0, 116, p.W, 34);
+                const haze = p.g.createLinearGradient(0, 80, 0, B);
+                haze.addColorStop(0, "rgba(220,240,200,0)"); haze.addColorStop(1, "rgba(220,240,200,.22)");
+                p.g.fillStyle = haze; p.g.fillRect(0, 80, p.W, B - 80)
+            } },
+            { f: .3, paint: p => p.each(190, (i, x) => { // Stämme mit Ästen, Lianen und hängenden Faultieren
+                const R = p.R, by = 58 + (i % 3) * 9;
+                R("#4b3626", x, 0, 12, 150); R("#5f4631", x, 0, 4, 150); R("#3a291c", x + 9, 0, 3, 150);
+                R("#4b3626", x - 34, by, 82, 5); R("#5f4631", x - 34, by, 82, 1);
+                for (let k = 0; k < 5; k++) p.D(k % 2 ? "#2f7a42" : "#3f9a52", x - 30 + k * 18, by - 3 + (k % 2) * 4, 6);
+                p.g.strokeStyle = "#2f6b3a"; p.g.lineWidth = 1.2; p.g.beginPath();
+                p.g.moveTo(x + 6, 0); p.g.quadraticCurveTo(x + 24, 40 + (i % 4) * 6, x + 10, 78); p.g.moveTo(x - 20, by + 4); p.g.quadraticCurveTo(x - 26, by + 24, x - 18, by + 40); p.g.stroke();
+                if (i % 2 == 0) p.add("sloth", x - 4, by + 5, { s: i })
+            }) },
+            { f: .5, paint: p => p.each(310, (i, x) => { // Glasfront des Geheges
+                const R = p.R;
+                for (let k = 0; k < 7; k++) p.D(k % 2 ? "#2f7a42" : "#3f9a52", x + 14 + k * 30, 100 + (k % 3) * 4, 15);
+                R("#5f4631", x + 96, 76, 56, 3); p.add("sloth", x + 114, 77, { s: i + 3 });
+                R("rgba(190,230,215,.22)", x, 54, 210, 64);
+                for (let k = 0; k <= 5; k++) R("#2c3a32", x + k * 42, 54, 3, 64);
+                R("#2c3a32", x, 54, 210, 3); R("#2c3a32", x, 116, 210, 3);
+                for (let k = 0; k < 5; k++) { R("rgba(255,255,255,.14)", x + 8 + k * 42, 60, 6, 50); R("rgba(255,255,255,.08)", x + 16 + k * 42, 60, 3, 50) }
+                R("#c9b88f", x, 118, 210, 32); R("#a99a72", x, 118, 210, 3); R("#b8a87c", x, 134, 210, 1);
+                R("#6a4a2a", x + 60, 32, 92, 17); R("#8a6038", x + 60, 32, 92, 2); R("#4a3220", x + 60, 47, 92, 2); p.T("FAULTIERHAUS", x + 67, 45, "#f5ecd4", 8);
+                p.sign("ZWEIFINGER-FAULTIER · AKTIV: NIE", x + 14, 126, "#2a4a38", "#f5ecd4", 4);
+                if (i % 2 == 0) p.sign("DIENSTWEG: GEHEGE 3 → 4 → 3", x + 112, 130, "#2a3846", "#fff", 4)
+            }) },
+            { f: .8, paint: p => p.each(250, (i, x) => { // Vordergrund: Farne, Absperrseil, Bank
+                const R = p.R, v = i % 3;
+                if (v == 0) { fern(p, x + 20, 150, 3, "#3f9a52"); fern(p, x + 44, 150, 2, "#2f7a42") }
+                else if (v == 1) {
+                    R("#6a4a2a", x, 124, 3, 26); R("#6a4a2a", x + 70, 124, 3, 26); R("#8a6038", x - 1, 122, 5, 3); R("#8a6038", x + 69, 122, 5, 3);
+                    p.g.strokeStyle = "#c9a84a"; p.g.lineWidth = 1.2; p.g.beginPath(); p.g.moveTo(x + 2, 126); p.g.quadraticCurveTo(x + 36, 140, x + 72, 126); p.g.stroke()
+                } else {
+                    R("#6a4a2a", x, 136, 32, 3); R("#6a4a2a", x + 3, 139, 3, 11); R("#6a4a2a", x + 26, 139, 3, 11); R("#8a6038", x, 126, 32, 3); R("#8a6038", x + 2, 126, 3, 10); R("#8a6038", x + 27, 126, 3, 10);
+                    R("#9a7446", x + 44, 138, 18, 12); R("#7a5632", x + 44, 138, 18, 2); p.T("EUKALYPTUS", x + 45.5, 146, "#f5ecd4", 3.5)
+                }
+            }), anim: shafts }
+        ]
+    };
+
+    KMW.scenes = [past, konv, muell, rz, wind, campus, akku, fusion, zoo];
 })();
