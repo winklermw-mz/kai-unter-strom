@@ -1,6 +1,8 @@
 # ⚡ KAI unter Strom – Das Abenteuer KMW
 
-> Ein 2D-Pixel-Jump-&-Run durch die KMW-Energiegeschichte – ganz ohne langweilige PowerPoint-Präsentation.
+![KAI](assets/kai.jpg)
+
+> **Keine** langweilige PowerPoint-Präsentation durch die Geschichte der KMW.
 
 Willkommen beim (mehr oder weniger) offiziellen Betriebsrundgang durch die Kraftwerke, Baustellen und Zukunftsvisionen der **Kraftwerke Mainz-Wiesbaden AG (KMW)**! Schlüpfe in die Arbeitsschuhe von **KAI**, setz den Schutzhelm auf und bahne dir deinen Weg von den verrußten Kohle-Anfängen anno 1899 bis zum Fusionskraftwerk im Jahr 2050.
 
