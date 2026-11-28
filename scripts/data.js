@@ -74,7 +74,8 @@
             projectileSpeedMult: 0.75,
             shootCooldownMult: 1.35,
             hazardSpeedMult: 0.8,
-            scoreMult: 0.8
+            scoreMult: 0.8,
+            bulletMult: 1,
         },
         mittel: {
             label: "Mittel",
@@ -84,7 +85,8 @@
             projectileSpeedMult: 1.0,
             shootCooldownMult: 1.0,
             hazardSpeedMult: 1.0,
-            scoreMult: 1.0
+            scoreMult: 1.0,
+            bulletMult: 1.15,
         },
         schwer: {
             label: "Schwer",
@@ -94,7 +96,8 @@
             projectileSpeedMult: 1.3,
             shootCooldownMult: 0.72,
             hazardSpeedMult: 1.2,
-            scoreMult: 1.35
+            scoreMult: 1.35,
+            bulletMult: 1.35,
         }
     };
 

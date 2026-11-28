@@ -651,11 +651,12 @@
     function buildLevel(levelIndex) {
         currentLevelIndex = levelIndex;
         const theme = LEVEL_THEMES[levelIndex],
-            bulletCount = PILLARS[levelIndex].bullets,
             seededRandom = createSeededRng(levelIndex ? (levelIndex - 1) * 977 + 13 : 1899),
             isPastLevel = levelIndex == 0,
             isFinalLevel = levelIndex == LEVEL_COUNT - 1,
             difficulty = levelIndex == BONUS_LEVEL ? 1 : Math.max(0, levelIndex - 1);
+        let bulletCount = Math.floor(PILLARS[levelIndex].bullets * DIFFICULTIES[currentDifficultyKey].bulletMult);
+        
         levelWidth = 1500 + bulletCount * 420;
         enemyProjectiles = [];
 
