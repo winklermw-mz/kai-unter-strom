@@ -14,7 +14,7 @@ Je weiter die Schicht voranschreitet, desto weniger Boden hast du unter den Fü�
 
 ### Die Stationen deiner Schicht
 
-1. **Die Vergangenheit (Anno 1899)** – Kohle, Ruß, Dampfmaschinen und 12-Stunden-Schichten. Arbeitsschutz wird hier noch sehr klein geschrieben.
+1. **Die Vergangenheit (Anno 1899)** – Kohle, Ruß, Dampfmaschinen und 12-Stunden-Schichten. Arbeitsschutz wird hier noch nicht groß geschrieben.
 2. **Konventionelle Kraftwerke** – Willkommen auf der Ingelheimer Aue! Hier brummen Turbinen, und die Kaffeebecher-Berge in der Leitwarte wachsen in den Himmel. Bei **Gewitter** schlagen Blitze ein (die Stellen werden vorher markiert). Psst: Hier soll irgendwo ein goldenes Ticket versteckt sein …
 3. **Müllheizkraftwerk** – Ein heißes Pflaster, in dem aus Abfall Strom, Fernwärme und gelegentlich Altlasten werden. Gitterrost-Plattformen an Ketten, **glühende Heizplatten** und gelegentlich herabstürzende **Müllsäcke**.
 4. **Rechenzentrum Green Rocks** – Rheinwasser-Kühlung, Server-Piepen und Abwärme für 20.000 Haushalte. Kabeltrassen als Plattformen, brüchige Kabelstränge und der gefürchtete **Stromausfall**, bei dem nur ein kleiner Lichtkreis um KAI bleibt.
