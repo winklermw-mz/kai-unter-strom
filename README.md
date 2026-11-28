@@ -51,9 +51,9 @@ Das Spiel läuft komplett im Browser – ganz ohne Build-Tools, Bundler oder ext
 
 1. Repository klonen oder herunterladen:
    ```bash
-   git clone <repository-url>
+   git clone https://github.com/winklermw-mz/kai-unter-strom
    ```
-2. Die Datei `kai-unter-strom.html` in einem modernen Browser öffnen.
+2. Die Datei `kai-unter-strom.html` in einem Browser deiner Wahl öffnen.
 3. Schwierigkeitsgrad wählen und Schicht beginnen!
 
 ## Technische Highlights
