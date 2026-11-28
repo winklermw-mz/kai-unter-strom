@@ -41,6 +41,52 @@
     const BONUS_RETURN_LEVEL = LEVEL_THEMES[BONUS_LEVEL].unlockedIn + 1,
         getNextLevelIndex = levelIndex => levelIndex == BONUS_LEVEL ? BONUS_RETURN_LEVEL : levelIndex == LEVEL_THEMES[BONUS_LEVEL].unlockedIn && bonusKeyFound ? BONUS_LEVEL : levelIndex + 1,
         getLevelLabel = levelIndex => levelIndex == BONUS_LEVEL ? "Bonuslevel" : "Level " + (levelIndex + 1) + "/" + LEVEL_COUNT;
+    // Plattform-Level: In den späteren Leveln gibt es breite Abgründe, die nur über eine Plattform-Route überquert werden können (Anzahl je Level, 0 = keine).
+    // Dazu kommen „Hochwege“ über dem Boden mit Items, Power-ups, Kaffee und Gegnern. Index = Level (0-basiert), Bonuslevel zuletzt.
+    const ROUTE_COUNT = [0, 0, 2, 2, 2, 2, 3, 4, 2],
+        SKY_COUNT = [0, 0, 2, 2, 3, 3, 3, 4, 2],
+        // Sonderplattformen: 0 = sicher, 1 = Warnung (Glühen beginnt), 2 = heiß / unter Strom
+        platformHeat = platform => { const t = (frameTick + platform[0] * 3) % 240; return t < 120 ? 0 : t < 170 ? 1 : 2 },
+        PLATFORM_STYLES = {
+            grate: { hang: "#2a2622", body: "#4a4038", top: "#9a6a44", dark: "#2a241e", hot: "#ff6a1a" },
+            tray: { hang: "#556270", body: "#7b8794", top: "#cfd6dc", dark: "#4b5560", hot: "#ff6a1a" },
+            plank: { hang: "#d8c8a0", body: "#8a6a3a", top: "#b8935a", dark: "#5a4326", hot: "#ff6a1a" },
+            scaffold: { hang: "#444a52", body: "#d9a21a", top: "#f2c94c", dark: "#3a3a3a", hot: "#ff6a1a" },
+            cell: { hang: "#555", body: "#1d2a22", top: "#3ddc84", dark: "#0c1410", hot: "#ffe14a" },
+            hex: { hang: "rgba(0,240,255,.35)", body: "#27346a", top: "#00f0ff", dark: "#141c3a", hot: "#ff2a85" },
+            branch: { hang: "#2f6b3a", body: "#6a4a2a", top: "#4f9a3a", dark: "#43301c", hot: "#ff6a1a" }
+        },
+        // Zeichnet eine schwebende, thematisch gestaltete Plattform (kind: "p" normal, "hot" glühend/elektrisch, "bounce" Sprungplattform)
+        drawStyledPlatform = (screenX, y, w, kind, platform) => {
+            screenX = Math.round(screenX);
+            const st = PLATFORM_STYLES[LEVEL_THEMES[currentLevelIndex].platStyle] || PLATFORM_STYLES.grate,
+                style = LEVEL_THEMES[currentLevelIndex].platStyle, heat = kind == "hot" ? platformHeat(platform) : 0;
+            drawRect(st.hang, screenX + 3, 0, 1, y);
+            drawRect(st.hang, screenX + w - 4, 0, 1, y);
+            drawRect("rgba(0,0,0,.35)", screenX - 1, y, w + 2, 9);
+            drawRect(heat == 2 ? st.hot : st.body, screenX, y, w, 7);
+            drawRect(heat ? (heat == 2 || frameTick >> 2 & 1 ? st.hot : st.top) : st.top, screenX, y, w, 2);
+            drawRect(st.dark, screenX, y + 5, w, 2);
+            if (style == "grate") for (let i = 3; i < w - 3; i += 5) drawRect(st.dark, screenX + i, y + 3, 2, 2);
+            else if (style == "tray") { drawRect("#3a9ad9", screenX + 2, y + 3, w - 4, 1); drawRect("#e8b020", screenX + 2, y + 4, w - 4, 1); drawRect((frameTick >> 4) + screenX & 1 ? "#3ddc84" : "#16301f", screenX + w / 2, y + 2, 2, 1) }
+            else if (style == "plank") for (let i = 8; i < w - 2; i += 9) drawRect(st.dark, screenX + i, y + 2, 1, 5);
+            else if (style == "scaffold") { for (let i = 0; i < w; i += 8) drawRect("#222", screenX + i, y + 3, Math.min(4, w - i), 3); drawRect(st.dark, screenX + 2, y + 7, 1, 4); drawRect(st.dark, screenX + w - 3, y + 7, 1, 4) }
+            else if (style == "cell") { drawRect("#c0c8d0", screenX - 2, y + 1, 2, 3); drawRect("#c0c8d0", screenX + w, y + 1, 2, 3); drawRect("#3ddc84", screenX + w / 2 - 2, y + 3, 4, 2) }
+            else if (style == "hex") { drawRect("rgba(0,240,255,.25)", screenX + 2, y + 7, w - 4, 2); for (let i = 4; i < w - 4; i += 12) drawRect("#ff2a85", screenX + i, y + 3, 2, 2) }
+            else if (style == "branch") { for (let i = 2; i < w - 2; i += 7) drawRect("#6fb04a", screenX + i, y - 2, 2, 2); drawRect(st.dark, screenX + 6, y + 3, 3, 2) }
+            if (kind == "hot") {
+                if (heat == 2) {
+                    drawRect("rgba(255,110,30,.3)", screenX - 1, y - 4, w + 2, 4);
+                    for (let i = 3; i < w - 2; i += 6) drawRect(st.hot == "#ffe14a" ? "#fff" : "#ffd33d", screenX + i, y - 2 - ((frameTick >> 2) + i) % 4, 2, 2)
+                } else if (heat == 1) drawRect(st.hot, screenX + w / 2 - 1, y - 6 - (frameTick >> 3 & 1), 2, 4);
+                else drawRect(st.hot, screenX, y + 6, w, 1)
+            } else if (kind == "bounce") {
+                drawRect("#e84a5f", screenX, y - 1, w, 3);
+                drawRect("#ff8fa0", screenX, y - 1, w, 1);
+                for (let i = 4; i < w - 4; i += 6) drawRect("#b8c0c8", screenX + i, y + 3, 2, 4);
+                if (style == "branch") for (let i = 5; i < w - 3; i += 9) drawRect("#fff", screenX + i, y, 2, 1)
+            }
+        };
     // Ton ist optional: Fehlt audio.js, läuft das Spiel stumm weiter
     const SILENT_AUDIO = { isEnabled: () => 0, play: () => {}, ambience: () => {}, setEnabled: () => 0 };
     const sfx = KMW.createAudio ? KMW.createAudio({ getPlayerX: () => player.x }) : SILENT_AUDIO;
@@ -596,13 +642,21 @@
         tokens = [];
         let gapIndex = 0,
             wideGapCount = 0;
+        const routeGaps = [], routeEnemySpots = [], basePlatforms = [];
         const ferryEvery = levelIndex < 2 ? 3 : 2;
+        const routeTarget = ROUTE_COUNT[levelIndex] || 0, routeIntervals = bulletCount - 1;
+        for (let k = 0; k < routeTarget && routeIntervals > 0; k++) {
+            const slot = Math.min(routeIntervals - 1, Math.floor((k + .5) * routeIntervals / routeTarget)),
+                a = collectibleXPositions[slot], b = collectibleXPositions[slot + 1], width = 170 + (k % 3) * 30,
+                start = Math.round(((a + b) / 2 - width / 2) / TILE_SIZE) * TILE_SIZE;
+            if (start >= a + 150 && start + width <= b - 150 && !routeGaps.some(gap => gap[0] < start + width + 130 && gap[1] > start - 130)) routeGaps.push([start, start + width])
+        }
         for (let x = 640; x < levelWidth - 560; x += 380 + (seededRandom() * 220 | 0)) {
             const gapStart = Math.round(x / TILE_SIZE) * TILE_SIZE,
                 isWide = gapIndex % ferryEvery == ferryEvery - 1,
                 isVertical = isWide && levelIndex >= 2 && wideGapCount % 2 == 1,
                 gapWidth = !isWide ? 40 : isVertical ? 90 : 120;
-            if (!collectibleXPositions.some(itemX => itemX > gapStart - 110 && itemX < gapStart + gapWidth + 70)) {
+            if (!collectibleXPositions.some(itemX => itemX > gapStart - 110 && itemX < gapStart + gapWidth + 70) && !routeGaps.some(gap => gap[0] < gapStart + gapWidth + 130 && gap[1] > gapStart - 130)) {
                 gaps.push([gapStart, gapStart + gapWidth]);
                 if (isWide) {
                     wideGapCount++;
@@ -639,6 +693,8 @@
             }
             gapIndex++
         }
+        routeGaps.forEach(gap => gaps.push(gap));
+        gaps.sort((g1, g2) => g1[0] - g2[0]);
         const wideGaps = gaps.filter(gap => gap[1] - gap[0] > 40);
 
         groundSegments = [];
@@ -651,7 +707,29 @@
 
         platforms = groundSegments.map(segment => [segment[0], GROUND_Y, segment[1] - segment[0]]);
         for (let index = 0; 140 + index * 230 < levelWidth - 300; index++)
-            if (!wideGaps.some(gap => 140 + index * 230 < gap[1] + 10 && 140 + index * 230 + 56 > gap[0] - 10)) platforms.push([140 + index * 230, index % 2 ? 110 : 116, 40 + (index % 3) * 8]);
+            if (!wideGaps.some(gap => 140 + index * 230 < gap[1] + 10 && 140 + index * 230 + 56 > gap[0] - 10)) { platforms.push([140 + index * 230, index % 2 ? 110 : 116, 40 + (index % 3) * 8]); basePlatforms.push(platforms[platforms.length - 1]) }
+
+        // Plattform-Routen über breiten Abgründen: Kai muss hier auf den Plattformen laufen. Abstände bleiben sprungbar (Lücke 20-28 px, Höhenwechsel max. ~18 px)
+        const routeHeights = [126, 114, 102, 114, 124, 110],
+            routeSpecials = theme.platSpecial || [];
+        routeGaps.forEach((gap, gapNo) => {
+            let x = gap[0] - 6, i = 0;
+            for (;;) {
+                let w = 40 + ((i + gapNo) % 3) * 8;
+                const isLast = x + w >= gap[1] + 6;
+                if (isLast) w = Math.max(32, gap[1] + 12 - x);
+                const y = routeHeights[(i + (gapNo % 2) * 4) % routeHeights.length],
+                    special = !isLast && i > 0 && i % 3 == 1 && routeSpecials.length ? routeSpecials[(gapNo + i) % routeSpecials.length] : "p";
+                let platform = [x, y, w, special == "hot" ? "hot" : "p"];
+                if (special == "crumble") crumblers.push({ x, y, w, state: 0, timer: 0, styled: 1 });
+                else platforms.push(platform);
+                tokens.push({ x: x + w / 2, y: y - 14, collected: 0 });
+                if (levelIndex >= 4 && special == "p" && !isLast && i > 0 && w >= 56 && gapNo % 2 == 0) routeEnemySpots.push(platform);
+                if (isLast) break;
+                x += w + 20 + ((i * 7 + gapNo) % 3) * 4;
+                i++
+            }
+        });
 
         collectibles = collectibleXPositions.map((x, index) => {
             const isHigh = index % 2 == 1;
@@ -694,6 +772,17 @@
                 isAlive: 1,
                 invulnerableTimer: 0,
                 phase: seededRandom() * 6
+            })
+        };
+
+        // Gegner, die auf einer Plattform patrouillieren (floor = Höhe der Plattform)
+        const spawnPlatformEnemy = (enemyTypeIndex, platform) => {
+            const enemyType = ENEMY_TYPES[enemyTypeIndex], width = getEnemyWidth(enemyType), height = getEnemyHeight(enemyType);
+            if (enemyType.canFly || platform[2] < width + 24) return;
+            enemies.push({
+                type: enemyType, x: platform[0] + 4, minX: platform[0] + 2, maxX: platform[0] + platform[2] - 2, direction: 1,
+                y: platform[1] - height, floor: platform[1], vy: 0, hopCooldown: 40 + (seededRandom() * 60 | 0), shootTimer: 99, gustTimer: 99, gustActive: 0,
+                hp: enemyType.maxHp, isAlive: 1, invulnerableTimer: 0, phase: seededRandom() * 6
             })
         };
 
@@ -787,21 +876,73 @@
             hasSignBetween = (fromX, toX) => signs.some(sign => sign[0] < toX + 10 && sign[0] + 100 > fromX - 10),
             hasCupBetween = (fromX, toX) => coffeeCups.some(cup => cup.x > fromX - 10 && cup.x < toX + 10),
             findFreeX = (centerX, minX, maxX, isFree) => [0, -80, 80, -160, 160].map(offset => centerX + offset).find(x => x >= minX && x <= maxX && isFree(x));
+        // Hochwege: Plattform-Routen über dem Boden mit Items, Power-up, Kaffee und Gegnern (nur spätere Level)
+        const skyUsed = [], skyPickups = [], skyCount = SKY_COUNT[levelIndex] || 0,
+            skyPowers = ["turbo", "helm", "jump2", "bot"],
+            platformEnemyType = k => levelIndex === BONUS_LEVEL ? [0, 1, 2, 3][k % 4] : levelIndex === LEVEL_COUNT - 1 ? 9 : levelIndex === 6 ? 6 : ENEMY_TYPES[levelIndex - 1].canFly ? 8 : levelIndex - 1,
+            skyEnemyPlatforms = [];
+        let cupMoved = 0;
+        // Freiraum für einen Hochweg: durchgehender Boden darunter, keine Aufzüge/Federn/bröckelnden Plattformen/Items in der Nähe (Schilder, Hindernisse und Kaffee am Boden stören nicht)
+        const isFreeSky = (fromX, toX) => fromX > 300 && toX < levelWidth - 440 && hasGroundBetween(fromX, toX) && !skyUsed.some(range => range[0] < toX + 20 && range[1] > fromX - 20) &&
+            !movingPlatforms.some(mover => (mover.axis == "x" ? mover.min : mover.x) < toX + 20 && (mover.axis == "x" ? mover.max + mover.w : mover.x + mover.w) > fromX - 20) &&
+            !crumblers.some(crumbler => crumbler.x < toX + 14 && crumbler.x + crumbler.w > fromX - 14) && !springs.some(spring => spring.x < toX + 30 && spring.x + 16 > fromX - 30) &&
+            !collectibleXPositions.some(itemX => itemX > fromX - 40 && itemX < toX + 40);
+        for (let k = 0; k < skyCount; k++) {
+            // segs: [x-Versatz, Höhe, Breite]; enemy/pickup/cup: Plattform-Index für Gegner, Power-up, Kaffee; bounce: Index der Sprungplattform (-1 = keine)
+            const routes = [
+                { segs: [[0, 118, 40], [64, 104, 48], [136, 90, 64], [224, 104, 48], [296, 118, 40]], enemy: 2, pickup: 1, cup: 3, bounce: theme.platBounce ? 1 : -1 },
+                { segs: [[0, 116, 40], [64, 104, 48], [136, 98, 64], [216, 116, 40]], enemy: 2, pickup: 1, cup: 3, bounce: theme.platBounce ? 1 : -1 },
+                { segs: [[0, 114, 40], [64, 100, 64], [152, 114, 40]], enemy: 1, pickup: 0, cup: 2, bounce: -1 }
+            ];
+            let done = 0;
+            for (const route of routes) {
+                const lastSeg = route.segs[route.segs.length - 1], span = lastSeg[0] + lastSeg[2];
+                for (let offset = 0; offset <= 700 && !done; offset += 40)
+                    for (const direction of [1, -1]) {
+                        const x = Math.round(levelWidth * (k + 1) / (skyCount + 1) / TILE_SIZE) * TILE_SIZE + direction * offset;
+                        if (!isFreeSky(x, x + span) || platforms.some(p => p[1] < GROUND_Y && !basePlatforms.includes(p) && p[0] < x + span + 20 && p[0] + p[2] > x - 20)) continue;
+                        skyUsed.push([x, x + span]);
+                        platforms = platforms.filter(p => !(basePlatforms.includes(p) && p[0] < x + span + 10 && p[0] + p[2] > x - 10));
+                        enemies = enemies.filter(e => !e.hanging || platforms.some(p => p[1] + 6 == e.y && p[0] <= e.x + 10 && p[0] + p[2] >= e.x + 10));
+                        done = 1;
+                        const bounce = route.bounce >= 0, parts = route.segs.map((seg, i) => [x + seg[0], seg[1], seg[2], i == route.bounce ? "bounce" : "p"]);
+                        parts.forEach((platform, i) => { platforms.push(platform); if (platform[3] == "p") tokens.push({ x: platform[0] + platform[2] / 2, y: platform[1] - 14, collected: 0 }) });
+                        const enemyPlatform = parts[route.enemy], pickupPlatform = parts[route.pickup], cupPlatform = parts[route.cup];
+                        skyEnemyPlatforms.push([enemyPlatform, k]);
+                        if (bounce) {
+                            const bonus = [x + 112, 50, 56, "p"];
+                            platforms.push(bonus);
+                            for (let t = 0; t < 3; t++) tokens.push({ x: bonus[0] + 12 + t * 16, y: 36, collected: 0 });
+                            skyPickups.push({ x: bonus[0] + 28, y: 50 - 15, type: skyPowers[(k * 2 + levelIndex + 1) % 4], collected: 0 })
+                        } else skyPickups.push({ x: pickupPlatform[0] + pickupPlatform[2] / 2, y: pickupPlatform[1] - 15, type: skyPowers[(k * 2 + levelIndex + 1) % 4], collected: 0 });
+                        if (!cupMoved && levelIndex >= 3 && (k == 1 || skyCount == 1)) {
+                            cupMoved = 1;
+                            coffeeCups[1].x = Math.round(cupPlatform[0] + cupPlatform[2] / 2 - 4);
+                            coffeeCups[1].y = cupPlatform[1] - 12
+                        }
+                        break
+                    }
+                if (done) break
+            }
+        }
+        skyEnemyPlatforms.forEach(entry => spawnPlatformEnemy(platformEnemyType(entry[1]), entry[0]));
+        routeEnemySpots.forEach((platform, k) => spawnPlatformEnemy(platformEnemyType(k + 1), platform));
+
         for (let index = 0; index < bulletCount - 1; index++) {
             const centerX = Math.round((collectibleXPositions[index] + collectibleXPositions[index + 1]) / 40) * 20,
                 minX = collectibleXPositions[index] + 90,
                 maxX = collectibleXPositions[index + 1] - 190,
                 structure = (index + levelIndex) % 3;
             let placedX;
-            if (structure == 0 && (placedX = findFreeX(centerX, minX, maxX, x => hasGroundBetween(x - 10, x + 130) && !hasHazardBetween(x - 10, x + 46) && !hasSignBetween(x - 10, x + 130) && !hasCupBetween(x - 10, x + 130))) !== undefined) {
+            if (structure == 0 && (placedX = findFreeX(centerX, minX, maxX, x => !skyUsed.some(r => r[0] < x + 140 && r[1] > x - 70) && hasGroundBetween(x - 10, x + 130) && !hasHazardBetween(x - 10, x + 46) && !hasSignBetween(x - 10, x + 130) && !hasCupBetween(x - 10, x + 130))) !== undefined) {
                 movingPlatforms.push({ x: placedX, y: 138, w: 36, axis: "y", min: 92, max: 138, speed: .6, dir: -1, dx: 0, dy: 0 });
                 platforms.push([placedX + 44, 78, 72]);
                 for (let tokenIndex = 0; tokenIndex < 4; tokenIndex++) tokens.push({ x: placedX + 54 + tokenIndex * 16, y: 64, collected: 0 })
-            } else if (structure == 1 && (placedX = findFreeX(centerX, minX, maxX, x => hasGroundBetween(x - 10, x + 20) && !hasHazardBetween(x - 10, x + 20) && !hasCupBetween(x - 10, x + 20))) !== undefined) {
+            } else if (structure == 1 && (placedX = findFreeX(centerX, minX, maxX, x => !skyUsed.some(r => r[0] < x + 140 && r[1] > x - 70) && hasGroundBetween(x - 10, x + 20) && !hasHazardBetween(x - 10, x + 20) && !hasCupBetween(x - 10, x + 20))) !== undefined) {
                 springs.push({ x: placedX, cooldown: 0, anim: 0 });
                 platforms.push([placedX + 40, 72, 66]);
                 for (let tokenIndex = 0; tokenIndex < 4; tokenIndex++) tokens.push({ x: placedX + 48 + tokenIndex * 14, y: 58, collected: 0 })
-            } else if (structure == 2 && (placedX = findFreeX(centerX, minX + 60, maxX, x => !hasSignBetween(x - 60, x + 120))) !== undefined) {
+            } else if (structure == 2 && (placedX = findFreeX(centerX, minX + 60, maxX, x => !skyUsed.some(r => r[0] < x + 140 && r[1] > x - 70) && !routeGaps.some(gap => gap[0] < x + 140 && gap[1] > x - 70) && !hasSignBetween(x - 60, x + 120))) !== undefined) {
                 [[-50, 116], [-4, 100], [42, 84], [88, 100]].forEach(step => {
                     crumblers.push({ x: placedX + step[0], y: step[1], w: 30, state: 0, timer: 0 });
                     tokens.push({ x: placedX + step[0] + 15, y: step[1] - 14, collected: 0 })
@@ -809,7 +950,7 @@
             }
         }
 
-        steamVents = []; conveyors = []; windZones = []; lasers = []; pendulums = []; fences = []; antigrav = []; pickups = []; npcs = []; bossShots = []; deaths = []; pings = [];
+        steamVents = []; conveyors = []; windZones = []; lasers = []; pendulums = []; fences = []; antigrav = []; pickups = skyPickups; npcs = []; bossShots = []; deaths = []; pings = [];
         boss = null;
         const used = [],
             isFree = (fromX, toX, loose) => fromX > 260 && toX < levelWidth - 440 && hasGroundBetween(fromX, toX) && !hasHazardBetween(fromX, toX) && (loose || !hasSignBetween(fromX, toX)) && !hasCupBetween(fromX, toX) &&
@@ -828,6 +969,7 @@
                 }
             },
             mover = (x, y, w, axis, min, max, speed, style) => movingPlatforms.push({ x, y, w, axis, min, max, speed, dir: 1, dx: 0, dy: 0, style });
+        skyUsed.forEach(range => used.push(range));
         place([0, 1, 2, 0, 1, 2, 1, 1, 2][levelIndex], 190, x => {
             for (let k = 0; k < 3; k++) {
                 steamVents.push({ x: x + 20 + k * 70, phase: k * 70 });
@@ -844,7 +986,7 @@
         if (levelIndex == 6) place(3, 36, x => fences.push({ x, w: 34 }));
         if (levelIndex == 7) { place(3, 110, x => antigrav.push({ x, w: 100 })); place(2, 200, x => { mover(x, 100, 36, "x", x, x + 160, .9, "car"); tokens.push({ x: x + 18, y: 84, collected: 0 }) }) }
         const powerTypes = ["turbo", "helm", "jump2", "bot"];
-        place(3, 16, (x, index) => pickups.push({ x: x + 8, y: 128, type: powerTypes[(index + levelIndex) % 4], collected: 0 }), .05);
+        place(levelIndex >= 2 ? 2 : 3, 16, (x, index) => pickups.push({ x: x + 8, y: 128, type: powerTypes[(index + levelIndex) % 4], collected: 0 }), .05);
         place(2, 24, (x, index) => npcs.push({ x, name: NPCS[levelIndex][index][0], tips: NPCS[levelIndex][index][1], colors: [["#e8643c", "#2e7d4f"], ["#8a4fbf", "#c24a6b"], ["#2fa8a0", "#e0a020"]][(index + levelIndex) % 3], met: 0 }), .02);
         if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - BOSS_SPRITES[levelIndex].frames[0].length, w: BOSS_SPRITES[levelIndex].frames[0][0].length - 4, h: BOSS_SPRITES[levelIndex].frames[0].length, hp: getBossMaxHp(levelIndex), maxHp: getBossMaxHp(levelIndex), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
         ambient = Array.from({ length: 40 }, () => ({ x: Math.random() * 320, y: Math.random() * 150, v: .5 + Math.random() }));
@@ -1012,6 +1154,7 @@
         const impactVy = player.vy;
         player.y += player.vy;
         player.onGround = 0;
+        player.stand = null;
         for (const spring of springs)
             if (spring.cooldown <= 0 && player.vy >= 0 && player.x + 10 > spring.x && player.x < spring.x + 16 && player.y + PLAYER_HEIGHT >= GROUND_Y - 6 && player.y + PLAYER_HEIGHT < GROUND_Y + 8) {
                 player.vy = -7.4;
@@ -1025,7 +1168,8 @@
                 if (player.x + 10 > platform[0] && player.x < platform[0] + platform[2] && previousBottom <= platform[1] + .5 && player.y + PLAYER_HEIGHT >= platform[1]) {
                     player.y = platform[1] - PLAYER_HEIGHT;
                     player.vy = 0;
-                    player.onGround = 1
+                    player.onGround = 1;
+                    player.stand = platform
                 }
             for (const movingPlatform of movingPlatforms)
                 if (player.x + 10 > movingPlatform.x && player.x < movingPlatform.x + movingPlatform.w && previousBottom <= movingPlatform.y - movingPlatform.dy + .5 && player.y + PLAYER_HEIGHT >= movingPlatform.y) {
@@ -1046,6 +1190,14 @@
                     }
                 }
         }
+
+        if (player.stand && player.stand[3] == "bounce") {
+            player.vy = -7.2;
+            player.onGround = 0;
+            player.usedDouble = 0;
+            spawnFloatingText(player.x - 4, player.stand[1] - 14, "Boing!");
+            sfx.play("spring", player.x)
+        } else if (player.stand && player.stand[3] == "hot" && platformHeat(player.stand) == 2) damagePlayer();
 
         updateExtras(previousBottom, wasOnGround, impactVy);
         if (player.invulnerableTimer > 0) player.invulnerableTimer--;
@@ -1127,8 +1279,9 @@
                 } else {
                     enemy.vy += .25;
                     enemy.y += enemy.vy;
-                    if (enemy.y >= GROUND_Y - height) {
-                        enemy.y = GROUND_Y - height;
+                    const floorY = enemy.floor || GROUND_Y;
+                    if (enemy.y >= floorY - height) {
+                        enemy.y = floorY - height;
                         enemy.vy = 0;
                         if (enemyType.canHop && --enemy.hopCooldown <= 0) {
                             enemy.vy = enemyType.isSplitChild ? -3.6 : -4.4;
@@ -1878,6 +2031,7 @@
             if (platform[1] >= GROUND_Y) continue;
             const screenX = platform[0] - cameraX;
             if (screenX > 330 || screenX < -60) continue;
+            if (platform[3]) { drawStyledPlatform(screenX, platform[1], platform[2], platform[3], platform); continue }
             const postH = GROUND_Y - platform[1] - 7;
             drawRect(theme.platformColor, screenX, platform[1], platform[2], 7);
             drawRect("rgba(255,255,255,.32)", screenX, platform[1], platform[2], 2);
@@ -1915,8 +2069,8 @@
             if (crumbler.state == 2) continue;
             const screenX = Math.round(crumbler.x - cameraX) + (crumbler.state == 1 ? (frameTick >> 1 & 1 ? 1 : -1) : 0);
             if (screenX > 330 || screenX < -60) continue;
-            drawRect("#7b6f5f", screenX, crumbler.y, crumbler.w, 7);
-            drawRect("rgba(255,255,255,.3)", screenX, crumbler.y, crumbler.w, 2);
+            if (crumbler.styled) drawStyledPlatform(screenX, crumbler.y, crumbler.w, "p", crumbler);
+            else { drawRect("#7b6f5f", screenX, crumbler.y, crumbler.w, 7); drawRect("rgba(255,255,255,.3)", screenX, crumbler.y, crumbler.w, 2) }
             drawRect("#3b342c", screenX + 6, crumbler.y + 2, 1, 5);
             drawRect("#3b342c", screenX + 7, crumbler.y + 4, 3, 1);
             drawRect("#3b342c", screenX + crumbler.w - 10, crumbler.y + 1, 1, 6);

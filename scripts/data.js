@@ -122,6 +122,9 @@
         signs: ["GASTURBINE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
     }, {
         name: "Müllheizkraftwerk",
+        platStyle: "grate",      // Optik der schwebenden Plattformen
+        platSpecial: ["hot", "crumble"],   // Sonderplattformen in den Plattform-Routen: hot = glüht/steht unter Strom, crumble = bricht weg
+        platBounce: 0,   // 1 = Hochwege mit Sprungplattform und Bonus-Plattform
         skyColors: ["#3a2c50", "#8a4a50", "#e0904a"],
         groundColor: "#4d3d34",
         groundTopColor: "#a87",
@@ -132,6 +135,9 @@
         signs: ["MÜLLHEIZKRAFTWERK", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
     }, {
         name: "Rechenzentrum Green Rocks",
+        platStyle: "tray",      // Optik der schwebenden Plattformen
+        platSpecial: ["crumble"],   // Sonderplattformen in den Plattform-Routen: hot = glüht/steht unter Strom, crumble = bricht weg
+        platBounce: 0,   // 1 = Hochwege mit Sprungplattform und Bonus-Plattform
         skyColors: ["#0a0e13", "#10161d", "#18212b"],
         groundColor: "#262d35",
         groundTopColor: "#59656f",
@@ -142,6 +148,9 @@
         signs: ["GREEN ROCKS", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
     }, {
         name: "Windpark",
+        platStyle: "plank",      // Optik der schwebenden Plattformen
+        platSpecial: ["crumble"],   // Sonderplattformen in den Plattform-Routen: hot = glüht/steht unter Strom, crumble = bricht weg
+        platBounce: 1,   // 1 = Hochwege mit Sprungplattform und Bonus-Plattform
         skyColors: ["#4aa0e8", "#86c4f4", "#cde8fa"],
         groundColor: "#5a8a3a",
         groundTopColor: "#8acb4a",
@@ -152,6 +161,9 @@
         signs: ["WINDPARK", "WIND-TO-GAS-PARK", "UMSPANNWERK: NICHT ANFASSEN", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
     }, {
         name: "Baustelle Campus",
+        platStyle: "scaffold",      // Optik der schwebenden Plattformen
+        platSpecial: ["crumble"],   // Sonderplattformen in den Plattform-Routen: hot = glüht/steht unter Strom, crumble = bricht weg
+        platBounce: 1,   // 1 = Hochwege mit Sprungplattform und Bonus-Plattform
         skyColors: ["#7ab0d8", "#a8cce4", "#d8e8f0"],
         groundColor: "#a8844c",
         groundTopColor: "#d9b36a",
@@ -162,6 +174,9 @@
         signs: ["BAUSTELLE CAMPUS", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
     }, {
         name: "Batteriespeicher",
+        platStyle: "cell",      // Optik der schwebenden Plattformen
+        platSpecial: ["hot"],   // Sonderplattformen in den Plattform-Routen: hot = glüht/steht unter Strom, crumble = bricht weg
+        platBounce: 0,   // 1 = Hochwege mit Sprungplattform und Bonus-Plattform
         skyColors: ["#242a32", "#39424c", "#5d6873"],
         groundColor: "#4b5158",
         groundTopColor: "#7a828a",
@@ -172,6 +187,9 @@
         signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
     }, {
         name: "Fusionskraftwerk",
+        platStyle: "hex",      // Optik der schwebenden Plattformen
+        platSpecial: ["hot", "crumble"],   // Sonderplattformen in den Plattform-Routen: hot = glüht/steht unter Strom, crumble = bricht weg
+        platBounce: 0,   // 1 = Hochwege mit Sprungplattform und Bonus-Plattform
         startSign: "KMW FUSION · ANNO 2050",
         skyColors: ["#070b1e", "#122147", "#1e3f6e"],
         groundColor: "#263042",
@@ -183,6 +201,9 @@
         signs: ["FUSIONSREAKTOR", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
     }, {
         name: "Das Faultierhaus",
+        platStyle: "branch",      // Optik der schwebenden Plattformen
+        platSpecial: ["crumble"],   // Sonderplattformen in den Plattform-Routen: hot = glüht/steht unter Strom, crumble = bricht weg
+        platBounce: 1,   // 1 = Hochwege mit Sprungplattform und Bonus-Plattform
         bonus: 1,
         unlockedIn: 1,
         startSign: "FAULTIERHAUS · BONUS",
