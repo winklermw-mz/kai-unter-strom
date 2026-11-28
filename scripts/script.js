@@ -37,10 +37,26 @@
         POWER_INFO
     } = KMW.data;
     // Bonuslevel „Faultierhaus“: steht am Ende der Listen, ist nicht in der Levelübersicht und wird über das Ticket im Geheimraum von Level 2 freigeschaltet
-    let bonusKeyFound = 0, bonusSeen = 0;
+    let bonusKeyFound = 0, bonusSeen = 0, fastnachtShown = 0, konamiIndex = 0, idleFrames = 0, idleHinted = 0,
+        events = { t: 0, strikes: [], fallers: [], blackout: 0, lowGrav: 0, nap: 0 };
     const BONUS_RETURN_LEVEL = LEVEL_THEMES[BONUS_LEVEL].unlockedIn + 1,
         getNextLevelIndex = levelIndex => levelIndex == BONUS_LEVEL ? BONUS_RETURN_LEVEL : levelIndex == LEVEL_THEMES[BONUS_LEVEL].unlockedIn && bonusKeyFound ? BONUS_LEVEL : levelIndex + 1,
         getLevelLabel = levelIndex => levelIndex == BONUS_LEVEL ? "Bonuslevel" : "Level " + (levelIndex + 1) + "/" + LEVEL_COUNT;
+    // Bewegliche Level-Ereignisse (Index = Level, 0-basiert): first = erstes Auftreten, every = Abstand in Frames
+    // storm/surge = Blitzeinschläge (mit Vorwarnung), sacks/hail/crane = herabfallende Gegenstände, blackout = Stromausfall,
+    // lowgrav = Gravitationswelle, nap = Mittagsschlaf (Gegner verlangsamt)
+    const LEVEL_EVENTS = {
+            1: { type: "storm", first: 700, every: 1100 },
+            2: { type: "sacks", first: 600, every: 900 },
+            3: { type: "blackout", first: 900, every: 1500 },
+            4: { type: "hail", first: 700, every: 1000 },
+            5: { type: "crane", first: 700, every: 950 },
+            6: { type: "surge", first: 800, every: 1200 },
+            7: { type: "lowgrav", first: 900, every: 1400 },
+            8: { type: "nap", first: 800, every: 1500 }
+        },
+        KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"],
+        getSlowFactor = () => Math.min(powers.slow > 0 ? .5 : 1, events.nap > 0 ? .3 : 1);
     // Plattform-Level: In den späteren Leveln gibt es breite Abgründe, die nur über eine Plattform-Route überquert werden können (Anzahl je Level, 0 = keine).
     // Dazu kommen „Hochwege“ über dem Boden mit Items, Power-ups, Kaffee und Gegnern. Index = Level (0-basiert), Bonuslevel zuletzt.
     const ROUTE_COUNT = [0, 0, 2, 2, 2, 2, 3, 4, 2],
@@ -102,7 +118,7 @@
     let currentDifficultyKey = "mittel";
     const getDiff = () => DIFFICULTIES[currentDifficultyKey] || DIFFICULTIES.mittel;
     const awardPoints = basePoints => {
-        const pts = Math.max(1, Math.round(basePoints * getDiff().scoreMult));
+        const pts = Math.max(1, Math.round(basePoints * getDiff().scoreMult * (powers.x2 > 0 ? 2 : 1)));
         levelScore += pts;
         totalScore += pts;
         return pts;
@@ -222,7 +238,7 @@
         movingPlatforms = [], crumblers = [], springs = [], tokens = [],
         steamVents = [], conveyors = [], windZones = [], lasers = [], pendulums = [], fences = [], antigrav = [], pickups = [], npcs = [], boss = null, bossShots = [], deaths = [], ambient = [], pings = [],
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 },
-        powers = { turbo: 0, helm: 0, jump2: 0, bot: 0 }, bot = { x: 0, y: 0 },
+        powers = Object.fromEntries(Object.keys(POWER_INFO).map(key => [key, 0])), bot = { x: 0, y: 0 },
         hearts = 3,
         totalScore = 0,
         levelScore = 0,
@@ -321,7 +337,7 @@
         secretRooms = [];
         foundSecretsCount = 0;
         const roomName = SECRET_ROOM_NAMES[levelIndex] || "Geheimraum",
-            powerPool = ["turbo", "helm", "jump2", "bot"];
+            powerPool = Object.keys(POWER_INFO);
 
         // Geeignete erhöhte Plattformen suchen (y < GROUND_Y), auf denen weder Detail noch Bröckelplattform sitzt
         let elevatedPlatforms = platforms.filter(p =>
@@ -446,7 +462,7 @@
             // Power-up im Geheimraum einsammeln
             if (!room.pickup.collected && overlaps(room.pickup.x - 6, room.pickup.y - 6, 12, 12)) {
                 room.pickup.collected = 1;
-                powers[room.pickup.type] = room.pickup.type == "turbo" ? 480 : room.pickup.type == "helm" ? 1 : room.pickup.type == "jump2" ? 720 : 600;
+                powers[room.pickup.type] = POWER_INFO[room.pickup.type][3];
                 spawnFloatingText(room.pickup.x - 20, room.pickup.y - 8, POWER_INFO[room.pickup.type][2] + "!");
                 burst(room.pickup.x, room.pickup.y, [POWER_INFO[room.pickup.type][1], "#fff"], 12, 1.8);
             }
@@ -533,14 +549,25 @@
         for (const fence of fences) if (hazardCycle(fence.x, 200, 100, 130) == 2 && overlaps(fence.x, GROUND_Y - 22, fence.w, 22)) damagePlayer();
         if (currentLevelIndex == 4 && frameTick % 600 == 420) { spawnFloatingText(player.x - 10, player.y - 20, "Windböe!"); sfx.play("gust") }
         if (currentLevelIndex == 1 && frameTick % 700 == 5) { fx.lightning = 4; sfx.play("thunder") }
+        updateEvents();
+        // Easter Egg: Wer lange nichts tut, schläft ein
+        if (inputState.left || inputState.right || jumpBufferFrames > 0 || !player.onGround) idleFrames = 0; else idleFrames++;
+        if (idleFrames > 540 && idleFrames % 100 == 0) spawnFloatingText(player.x + 8, player.y - 6, "Zzz…");
+        if (idleFrames == 1500 && !idleHinted) { idleHinted = 1; showBanner("Kai ist eingeschlafen. Willkommen im Faultierhaus!", 3000) }
         // Power-ups
         for (const pickup of pickups)
             if (!pickup.collected && overlaps(pickup.x - 6, pickup.y - 6, 12, 12)) {
                 pickup.collected = 1;
                 sfx.play("powerup");
-                powers[pickup.type] = pickup.type == "turbo" ? 480 : pickup.type == "helm" ? 1 : pickup.type == "jump2" ? 720 : 600;
-                spawnFloatingText(pickup.x - 20, pickup.y - 8, POWER_INFO[pickup.type][2] + "!");
-                burst(pickup.x, pickup.y, [POWER_INFO[pickup.type][1], "#fff"], 12, 1.8)
+                if (pickup.type == "duck") { // Easter Egg: Debug-Ente (Rechenzentrum)
+                    spawnFloatingText(pickup.x - 30, pickup.y - 10, "Debug-Ente! +" + awardPoints(500));
+                    showBanner("Debug-Ente gefunden! Sie hört geduldig zu – und findet den Fehler trotzdem nicht.", 3600);
+                    burst(pickup.x, pickup.y, ["#ffd84a", "#ff9a1f", "#fff"], 16, 2)
+                } else {
+                    powers[pickup.type] = POWER_INFO[pickup.type][3];
+                    spawnFloatingText(pickup.x - 20, pickup.y - 8, POWER_INFO[pickup.type][2] + "!");
+                    burst(pickup.x, pickup.y, [POWER_INFO[pickup.type][1], "#fff"], 12, 1.8)
+                }
             }
         if (powers.bot > 0) {
             bot.x += (player.x - 14 * player.direction - bot.x) * .08;
@@ -571,7 +598,7 @@
                 const diff = getDiff();
                 const phase = boss.hp <= 1 ? 3 : boss.hp <= Math.ceil(boss.maxHp * .6) ? 2 : 1;
                 boss.dir = player.x + 5 < boss.x + boss.w / 2 ? -1 : 1;
-                boss.x = Math.max(boss.minX, Math.min(boss.maxX, boss.x + boss.dir * (.4 + .3 * phase) * diff.enemySpeedMult));
+                boss.x = Math.max(boss.minX, Math.min(boss.maxX, boss.x + boss.dir * (.4 + .3 * phase) * diff.enemySpeedMult * getSlowFactor()));
                 boss.vy += .25;
                 boss.y += boss.vy;
                 if (boss.y >= GROUND_Y - boss.h) {
@@ -746,6 +773,10 @@
             }
         });
 
+        if (levelIndex == 3) { // Easter Egg: Treppe zur Debug-Ente (die Ente selbst wird weiter unten platziert)
+            [[330, 120], [376, 98], [422, 76], [468, 54]].forEach(step => { platforms.push([step[0], step[1], 28, "p"]); tokens.push({ x: step[0] + 14, y: step[1] - 14, collected: 0 }) });
+            platforms = platforms.filter(platform => !(basePlatforms.includes(platform) && platform[0] < 510 && platform[0] + platform[2] > 316))
+        }
         enemies = [];
         const spawnEnemy = (enemyTypeIndex, centerX, patrolHalfWidth) => {
             const segment = getGroundSegmentAt(centerX);
@@ -878,7 +909,7 @@
             findFreeX = (centerX, minX, maxX, isFree) => [0, -80, 80, -160, 160].map(offset => centerX + offset).find(x => x >= minX && x <= maxX && isFree(x));
         // Hochwege: Plattform-Routen über dem Boden mit Items, Power-up, Kaffee und Gegnern (nur spätere Level)
         const skyUsed = [], skyPickups = [], skyCount = SKY_COUNT[levelIndex] || 0,
-            skyPowers = ["turbo", "helm", "jump2", "bot"],
+            skyPowers = Object.keys(POWER_INFO),
             platformEnemyType = k => levelIndex === BONUS_LEVEL ? [0, 1, 2, 3][k % 4] : levelIndex === LEVEL_COUNT - 1 ? 9 : levelIndex === 6 ? 6 : ENEMY_TYPES[levelIndex - 1].canFly ? 8 : levelIndex - 1,
             skyEnemyPlatforms = [];
         let cupMoved = 0;
@@ -913,8 +944,8 @@
                             const bonus = [x + 112, 50, 56, "p"];
                             platforms.push(bonus);
                             for (let t = 0; t < 3; t++) tokens.push({ x: bonus[0] + 12 + t * 16, y: 36, collected: 0 });
-                            skyPickups.push({ x: bonus[0] + 28, y: 50 - 15, type: skyPowers[(k * 2 + levelIndex + 1) % 4], collected: 0 })
-                        } else skyPickups.push({ x: pickupPlatform[0] + pickupPlatform[2] / 2, y: pickupPlatform[1] - 15, type: skyPowers[(k * 2 + levelIndex + 1) % 4], collected: 0 });
+                            skyPickups.push({ x: bonus[0] + 28, y: 50 - 15, type: skyPowers[(k * 3 + levelIndex + 2) % skyPowers.length], collected: 0 })
+                        } else skyPickups.push({ x: pickupPlatform[0] + pickupPlatform[2] / 2, y: pickupPlatform[1] - 15, type: skyPowers[(k * 3 + levelIndex + 2) % skyPowers.length], collected: 0 });
                         if (!cupMoved && levelIndex >= 3 && (k == 1 || skyCount == 1)) {
                             cupMoved = 1;
                             coffeeCups[1].x = Math.round(cupPlatform[0] + cupPlatform[2] / 2 - 4);
@@ -951,6 +982,7 @@
         }
 
         steamVents = []; conveyors = []; windZones = []; lasers = []; pendulums = []; fences = []; antigrav = []; pickups = skyPickups; npcs = []; bossShots = []; deaths = []; pings = [];
+        if (levelIndex == 3) pickups.push({ x: 482, y: 46, type: "duck", collected: 0 });
         boss = null;
         const used = [],
             isFree = (fromX, toX, loose) => fromX > 260 && toX < levelWidth - 440 && hasGroundBetween(fromX, toX) && !hasHazardBetween(fromX, toX) && (loose || !hasSignBetween(fromX, toX)) && !hasCupBetween(fromX, toX) &&
@@ -985,12 +1017,15 @@
         if (levelIndex == 5) place(3, 190, (x, index) => pendulums.push({ x: x + 95, len: 120, speed: .03 + .005 * index, phase: index * 2 }));
         if (levelIndex == 6) place(3, 36, x => fences.push({ x, w: 34 }));
         if (levelIndex == 7) { place(3, 110, x => antigrav.push({ x, w: 100 })); place(2, 200, x => { mover(x, 100, 36, "x", x, x + 160, .9, "car"); tokens.push({ x: x + 18, y: 84, collected: 0 }) }) }
-        const powerTypes = ["turbo", "helm", "jump2", "bot"];
-        place(levelIndex >= 2 ? 2 : 3, 16, (x, index) => pickups.push({ x: x + 8, y: 128, type: powerTypes[(index + levelIndex) % 4], collected: 0 }), .05);
+        const powerTypes = Object.keys(POWER_INFO);
+        place(levelIndex >= 2 ? 2 : 3, 16, (x, index) => pickups.push({ x: x + 8, y: 128, type: powerTypes[(index * 3 + levelIndex) % powerTypes.length], collected: 0 }), .05);
         place(2, 24, (x, index) => npcs.push({ x, name: NPCS[levelIndex][index][0], tips: NPCS[levelIndex][index][1], colors: [["#e8643c", "#2e7d4f"], ["#8a4fbf", "#c24a6b"], ["#2fa8a0", "#e0a020"]][(index + levelIndex) % 3], met: 0 }), .02);
         if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - BOSS_SPRITES[levelIndex].frames[0].length, w: BOSS_SPRITES[levelIndex].frames[0][0].length - 4, h: BOSS_SPRITES[levelIndex].frames[0].length, hp: getBossMaxHp(levelIndex), maxHp: getBossMaxHp(levelIndex), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
         ambient = Array.from({ length: 40 }, () => ({ x: Math.random() * 320, y: Math.random() * 150, v: .5 + Math.random() }));
-        powers = { turbo: 0, helm: 0, jump2: 0, bot: 0 };
+        powers = Object.fromEntries(Object.keys(POWER_INFO).map(key => [key, 0]));
+        events = { t: 0, strikes: [], fallers: [], blackout: 0, lowGrav: 0, nap: 0 };
+        idleFrames = 0;
+        idleHinted = 0;
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 };
         bot = { x: 40, y: 100 };
 
@@ -1013,6 +1048,129 @@
             direction: 1,
             invulnerableTimer: 0
         };
+    }
+
+    // ===== Bewegliche Level-Ereignisse =====
+    const isInSecretRoom = () => secretRooms.some(room => room.unlocked && player.x + 10 > room.roomX && player.x < room.roomEndX && player.y + PLAYER_HEIGHT > room.roomY && player.y < room.platformY + 1),
+        eventFloorAt = x => platforms.reduce((floor, platform) => platform[1] < floor && x >= platform[0] && x <= platform[0] + platform[2] ? platform[1] : floor, GROUND_Y),
+        startEvent = type => {
+            const px = player.x + 5, rnd = (from, to) => from + Math.random() * (to - from), clampX = x => Math.max(16, Math.min(levelWidth - 16, x));
+            if (type == "storm" || type == "surge") {
+                [-70, rnd(-20, 30), 80].forEach((offset, index) => events.strikes.push({ x: clampX(px + offset + rnd(-10, 10)), t: -index * 18, warn: type == "storm" ? 60 : 48, color: type == "storm" ? "#e8f4ff" : "#ffe14a" }));
+                spawnFloatingText(player.x - 20, player.y - 26, type == "storm" ? "Gewitter!" : "Überspannung!")
+            } else if (type == "sacks" || type == "crane") {
+                const count = type == "sacks" ? 3 : 2;
+                for (let index = 0; index < count; index++) {
+                    const x = clampX(px + 40 + index * (type == "sacks" ? 55 : 70) + rnd(-12, 12));
+                    events.fallers.push({ kind: type == "sacks" ? "sack" : "crate", x, y: -12, vy: 0, w: type == "sacks" ? 12 : 14, h: type == "sacks" ? 9 : 12, delay: 50 + index * (type == "sacks" ? 28 : 40), floor: eventFloorAt(x) })
+                }
+                spawnFloatingText(player.x - 20, player.y - 26, type == "sacks" ? "Achtung, Müllsäcke!" : "Kranlast!")
+            } else if (type == "hail") {
+                for (let index = 0; index < 9; index++) {
+                    const x = clampX(px + rnd(-90, 150));
+                    events.fallers.push({ kind: "hail", x, y: -6, vy: 1.6, w: 4, h: 4, delay: 30 + index * 10, floor: eventFloorAt(x) })
+                }
+                spawnFloatingText(player.x - 10, player.y - 26, "Hagel!")
+            } else if (type == "blackout") {
+                events.blackout = 330;
+                sfx.play("thunder");
+                spawnFloatingText(player.x - 20, player.y - 26, "Stromausfall!")
+            } else if (type == "lowgrav") {
+                events.lowGrav = 420;
+                sfx.play("spring");
+                spawnFloatingText(player.x - 30, player.y - 26, "Gravitationswelle!")
+            } else if (type == "nap") {
+                events.nap = 330;
+                sfx.play("npc");
+                spawnFloatingText(player.x - 28, player.y - 26, "Mittagsschlaf!")
+            }
+        };
+
+    function updateEvents() {
+        const cfg = LEVEL_EVENTS[currentLevelIndex];
+        if (!cfg || (boss && boss.active && boss.isAlive)) return;
+        events.t++;
+        const phase = events.t - cfg.first, slow = getSlowFactor(), safe = isInSecretRoom();
+        if (phase >= 0 && phase % cfg.every == 0) startEvent(cfg.type);
+        for (const strike of events.strikes) {
+            strike.t++;
+            if (strike.t == strike.warn) { fx.lightning = 4; sfx.play("thunder") }
+            if (strike.t >= strike.warn && strike.t < strike.warn + 10 && !safe && player.x + 10 > strike.x - 4 && player.x < strike.x + 4) damagePlayer()
+        }
+        events.strikes = events.strikes.filter(strike => strike.t < strike.warn + 14);
+        for (const faller of events.fallers) {
+            if (faller.delay > 0) { faller.delay--; continue }
+            faller.vy = Math.min(4.2, faller.vy + .1 * slow);
+            const previousY = faller.y;
+            faller.y += faller.vy * slow;
+            if (!safe && overlaps(faller.x - faller.w / 2, faller.y - faller.h, faller.w, faller.h)) { damagePlayer(); faller.dead = 1 }
+            if (faller.y >= faller.floor && previousY <= faller.floor + 4) {
+                faller.dead = 1;
+                burst(faller.x, faller.floor - 2, faller.kind == "hail" ? ["#fff", "#bfe4ff"] : faller.kind == "sack" ? ["#6b4e2e", "#9a7446"] : ["#e8a020", "#444"], faller.kind == "hail" ? 3 : 8, .9);
+                if (faller.kind != "hail") sfx.play("land")
+            }
+        }
+        events.fallers = events.fallers.filter(faller => !faller.dead);
+        if (events.blackout > 0) events.blackout--;
+        if (events.lowGrav > 0) events.lowGrav--;
+        if (events.nap > 0) events.nap--
+    }
+
+    function drawEvents(cameraX) {
+        const sx = x => Math.round(x - cameraX);
+        if (powers.slow > 0) drawRect("rgba(138,79,191,.10)", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        for (const strike of events.strikes) {
+            if (strike.t < 0) continue;
+            const x = sx(strike.x);
+            if (x < -20 || x > VIEW_WIDTH + 20) continue;
+            if (strike.t < strike.warn) { // Vorwarnung: flackernde Markierung und gestrichelte Linie
+                const blink = frameTick >> 2 & 1, ramp = strike.t / strike.warn;
+                drawRect("rgba(255,240,150," + (.35 + ramp * .4) + ")", x - 4, GROUND_Y - 2, 8, 2);
+                if (blink) for (let y = 0; y < GROUND_Y; y += 8) drawRect("rgba(255,255,255," + (.1 + ramp * .25) + ")", x, y, 1, 4)
+            } else if (strike.t < strike.warn + 10) { // Blitz
+                drawRect(strike.color == "#ffe14a" ? "rgba(255,225,74,.35)" : "rgba(180,220,255,.35)", x - 5, 0, 10, GROUND_Y);
+                for (let y = 0; y < GROUND_Y; y += 10) drawRect(strike.color, x - 1 + ((y / 10 * 7 + strike.x) % 5) - 2, y, 3, 10);
+                drawRect("#fff", x - 4, GROUND_Y - 3, 8, 3)
+            }
+        }
+        for (const faller of events.fallers) {
+            const x = sx(faller.x);
+            if (x < -20 || x > VIEW_WIDTH + 20) continue;
+            if (faller.delay > 0) { // Vorwarnung: roter Schatten dort, wo es einschlägt
+                const y = faller.floor;
+                drawRect("rgba(255,70,70," + (.3 + (frameTick >> 2 & 1) * .25) + ")", x - faller.w / 2, y - 1, faller.w, 2);
+                continue
+            }
+            if (faller.kind == "hail") { drawRect("#fff", x - 2, faller.y - 4, 4, 4); drawRect("#bfe4ff", x - 1, faller.y - 3, 2, 2) }
+            else if (faller.kind == "sack") { drawRect("#6b4e2e", x - 6, faller.y - 9, 12, 9); drawRect("#9a7446", x - 6, faller.y - 9, 12, 2); drawRect("#3b2a18", x - 2, faller.y - 11, 4, 3) }
+            else { drawRect("#e8a020", x - 7, faller.y - 12, 14, 12); drawRect("#222", x - 7, faller.y - 7, 14, 2); drawRect("#7a5010", x - 7, faller.y - 12, 14, 1) }
+        }
+        context.font = "bold 7px Arial";
+        context.fillStyle = "#fff";
+        if (events.lowGrav > 0) {
+            drawRect("rgba(150,100,255,.07)", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+            context.fillText("Gravitationswelle", 118, 24)
+        }
+        if (events.nap > 0) {
+            for (const enemy of enemies) if (enemy.isAlive && !enemy.hanging) {
+                const x = sx(enemy.x);
+                if (x > -20 && x < VIEW_WIDTH) { context.fillStyle = "rgba(190,220,255,.9)"; context.fillText(frameTick >> 4 & 1 ? "z" : "Z", x + 14, enemy.y - 2 - ((frameTick >> 3) % 3)) }
+            }
+            context.fillStyle = "#fff";
+            context.fillText("Mittagsschlaf", 126, 24)
+        }
+        if (events.blackout > 0) { // Stromausfall: nur ein kleiner Lichtkreis um Kai
+            const fade = Math.min(1, events.blackout / 25, (330 - events.blackout) / 20),
+                cx = sx(player.x) + 5, cy = player.y + 8,
+                gradient = context.createRadialGradient(cx, cy, 16, cx, cy, 78);
+            gradient.addColorStop(0, "rgba(4,8,14,0)");
+            gradient.addColorStop(1, "rgba(4,8,14," + (.9 * fade).toFixed(2) + ")");
+            context.fillStyle = gradient;
+            context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+            if ((frameTick >> 5 & 1) && fade > .5) drawRect("#e84a5f", 8, 8, 4, 2);
+            context.fillStyle = "#fff";
+            context.fillText("Stromausfall", 126, 24)
+        }
     }
 
     function showBanner(text, durationMs) {
@@ -1143,7 +1301,8 @@
         }
 
         const inAntigrav = antigrav.some(zone => player.x + 5 > zone.x && player.x + 5 < zone.x + zone.w);
-        player.vy = Math.min(inAntigrav ? 2 : 6, player.vy + (inAntigrav ? .13 : .28));
+        player.vy = Math.min(inAntigrav ? 2 : events.lowGrav > 0 ? 3.2 : 6, player.vy + (inAntigrav ? .13 : events.lowGrav > 0 ? .15 : .28));
+        if (powers.glide > 0 && player.vy > 1.2) player.vy = 1.2; // Papierflieger: langsames Gleiten
         for (const vent of steamVents)
             if (ventState(vent) == 2 && player.x + 10 > vent.x && player.x < vent.x + 18 && player.y + PLAYER_HEIGHT > 68) { player.vy = Math.max(-2.6, player.vy - .55); player.usedDouble = 0 }
         let push = getWindPush() * (wasOnGround ? .5 : 1);
@@ -1249,7 +1408,7 @@
             }
             if (enemyType.aimDrone && distToKai < 210) {
                 enemy.direction = playerCenterX >= centerX ? 1 : -1;
-                enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x + enemy.direction * enemyType.speed * .65 * diff.enemySpeedMult));
+                enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x + enemy.direction * enemyType.speed * .65 * diff.enemySpeedMult * getSlowFactor()));
                 enemy.y = 88 + Math.sin(frameTick / 20 + enemy.phase) * 14 + (playerCenterY - 96) * .12;
                 if (--enemy.shootTimer <= 0) {
                     enemy.shootTimer = Math.max(45, Math.round(115 * diff.shootCooldownMult));
@@ -1269,7 +1428,7 @@
                     sfx.play("droneShot", centerX);
                 }
             } else {
-                enemy.x += enemy.direction * enemyType.speed * diff.enemySpeedMult;
+                enemy.x += enemy.direction * enemyType.speed * diff.enemySpeedMult * getSlowFactor();
                 if (enemy.x < enemy.minX || enemy.x + width > enemy.maxX) {
                     enemy.x = Math.max(enemy.minX, Math.min(enemy.maxX - width, enemy.x));
                     enemy.direction *= -1;
@@ -1344,8 +1503,8 @@
         }
 
         for (const proj of enemyProjectiles) {
-            proj.x += proj.vx;
-            proj.y += proj.vy;
+            proj.x += proj.vx * getSlowFactor();
+            proj.y += proj.vy * getSlowFactor();
             proj.life--;
             if (overlaps(proj.x - 2, proj.y - 2, 5, 5)) {
                 proj.life = 0;
@@ -1377,6 +1536,10 @@
                 }
             }
 
+        if (powers.magnet > 0) for (const token of tokens) if (!token.collected) { // Daten-Magnet zieht Münzen heran
+            const dx = player.x + 5 - token.x, dy = player.y + 8 - token.y;
+            if (Math.hypot(dx, dy) < 80) { token.x += dx * .14; token.y += dy * .14 }
+        }
         for (const token of tokens)
             if (!token.collected && player.x + 10 > token.x - 4 && player.x < token.x + 4 && player.y + PLAYER_HEIGHT > token.y - 4 && player.y < token.y + 4) {
                 token.collected = 1;
@@ -1436,8 +1599,17 @@
         showOverlay(head + "<p>Hintergründe werden gemalt …</p><div class=loadbar><i id=ldb></i></div>");
         backgrounds.prepare(levelIndex, levelWidth, fraction => { const bar = querySelector("#ldb"); if (bar) bar.style.width = Math.round(fraction * 100) + "%" }).then(() => {
             if (currentLevelIndex !== levelIndex) return;
-            showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", () => hideOverlay());
-            querySelector("#go").onclick = hideOverlay
+            const begin = () => {
+                hideOverlay();
+                const now = new Date();
+                if (now.getMonth() == 10 && now.getDate() == 11 && !fastnachtShown) { // Easter Egg: Fastnachtsbeginn
+                    fastnachtShown = 1;
+                    showBanner("Helau! Heute ist 11.11. – Kai hat Konfetti dabei!", 3500);
+                    for (let index = 0; index < 60; index++) particles.push({ x: player.x + 5 + Math.random() * 20 - 10, y: player.y - 8, vx: Math.random() * 3 - 1.5, vy: -Math.random() * 2.5, life: 50 + Math.random() * 40 | 0, color: ["#d52b2b", "#ffd84a", "#38bdf8", "#4ade80", "#fff"][index % 5] })
+                }
+            };
+            showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", begin);
+            querySelector("#go").onclick = begin
         })
     }
 
@@ -1797,6 +1969,10 @@
         for (const pickup of pickups) {
             if (pickup.collected) continue;
             const x = sx(pickup.x), y = Math.round(pickup.y + Math.sin(frameTick / 12 + pickup.x) * 2), info = POWER_INFO[pickup.type];
+            if (pickup.type == "duck") { // Debug-Ente
+                drawRect("#f2b800", x - 5, y + 1, 4, 3); drawRect("#ffd84a", x - 4, y, 9, 5); drawRect("#ffd84a", x + 1, y - 4, 5, 5); drawRect("#ff8a1f", x + 6, y - 2, 3, 2); drawRect("#111", x + 4, y - 3, 1, 1); drawRect("#f2b800", x - 3, y + 1, 4, 2); drawRect("rgba(255,255,255,.4)", x - 4, y + 5, 9, 1);
+                continue
+            }
             drawCircle("rgba(255,255,255,.25)", x, y, 8);
             drawCircle(info[1], x, y, 6);
             context.fillStyle = "#fff";
@@ -1852,6 +2028,7 @@
         }
         for (const shot of bossShots) { drawRect(BOSSES[currentLevelIndex][3], sx(shot.x) - 3, shot.y - 3, 6, 7); drawRect("#111", sx(shot.x) - 2, shot.y - 1, 4, 1) }
         if (powers.helm) { context.strokeStyle = "rgba(255,211,61,.8)"; context.beginPath(); context.arc(sx(player.x) + 5, player.y + 9, 12, 0, 6.28); context.stroke() }
+        if (powers.glide > 0 && player.vy > .6 && !player.onGround) { drawRect("#e8f4ff", sx(player.x) - 5, player.y + 3, 6, 2); drawRect("#e8f4ff", sx(player.x) + 9, player.y + 3, 6, 2); drawRect("#9fd4ff", sx(player.x) - 3, player.y + 5, 4, 1); drawRect("#9fd4ff", sx(player.x) + 9, player.y + 5, 4, 1) }
         if (powers.bot > 0) { drawRect("#3ddc84", sx(bot.x), bot.y, 8, 7); drawRect("#111", sx(bot.x) + 2, bot.y + 2, 1, 2); drawRect("#111", sx(bot.x) + 5, bot.y + 2, 1, 2); drawRect("#3ddc84", sx(bot.x) + 3, bot.y - 3, 2, 3) }
         for (const ping of pings) { context.strokeStyle = "rgba(61,220,132," + ping.life / 8 + ")"; context.beginPath(); context.moveTo(sx(ping.x1), ping.y1); context.lineTo(sx(ping.x2), ping.y2); context.stroke() }
         const kind = AMBIENT[currentLevelIndex][0], wind = currentLevelIndex == 4 ? getWindPush() || -.4 : 0;
@@ -1868,6 +2045,7 @@
             if (p.y > 150) { p.y = 0; p.x = Math.random() * 320 } else if (p.y < 0) { p.y = 150; p.x = Math.random() * 320 }
             if (p.x < 0) p.x = 320; else if (p.x > 320) p.x = 0
         });
+        drawEvents(cameraX);
         if (fx.lightning > 0) drawRect("rgba(255,255,255," + fx.lightning * .06 + ")", 0, 0, VIEW_WIDTH, VIEW_HEIGHT), fx.lightning--;
         if (fx.flash > 0) drawRect("rgba(255,40,40," + fx.flash * .02 + ")", 0, 0, VIEW_WIDTH, VIEW_HEIGHT), fx.flash--;
         context.font = "bold 7px Arial";
@@ -1882,7 +2060,7 @@
             drawRect(info[1], 4, 20 + row * 10, 6, 6);
             context.fillStyle = "#fff";
             context.fillText(info[2], 13, 26 + row * 10);
-            if (key != "helm") drawRect(info[1], 70, 22 + row * 10, powers[key] / (key == "turbo" ? 480 : key == "jump2" ? 720 : 600) * 30, 2);
+            if (key != "helm") drawRect(info[1], 70, 22 + row * 10, powers[key] / info[3] * 30, 2);
             row++
         }
     }
@@ -2246,6 +2424,17 @@
     /* ===== Eingabe und Loop ===== */
     addEventListener("keydown", event => {
         const keyCode = event.code;
+        if (!isPaused) { // Easter Egg: Konami-Code aktiviert den Chef-Modus (alle Power-ups)
+            konamiIndex = keyCode == KONAMI[konamiIndex] ? konamiIndex + 1 : keyCode == KONAMI[0] ? 1 : 0;
+            if (konamiIndex == KONAMI.length) {
+                konamiIndex = 0;
+                for (const key in powers) powers[key] = POWER_INFO[key][3];
+                hearts = 3;
+                sfx.play("powerup");
+                burst(player.x + 5, player.y + 6, ["#ffd84a", "#ff4d6d", "#38bdf8", "#4ade80"], 30, 2.4);
+                showBanner("Chef-Modus: Dienstweg verkürzt! Alle Power-ups aktiv.", 3200)
+            }
+        }
         if (keyCode == "Enter" && overlayCloseCallback) {
             overlayCloseCallback();
             return

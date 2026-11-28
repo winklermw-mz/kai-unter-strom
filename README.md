@@ -10,17 +10,19 @@ Willkommen beim (mehr oder weniger) offiziellen Betriebsrundgang durch die Kraft
 
 In **KAI unter Strom** rennst, springst und hüpfst du durch **8 reguläre Level** (plus ein streng geheimes Bonuslevel für aufmerksame Spürnasen). Unterwegs sammelst du Items ein, schlürfst Kaffee für die dringend benötigte Motivation, weichst Bürokratie und heißem Dampf aus und verpasst am Ende jedes Levels einem Mini-Boss dein persönliches Feedback.
 
+Je weiter die Schicht voranschreitet, desto weniger Boden hast du unter den Füßen: Ab dem Müllheizkraftwerk klaffen **breite Abgründe**, die nur über **Plattform-Routen** zu überwinden sind. Dazu kommen **Hochwege** über dem Boden mit Items, Power-ups, Kaffee und Gegnern. Und als wäre das nicht genug, mischt sich in jedem Level das **Wetter, die Technik oder die Schwerkraft** ein.
+
 ### Die Stationen deiner Schicht
 
 1. **Die Vergangenheit (Anno 1899)** – Kohle, Ruß, Dampfmaschinen und 12-Stunden-Schichten. Arbeitsschutz wird hier noch sehr klein geschrieben.
-2. **Konventionelle Kraftwerke** – Willkommen auf der Ingelheimer Aue! Hier brummen Turbinen, und die Kaffeebecher-Berge in der Leitwarte wachsen in den Himmel. Psst: Hier soll irgendwo ein goldenes Ticket versteckt sein …
-3. **Müllheizkraftwerk** – Ein heißes Pflaster, in dem aus Abfall Strom, Fernwärme und gelegentlich Altlasten werden.
-4. **Rechenzentrum Green Rocks** – Rheinwasser-Kühlung, Server-Piepen und Abwärme für 20.000 Haushalte.
-5. **Windpark** – Endlich frischer Wind für die Energiewende! Frisur festhalten und plötzliche Böen nicht persönlich nehmen.
-6. **Baustelle Campus** – Zwischen Kränen, Bauzäunen und Schweißfunken wächst das neue Bürogebäude. Helmpflicht!
-7. **Batteriespeicher** – 22 MW geballte Energie in Containern. Bitte weder schütteln noch mit dem Metallschlüssel daran herumspielen.
-8. **Fusionskraftwerk (Anno 2050)** – Quantengebrühter Kaffee, fliegende Autos und der finale Showdown gegen den *Status-quo*.
-9. **Bonuslevel** – Keine Hektik, gut verdauliches Futter und sehr gemächliche Dienstwege.
+2. **Konventionelle Kraftwerke** – Willkommen auf der Ingelheimer Aue! Hier brummen Turbinen, und die Kaffeebecher-Berge in der Leitwarte wachsen in den Himmel. Bei **Gewitter** schlagen Blitze ein (die Stellen werden vorher markiert). Psst: Hier soll irgendwo ein goldenes Ticket versteckt sein …
+3. **Müllheizkraftwerk** – Ein heißes Pflaster, in dem aus Abfall Strom, Fernwärme und gelegentlich Altlasten werden. Gitterrost-Plattformen an Ketten, **glühende Heizplatten** und gelegentlich herabstürzende **Müllsäcke**.
+4. **Rechenzentrum Green Rocks** – Rheinwasser-Kühlung, Server-Piepen und Abwärme für 20.000 Haushalte. Kabeltrassen als Plattformen, brüchige Kabelstränge und der gefürchtete **Stromausfall**, bei dem nur ein kleiner Lichtkreis um KAI bleibt.
+5. **Windpark** – Endlich frischer Wind für die Energiewende! Frisur festhalten, plötzliche Böen nicht persönlich nehmen und bei **Hagel** in Deckung gehen. Holzstege an Seilen und Windsegel-Sprungplattformen.
+6. **Baustelle Campus** – Zwischen Kränen, Bauzäunen und Schweißfunken wächst das neue Bürogebäude. Helmpflicht, besonders wenn eine **Kranlast** ins Rutschen gerät! Baugerüst-Plattformen und Trampoline.
+7. **Batteriespeicher** – 22 MW geballte Energie in Containern. Bitte weder schütteln noch mit dem Metallschlüssel daran herumspielen. Akku-Zellen als Plattformen, manche davon stehen **unter Strom**, und bei **Überspannung** zucken gelbe Blitze durch die Halle.
+8. **Fusionskraftwerk (Anno 2050)** – Quantengebrühter Kaffee, fliegende Autos und der finale Showdown gegen den *Status-quo*. Neon-Plattformen, Plasma-Platten und eine **Gravitationswelle**, bei der KAI für ein paar Sekunden schwebt.
+9. **Bonuslevel** – Ein Faultierhaus wie im Zoo: Tropenhalle, Lianen, Moos und sehr gemächliche Dienstwege. Hier hängen Faultiere kopfüber an den Plattformen und lassen sich fallen, sobald du darunter hindurchgehst. Bei einem **Mittagsschlaf** dösen sogar die Gegner. Wer es findet, wird es nicht bereuen. Wie man hineinkommt? Das verraten wir nicht.
 
 ## Steuerung & Spielregeln
 
@@ -42,7 +44,14 @@ In **KAI unter Strom** rennst, springst und hüpfst du durch **8 reguläre Level
   * 🟡 **Schutzhelm (`H`):** Fängt einen Treffer ab, bevor es wehtut.
   * 🔵 **Doppelsprung (`2`):** Für extra hohe Plattformen und elegantes Ausweichen.
   * 🟢 **KI-Assistent (`KI`):** Schwebt hinter dir her und pingt lästige Gegner automatisch weg.
+  * 🩷 **Daten-Magnet (`M`):** Zieht Münzen in der Nähe wie von selbst heran.
+  * 🟣 **Zeitlupe (`Z`):** Gegner, Bosse und Geschosse werden spürbar langsamer.
+  * 🩵 **Papierflieger (`P`):** KAI fällt nur noch sanft und kann über Abgründe gleiten.
+  * 🟧 **Doppelte Punkte (`x2`):** Jeder Punkt zählt doppelt, solange die Wirkung anhält.
+* **Plattformen lesen:** Je nach Level sehen Plattformen anders aus und verhalten sich anders. **Bröckelnde** Plattformen halten nur kurz, **Heiz- und Strom-Plattformen** glühen oder funken im Takt (erst warnen sie, dann wird es heiß), und **Sprungplattformen** schleudern dich zu versteckten Bonus-Plattformen mit Münzen und Power-ups.
+* **Auf Ereignisse achten:** Wenn ein Level-Ereignis beginnt, erscheint ein kurzer Hinweis, und bei Blitzen oder fallenden Gegenständen markiert eine rote oder gelbe Warnung die Einschlagstelle. Im Geheimraum bist du sicher.
 * **Augen auf:** In jedem Level gibt es genau **einen versteckten Geheimraum** auf einer erhöhten Plattform. Wer alle Gegner ohne Pause abräumt, kassiert zudem saftige **Kombo-Punkte**.
+* **Easter Eggs:** Es gibt einige davon, vom Rechenzentrum bis zum Kalender. Wir verraten nur: Alte Spielhasen kennen einen berühmten Tastencode, und wer lange genug stillsteht, kommt ins Grübeln. Außerdem lohnt es sich, die Schilder am Wegesrand zu lesen.
 * **Schwierigkeitsgrade:** Wähle vor Schichtbeginn zwischen **Einfach**, **Mittel** und **Schwer** (weniger Herzen, schnellere Gegner, aber deutlich mehr Punkte).
 
 ## Starten & Installation
@@ -59,8 +68,11 @@ Das Spiel läuft komplett im Browser – ganz ohne Build-Tools, Bundler oder ext
 ## Technische Highlights
 
 * **Pixel-Art aus ASCII-Matrizen:** Alle Figuren, Gegner und Bosse sind als textbasierte Farbmatrix definiert, werden zur Laufzeit mit Licht-/Schattenkanten gerendert und im `SPRITE_CACHE` zwischengespeichert.
-* **Vorgerenderte Parallax-Kulissen:** `background.js` malt mehrschichtige Hintergründe inklusive Tiefenunschärfe vor dem Levelstart einmalig auf Offscreen-Canvases, während Rauch, Rotoren, Server-LEDs und Plasma-Ringe live animiert bleiben.
+* **Vorgerenderte Parallax-Kulissen:** `background.js` malt mehrschichtige Hintergründe inklusive Tiefenunschärfe vor dem Levelstart einmalig auf Offscreen-Canvases, während Rauch, Rotoren, Server-LEDs, Plasma-Ringe und blinzelnde Faultiere live animiert bleiben.
+* **Generierte Level mit Plattform-Routen:** Jedes Level wird aus einem festen Seed zusammengesetzt. Breite Abgründe werden dabei mit sprungbaren Plattform-Ketten überbrückt (Lückenbreite und Höhenunterschiede sind auf KAIs Sprungphysik abgestimmt), dazu kommen Hochwege mit Gegnern, Power-ups und Kaffee. Das Aussehen der Plattformen (Gitterrost, Kabeltrasse, Holzsteg, Gerüst, Akku-Zelle, Neon-Hex, Ast) hängt vom Theme des Levels ab.
+* **Bewegliche Level-Ereignisse:** Gewitter, Müllsäcke, Stromausfall, Hagel, Kranlast, Überspannung, Gravitationswelle und Mittagsschlaf laufen als zeitgesteuerte Ereignisse mit Vorwarnung. Sie sind in einer kleinen Tabelle (`LEVEL_EVENTS`) pro Level konfigurierbar.
+* **Bonuslevel mit Freischaltung:** Das Bonuslevel steht außerhalb der regulären Levelliste und wird nur über einen versteckten Fund im Spiel freigeschaltet.
 * **100 % Web Audio API:** Sämtliche Soundeffekte (vom Sprung bis zum Gewitterdonner) sowie die individuelle Geräuschkulisse jedes Levels werden live per Oszillatoren und Rauschfiltern synthetisiert – ganz ohne `.mp3`- oder `.wav`-Dateien.
 * **Retro-CRT-Effekt:** Geht die Motivation komplett aus, schaltet sich der Bildschirm stilecht wie ein alter Röhrenfernseher aus und wieder ein.
 
-*Hinweis aus der Rechtsabteilung: Bei der Entwicklung dieses Spiels wurden keine Kraftwerke beschädigt.*
+*Hinweis aus der Rechtsabteilung: Bei der Entwicklung dieses Spiels wurden weder Kraftwerke beschädigt noch Faultiere gestört. Hängende Faultiere dürfen sich allerdings auf Kopfsprung-Besucher freuen.*

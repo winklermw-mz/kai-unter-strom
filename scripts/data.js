@@ -12,7 +12,7 @@
         {
             title: "Konventionelle Kraftwerke",
             summary: "KMW betreibt mehrere konventionelle Kraftwerke, die eine zuverlässige Strom- und Wärmeversorgung sicherstellen. Das 2020 fertiggestellte Blockheizkraftwerk erzeugt mit zehn Gasmotoren Strom und Fernwärme und kann innerhalb weniger Minuten hochgefahren werden. Das Gas- und Dampfturbinenkraftwerk (GuD) auf der Ingelheimer Aue ist seit 2001 in Betrieb und erzeugt durch die Kombination von Gas- und Dampfturbine besonders effizient Strom. Das ältere Kombikraftwerk von 1977 dient heute als Netzreserve und wird bei Engpässen eingesetzt. Die Anlagen ergänzen erneuerbare Energien und sichern die Versorgung, wenn Wind und Sonne nicht ausreichend Energie liefern.",
-            bullets: 5,
+            bullets: 6,
         },
         {
             title: "Müllheizkraftwerke",
@@ -22,22 +22,22 @@
         {
             title: "Rechenzentrum",
             summary: "Das Rechenzentrum **Green Rocks** entsteht gemeinsam von KMW und dem norwegischen Unternehmen Green Mountain auf der Ingelheimer Aue. Auf 25.000 m² Grundstücksfläche werden drei Gebäude mit insgesamt 80 MW Leistung errichtet. Das Rechenzentrum soll besonders sicher und energieeffizient sein, indem alle wichtigen Systeme redundant vorhanden sind. Die Strom- und Notstromversorgung wird durch KMW-Kraftwerke gesichert. Zur Kühlung werden Rheinwasser, Dachkühlung und Fernwärme genutzt. Außerdem soll die entstehende Abwärme in das Mainzer Fernwärmenetz eingespeist werden, wodurch digitale Infrastruktur und nachhaltige Energieversorgung miteinander verbunden werden.",
-            bullets: 5,
+            bullets: 7,
         },
         {
             title: "Windparks",
             summary: "KMW engagiert sich gemeinsam mit seiner Tochtergesellschaft ALTUS renewables für den Ausbau erneuerbarer Energien, insbesondere der Windkraft. Das Unternehmen ist an 46 Windenergieanlagen beteiligt und verfügt über eine anteilige Leistung von 102,1 MW. Zusätzlich betreibt KMW seit 2020 einen Wind-to-Gas-Park in Brunsbüttel. Dort wird überschüssiger Windstrom mithilfe von Elektrolyse in Wasserstoff umgewandelt und dadurch speicherbar gemacht. Der Wasserstoff kann anschließend ins Erdgasnetz eingespeist werden. Ergänzend wird ein Batteriespeicher mit 2 MW Leistung genutzt. Damit trägt KMW durch Windenergie und moderne Speichertechnologien zur Energiewende bei.",
-            bullets: 4,
+            bullets: 6,
         },
         {
             title: "Campus",
             summary: "Der KMW Campus ist ein Zukunftsprojekt, das die Arbeitswelt bei KMW modernisieren soll. Bis voraussichtlich 2027 entsteht auf 16.000 m² ein gemeinsamer Standort für Werkstätten, Verwaltung und Technik. Ziel ist es, die Zusammenarbeit und den Austausch zwischen den verschiedenen Abteilungen zu verbessern. Dafür werden offene Kommunikationsbereiche, moderne Besprechungsräume und flexible Arbeitsplätze geschaffen. Gleichzeitig bleiben Rückzugsorte für konzentriertes Arbeiten erhalten. Der Campus soll den Teamgeist, das gegenseitige Verständnis und eine gemeinsame Unternehmenskultur stärken. Damit investiert KMW nicht nur in neue Gebäude, sondern auch in die Mitarbeiter und die Zukunft des Unternehmens.",
-            bullets: 3,
+            bullets: 5,
         },
         {
             title: "Batteriespeicher",
             summary: "KMW plant, bis 2027 einen großen Batteriespeicher mit 22 MW Leistung und 60 MWh Speicherkapazität zu errichten. Dieser soll überschüssigen Strom aus erneuerbaren Energien speichern und bei höherem Bedarf wieder ins Stromnetz einspeisen. Dadurch können Lastspitzen ausgeglichen und Netzschwankungen innerhalb weniger Sekunden abgefangen werden. Der Speicher besteht aus zwölf Batteriecontainern und soll die Versorgungssicherheit in Mainz und Wiesbaden verbessern. Gleichzeitig ist er ein wichtiger Bestandteil der KMW-Strategie 2030, da er die Energiewende unterstützt, CO₂-Emissionen reduzieren hilft und neue wirtschaftliche Möglichkeiten schafft.",
-            bullets: 6,
+            bullets: 8,
         },
         {
             title: "Eine mögliche Zukunft mit Fusionsenergie",
@@ -47,7 +47,7 @@
         {   // Bonuslevel (versteckt, nicht in der Levelübersicht)
             title: "Bonus: Das Faultierhaus",
             summary: "Bonuslevel geschafft! Das Faultierhaus ist kein Ort für Hektik: Hier gibt es Eukalyptus, Nebelduschen und die Erkenntnis, dass nicht jeder Dienstweg schnell sein muss. Mit dem KMW-Wissen aus den anderen Leveln hat dieses Level nichts zu tun – es ist ein Dankeschön an alle, die in jede Ecke geschaut haben. Zurück zur Ingelheimer Aue!",
-            bullets: 7,
+            bullets: 8,
         },
     ];
 
@@ -109,7 +109,7 @@
         platformColor: "#8a6a42",
         hazardType: 0,
         introMessage: "Anno 1899: Überall Kohle, zischender Dampf und jede Menge Ruß in der Luft. Strom ist hier noch purer Luxus für ein paar Glühbirnen und die Straßenbahn. Arbeitsschutz wird eher klein geschrieben – und von künstlicher Intelligenz ahnt zum Glück noch niemand etwas.",
-        signs: ["KOHLENLAGER", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN"]
+        signs: ["KOHLENLAGER", "AKTENLAGE: ZETTEL FOLGT", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN"]
     }, {
         name: "Konventionelle Kraftwerke",
         skyColors: ["#5aa2e0", "#8cc4f0", "#c8e4f8"],
@@ -119,7 +119,7 @@
         platformColor: "#c9a040",
         hazardType: 0,
         introMessage: "Willkommen auf der Ingelheimer Aue: Wo riesige Turbinen brummen, entstehen zuverlässig Strom, Fernwärme und heißer Dampf für die ganze Region. Mindestens genauso beeindruckend wie die Leistung der Anlagen ist allerdings der tägliche Berg an leeren Kaffeebechern in den Leitwarten.",
-        signs: ["GASTURBINE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
+        signs: ["GASTURBINE", "SICHERHEIT GEHT VOR: AUSSER BEI KAFFEE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
     }, {
         name: "Müllheizkraftwerk",
         platStyle: "grate",      // Optik der schwebenden Plattformen
@@ -132,7 +132,7 @@
         platformColor: "#7a6a60",
         hazardType: 1,
         introMessage: "Müllheizkraftwerk: Hier wird der Abfall von über 500.000 Menschen thermisch verwertet und ganz nebenbei in wertvolle Energie verwandelt. Ein heißes Pflaster für alles, was weg muss – und der perfekte Ort, um auch ein paar alte Altlasten endgültig loszuwerden.",
-        signs: ["MÜLLHEIZKRAFTWERK", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
+        signs: ["MÜLLHEIZKRAFTWERK", "BITTE NICHT IN DEN BUNKER SPRINGEN. WIRKLICH.", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
     }, {
         name: "Rechenzentrum Green Rocks",
         platStyle: "tray",      // Optik der schwebenden Plattformen
@@ -145,7 +145,7 @@
         platformColor: "#56616c",
         hazardType: 2,
         introMessage: "Rechenzentrum Green Rocks: Hightech trifft auf Nachhaltigkeit mit cleverer Rheinwasser-Kühlung und genug Abwärme, um mal eben 20.000 Haushalte zu beheizen. Ein echtes Vorzeigeprojekt für die digitale Zukunft – und regelmäßig ein äußerst beliebter Treffpunkt für motivierte Demonstranten.",
-        signs: ["GREEN ROCKS", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
+        signs: ["GREEN ROCKS", "ERROR 418: ICH BIN EINE TEEKANNE", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
     }, {
         name: "Windpark",
         platStyle: "plank",      // Optik der schwebenden Plattformen
@@ -158,7 +158,7 @@
         platformColor: "#a08050",
         hazardType: 2,
         introMessage: "Willkommen im Windpark: Hier oben weht endlich der frische Wind für die Energiewende! Während die gewaltigen Rotorblätter unermüdlich sauberen Strom aus der Luft zaubern, solltest du deine Frisur festhalten – und plötzliche Böen bitte nicht persönlich nehmen.",
-        signs: ["WINDPARK", "WIND-TO-GAS-PARK", "UMSPANNWERK: NICHT ANFASSEN", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
+        signs: ["WINDPARK", "WINDSTÄRKE 12: MÜTZE FESTHALTEN", "WIND-TO-GAS-PARK", "UMSPANNWERK: NICHT ANFASSEN", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
     }, {
         name: "Baustelle Campus",
         platStyle: "scaffold",      // Optik der schwebenden Plattformen
@@ -171,7 +171,7 @@
         platformColor: "#e8b020",
         hazardType: 2,
         introMessage: "Baustelle Campus: Kaum zu glauben, aber hier geht es endlich sichtbar weiter! Zwischen Kränen, Bauzäunen und fliegenden Schweißfunken wächst das neue Bürogebäude Stück für Stück in die Höhe. Also Helm auf, Bauch einziehen und bloß nicht über den Bauplan stolpern.",
-        signs: ["BAUSTELLE CAMPUS", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
+        signs: ["BAUSTELLE CAMPUS", "FERTIG IM FRÜHJAHR (WELCHES JAHR?)", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
     }, {
         name: "Batteriespeicher",
         platStyle: "cell",      // Optik der schwebenden Plattformen
@@ -184,7 +184,7 @@
         platformColor: "#3b3b3b",
         hazardType: 2,
         introMessage: "Batteriespeicher: Hinter diesen unscheinbaren Containern wartet geballte Energie geduldig auf ihren großen Auftritt im Stromnetz. Millionen Volt stehen hier jederzeit auf Abruf bereit – also bitte weder schütteln noch mit dem Metallschlüssel daran herumspielen.",
-        signs: ["BATTERIESPEICHER", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
+        signs: ["BATTERIESPEICHER", "BITTE NICHT AN DER BATTERIE LECKEN", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
     }, {
         name: "Fusionskraftwerk",
         platStyle: "hex",      // Optik der schwebenden Plattformen
@@ -198,7 +198,7 @@
         platformColor: "#3a506b",
         hazardType: 2,
         introMessage: "Anno 2050: Willkommen in der glänzenden Zukunft! Unser Fusionskraftwerk liefert endlich saubere Energie im Überfluss, der Kaffee wird quantengebrüht und die Autos haben tatsächlich fliegen gelernt – zumindest solange der Flugkorridor zwischen Mainz und Wiesbaden nicht wieder im Stau steckt.",
-        signs: ["FUSIONSREAKTOR", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
+        signs: ["FUSIONSREAKTOR", "IN 30 JAHREN FERTIG. WIE IMMER.", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
     }, {
         name: "Das Faultierhaus",
         platStyle: "branch",      // Optik der schwebenden Plattformen
@@ -214,7 +214,7 @@
         platformColor: "#8a6038",
         hazardType: 0,
         introMessage: "Bonuslevel: Willkommen im Faultierhaus! Hier hängt alles ein bisschen länger durch – die Äste, die Lianen und die Tiere sowieso. Manche Kollegen behaupten, das Verwaltungsgebäude würde genauso heißen, aber dieses hier ist das Original, mit echtem Eukalyptus. Vorsicht: Manche Faultiere hängen kopfüber über dem Weg und lassen sich fallen, sobald du darunter durchgehst. Und wer zu hastig durchs Gehege rennt, weckt den Chef.",
-        signs: ["FAULTIERHAUS", "BITTE NICHT FÜTTERN", "LEISE: HIER WIRD GESCHLAFEN", "IMMER MIT DER RUHE", "FÜTTERUNG: 6:30 UND 12:00"]
+        signs: ["FAULTIERHAUS", "GÄHN-RAUM: BITTE LEISE GÄHNEN", "BITTE NICHT FÜTTERN", "LEISE: HIER WIRD GESCHLAFEN", "FLUCHTWEG DURCH GEHEGE", "FÜTTERUNG: 6:30 UND 12:00"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
@@ -1611,7 +1611,7 @@
             ["IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
             ["Wissenslücke", "SKILL", "#9f5f2f", "#f0d090"],
             ["Status-quo", "2050", "#35608f", "#00f0ff"],
-            ["Ober-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"]
+            ["Chef-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"]
         ],
         NPCS = [
             [
@@ -1663,10 +1663,15 @@
             ["leaf", "rgba(40,110,50,.10)"]
         ],
         POWER_INFO = { 
-            turbo: ["T", "#ff8a1f", "Kaffee-Turbo"], 
-            helm: ["H", "#ffd33d", "Schutzhelm"], 
-            jump2: ["2", "#3a9ad9", "Doppelsprung"], 
-            bot: ["KI", "#3ddc84", "KI-Assistent"] 
+            // Kürzel, Farbe, Name, Dauer in Frames (helm: hält einen Treffer ab)
+            turbo: ["T", "#ff8a1f", "Kaffee-Turbo", 480], 
+            helm: ["H", "#ffd33d", "Schutzhelm", 1], 
+            jump2: ["2", "#3a9ad9", "Doppelsprung", 720], 
+            bot: ["KI", "#3ddc84", "KI-Assistent", 600],
+            magnet: ["M", "#e04a8a", "Daten-Magnet", 600],
+            slow: ["Z", "#8a4fbf", "Zeitlupe", 420],
+            glide: ["P", "#7ad0ff", "Papierflieger", 600],
+            x2: ["x2", "#ffb020", "Doppelte Punkte", 600]
         };
 
     window.KMW.data = {
