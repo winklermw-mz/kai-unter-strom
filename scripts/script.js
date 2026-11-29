@@ -553,7 +553,7 @@
         // Easter Egg: Wer lange nichts tut, schläft ein
         if (inputState.left || inputState.right || jumpBufferFrames > 0 || !player.onGround) idleFrames = 0; else idleFrames++;
         if (idleFrames > 540 && idleFrames % 100 == 0) spawnFloatingText(player.x + 8, player.y - 6, "Zzz…");
-        if (idleFrames == 1500 && !idleHinted) { idleHinted = 1; showBanner("Kai ist eingeschlafen. Willkommen im Faultierhaus!", 3000) }
+        if (idleFrames == 1500 && !idleHinted) { idleHinted = 1; showBanner("KAI ist eingeschlafen. Willkommen im Faultierhaus!", 3000) }
         // Power-ups
         for (const pickup of pickups)
             if (!pickup.collected && overlaps(pickup.x - 6, pickup.y - 6, 12, 12)) {
@@ -1605,7 +1605,7 @@
                 const now = new Date();
                 if (now.getMonth() == 10 && now.getDate() == 11 && !fastnachtShown) { // Easter Egg: Fastnachtsbeginn
                     fastnachtShown = 1;
-                    showBanner("Helau! Heute ist 11.11. – Kai hat Konfetti dabei!", 3500);
+                    showBanner("Helau! Heute ist 11.11. – KAI hat Konfetti dabei!", 3500);
                     for (let index = 0; index < 60; index++) particles.push({ x: player.x + 5 + Math.random() * 20 - 10, y: player.y - 8, vx: Math.random() * 3 - 1.5, vy: -Math.random() * 2.5, life: 50 + Math.random() * 40 | 0, color: ["#d52b2b", "#ffd84a", "#38bdf8", "#4ade80", "#fff"][index % 5] })
                 }
             };
@@ -2470,15 +2470,16 @@
     /* ===== Eingabe und Loop ===== */
     addEventListener("keydown", event => {
         const keyCode = event.code;
-        if (!isPaused) { // Easter Egg: Konami-Code aktiviert den Chef-Modus (alle Power-ups)
+        if (!isPaused) { // Easter Egg: Konami-Code aktiviert den Chef-Modus (alle Power-ups + Levelwahl)
             konamiIndex = keyCode == KONAMI[konamiIndex] ? konamiIndex + 1 : keyCode == KONAMI[0] ? 1 : 0;
             if (konamiIndex == KONAMI.length) {
                 konamiIndex = 0;
                 for (const key in powers) powers[key] = POWER_INFO[key][3];
                 hearts = 3;
+                levelNavContainer.style.display = "inline";
                 sfx.play("powerup");
                 burst(player.x + 5, player.y + 6, ["#ffd84a", "#ff4d6d", "#38bdf8", "#4ade80"], 30, 2.4);
-                showBanner("Chef-Modus: Dienstweg verkürzt! Alle Power-ups aktiv.", 3200)
+                showBanner("Chef-Modus: Dienstweg verkürzt! Alle Power-ups & Levelwahl aktiv.", 3200);
             }
         }
         if (keyCode == "Enter" && overlayCloseCallback) {
@@ -2526,20 +2527,42 @@
         querySelector("#nav").appendChild(button);
     }
 
+    const navElement = querySelector("#nav");
+    navElement.textContent = "";
+
+    const levelNavContainer = document.createElement("span");
+    levelNavContainer.id = "level-nav";
+    levelNavContainer.style.display = "none";
+    levelNavContainer.append("Level springen: ");
+
+    for (let levelIndex = 0; levelIndex < LEVEL_COUNT; levelIndex++) {
+        const button = document.createElement("button");
+        button.textContent = levelIndex + 1;
+        button.title = "Level " + (levelIndex + 1);
+        button.className = "level-button";
+        button.onclick = () => {
+            totalScore = Math.max(0, totalScore - levelScore);
+            totalTimeMs = Math.max(0, totalTimeMs - levelTimeMs);
+            startLevel(levelIndex);
+        };
+        levelNavContainer.appendChild(button);
+    }
+    navElement.appendChild(levelNavContainer);
+
     const soundButton = document.createElement("button");
     const updateSoundButton = () => {
         soundButton.textContent = sfx.isEnabled() ? "Ton: an" : "Ton: aus";
-        soundButton.setAttribute("aria-pressed", sfx.isEnabled() ? "true" : "false")
+        soundButton.setAttribute("aria-pressed", sfx.isEnabled() ? "true" : "false");
     };
     const toggleSound = () => {
         sfx.setEnabled(!sfx.isEnabled());
-        updateSoundButton()
+        updateSoundButton();
     };
     soundButton.title = "Soundeffekte und Hintergrundgeräusche an/aus (Taste M)";
     soundButton.className = "snd";
-    soundButton.onclick = () => { toggleSound(); soundButton.blur() };
+    soundButton.onclick = () => { toggleSound(); soundButton.blur(); };
     updateSoundButton();
-    querySelector("#nav").appendChild(soundButton);
+    navElement.appendChild(soundButton);
 
     let lastTimestamp = 0,
         accumulatedTimeMs = 0;

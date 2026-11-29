@@ -95,6 +95,10 @@ button:focus-visible {
     outline-offset: 2px
 }
 
+.level-button {
+    margin-right: 6px;
+}
+
 #w {
     position: relative
 }
