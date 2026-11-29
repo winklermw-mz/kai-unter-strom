@@ -1609,7 +1609,7 @@
                     for (let index = 0; index < 60; index++) particles.push({ x: player.x + 5 + Math.random() * 20 - 10, y: player.y - 8, vx: Math.random() * 3 - 1.5, vy: -Math.random() * 2.5, life: 50 + Math.random() * 40 | 0, color: ["#d52b2b", "#ffd84a", "#38bdf8", "#4ade80", "#fff"][index % 5] })
                 }
             };
-            showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><p><button id=go>Los geht’s (Enter)</button></p>", begin);
+            showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><div class=lvl-summary>" + pillar.summary.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</div><p><button id=go>Los geht’s (Enter)</button></p>", begin);
             querySelector("#go").onclick = begin
         })
     }
@@ -1624,11 +1624,9 @@
             "<div class=eb>" + (currentLevelIndex == BONUS_LEVEL ? "Bonuslevel" : "Level " + (currentLevelIndex + 1)) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
             "<p class=score-box>" +
-                "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + " (" + foundSecretsCount + " von " + secretRooms.length + " Geheimräumen)<br>" +
+                "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + "<br>" +
                 "<strong>Gesamt:</strong> " + totalScore + " Punkte in " + formatDuration(totalTimeMs) +
             "</p>" +
-            "<h2>" + pillar.summary + "</h2>" +
-            (nextLevelIndex == BONUS_LEVEL ? "<p>In deiner Tasche raschelt das goldene Faultier-Ticket. Es gilt für genau einen Besuch im Faultierhaus – ganz in Ruhe.</p>" : "") +
             "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : nextLevelIndex == BONUS_LEVEL ? "Zum Faultierhaus" : "Weiter zu Level " + (nextLevelIndex + 1)) + " (Enter)</button></p>",
             () => isLastLevel ? showGameCompleteOverlay() : startLevel(nextLevelIndex)
         );
@@ -1681,6 +1679,7 @@
             openedAt = performance.now();
         showOverlay(
             "<div class=credits-stage>" +
+                "<canvas class=tt-canvas></canvas><div class=tt-shade></div>" +
                 "<div class='credits-bar top'></div>" +
                 "<div class='credits-bar bottom'></div>" +
                 "<div class=credits-body></div>" +
@@ -1693,7 +1692,7 @@
             "<div class=credits-roll style='--cr-duration:" + rollSeconds + "s'>" +
                 "<div class=cr-spacer-top></div>" +
                 "<div class=cr-kicker>KMW präsentiert</div>" +
-                "<h1>KAI unter Strom ⚡</h1>" +
+                "<h1><span class=kai>KAI</span> unter Strom ⚡</h1>" +
                 "<div class=cr-kicker>Ein Rundgang durch Geschichte und Zukunft</div>" +
                 "<div class=cr-section>In den Rollen der Widersacher</div>" +
                 enemyCredits.html +
@@ -1705,7 +1704,8 @@
                 "<p class=cr-note>Bei den Dreharbeiten wurden keine Kraftwerk beschädigt.<br>Allen besiegten Gegnern geht es den Umständen entsprechend.</p>" +
                 "<div class=cr-spacer-bottom></div>" +
             "</div>";
-        body.querySelector(".credits-roll").addEventListener("animationend", showCreditsFinalScreen)
+        body.querySelector(".credits-roll").addEventListener("animationend", showCreditsFinalScreen);
+        backgrounds.prepare(currentLevelIndex, levelWidth).then(() => startBackdrop(overlayElement.querySelector(".tt-canvas"), currentLevelIndex, levelWidth, .22, false))
     }
 
     function showCreditsFinalScreen() {
@@ -1714,12 +1714,12 @@
         const skipHint = overlayElement.querySelector(".credits-skip");
         if (skipHint) skipHint.remove();
         body.innerHTML =
-            "<div class=credits-final>" +
+            "<div class=credits-final><div class='tt-panel tt-final'>" +
                 "<div class=eb>Rundgang abgeschlossen · Stufe: " + getDiff().label + "</div>" +
                 "<h1>KAI hat seinen Rundgang durch die Geschichte der KMW und ihrer Anlagen abgeschlossen</h1>" +
                 "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong> &nbsp;|&nbsp; ⏱ <strong>Gesamtzeit: " + formatDuration(totalTimeMs) + "</strong></p>" +
                 "<p><button id=ag>Nochmal spielen (Enter)</button></p>" +
-            "</div>";
+            "</div></div>";
         overlayCloseCallback = showTitleScreen;
         querySelector("#ag").onclick = showTitleScreen
     }
@@ -1751,6 +1751,44 @@
         return createSpritePreviewDataUrl(PLAYER_FRAME_IDLE, PLAYER_PALETTE, zoom || 1);
     }
 
+    // Animierte Spielkulisse hinter Titelbildschirm und Abspann: dieselben Parallax-Ebenen wie im Spiel, langsam durchgescrollt
+    let backdropFrame = 0, backdropLevel = -1;
+    function startBackdrop(canvas, levelIndex, width, speed, withKai) {
+        if (!canvas) return;
+        if (levelIndex != backdropLevel) { backdropLevel = levelIndex; backdropFrame = 0 }
+        const ctx = canvas.getContext("2d"), theme = LEVEL_THEMES[levelIndex],
+            still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches,
+            kaiHeight = PLAYER_FRAME_IDLE.length;
+        canvas.width = VIEW_WIDTH * RENDER_SCALE;
+        canvas.height = VIEW_HEIGHT * RENDER_SCALE;
+        const tick = () => {
+            if (!canvas.isConnected || overlayElement.style.display == "none") return; // Overlay wurde geschlossen oder ersetzt
+            if (!still) backdropFrame++;
+            const cameraX = (backdropFrame * speed) % Math.max(1, width - VIEW_WIDTH);
+            ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+            ctx.fillStyle = "#0b0e12";
+            ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+            backgrounds.draw(ctx, cameraX, backdropFrame, levelIndex, width);
+            ctx.fillStyle = theme.groundColor;
+            ctx.fillRect(0, GROUND_Y, VIEW_WIDTH, VIEW_HEIGHT - GROUND_Y);
+            ctx.fillStyle = theme.groundTopColor;
+            ctx.fillRect(0, GROUND_Y, VIEW_WIDTH, 3);
+            ctx.fillStyle = "rgba(0,0,0,.25)";
+            for (let x = -(cameraX % 20); x < VIEW_WIDTH; x += 20) ctx.fillRect(Math.round(x), GROUND_Y + 3, 1, VIEW_HEIGHT - GROUND_Y - 3);
+            if (withKai) { // KAI steht im Leerlauf am Rand und wippt leicht
+                const bob = backdropFrame >> 5 & 1, top = GROUND_Y - kaiHeight + 1 - bob;
+                PLAYER_FRAME_IDLE.forEach((row, rowIndex) => {
+                    for (let col = 0; col < row.length; col++) {
+                        const color = PLAYER_PALETTE[row[col]];
+                        if (color) { ctx.fillStyle = color; ctx.fillRect(14 + col, top + rowIndex, 1, 1) }
+                    }
+                })
+            }
+            requestAnimationFrame(tick)
+        };
+        tick()
+    }
+
     function showTitleScreen(instant) {
         sfx.ambience(-1);
         totalScore = 0;
@@ -1761,7 +1799,7 @@
         backgrounds.prepare(0, levelWidth);
         const kaiSrc = createPlayerPreviewDataUrl();
         const difficultyPickerHtml =
-            "<div class=diff-picker style='--i:6'>" +
+            "<div class=diff-picker>" +
             Object.entries(DIFFICULTIES).map(([key, cfg]) => {
                 const selected = key === currentDifficultyKey;
                 return "<div role=button tabindex=0 class=diff-kai data-diff='" + key + "' aria-pressed='" + (selected ? "true" : "false") + "'>" +
@@ -1773,23 +1811,30 @@
 
         showOverlay(
             "<div class='credits-stage title-stage" + (instant === true ? " still" : "") + "'>" +
+                "<canvas class=tt-canvas></canvas><div class=tt-shade></div>" +
                 "<div class='credits-bar top'></div>" +
                 "<div class='credits-bar bottom'></div>" +
                 "<div class=title-body><div class=title-inner>" +
                     "<div class=tt-kicker style='--i:0'>Das Abenteuer KMW</div>" +
-                    "<h1 style='--i:1'>KAI unter Strom ⚡</h1>" +
+                    "<h1 style='--i:1'><span class=kai>KAI</span> unter Strom ⚡</h1>" +
                     "<h2 class=tt-lead style='--i:2'>Begleite KAI auf seinem (mehr oder weniger) offiziellen Betriebsrundgang durch die Anlagen und Baustellen der KMW!</h2>" +
-                    "<div class=tt-rule style='--i:3'></div>" +
-                    "<p class=tt-text style='--i:4'>Von den verrußten Anfängen der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis hin zur Dauerbaustelle Campus und einer glänzenden Zukunftsvision im Jahr 2050: Jedes Level serviert dir ein weiteres Puzzleteil der KMW – ganz ohne langweilige PowerPoint-Präsentation.</p>" +
-                    "<p class=tt-pick style='--i:5'><strong>Wähle deinen KAI (und entscheide, wie viel Nervennahrung du gleich brauchst):</strong></p>" +
-                    difficultyPickerHtml +
-                    "<p class=tt-rules style='--i:7'>Zeig den Gegnern, wer hier das Hausrecht hat, und springe sie von oben an – nur beim Sicherheitsinspektor empfiehlt sich der taktische Angriff von hinten (wegen der Vorschriften!). Halte dich fern von tiefen Abgründen, heißem Dampf, offenen Flammen, Schweißfunken und übereifrigen Drohnen. Nutze Fähren und Aufzüge, beweise Mut auf bröckelnden Plattformen sowie Sprungfedern und staube Token für fette Bonuspunkte ab. Augen auf: Gut versteckt befindet sich in jedem Level ein geheimer Raum! Am Ende wartet jeweils ein Mini-Boss auf dein persönliches Feedback. Power-ups retten dir den Tag, aufsteigende Dampfsäulen dienen als Express-Lift nach oben, und wer ohne Pause Gegner plattmacht, kassiert satte Kombo-Punkte.</p>" +
-                    "<p class=tt-hint style='--i:8'>🕹 <small>Steuere KAI mit den Pfeiltasten durch den Dienstplan und hebe mit der Leertaste elegant ab.</small></p>" +
-                    "<p style='--i:9'><button id=go>Schicht beginnen (Enter)</button></p>" +
+                    "<div class='tt-panel' style='--i:3'>" +
+                        "<div class='tt-col tt-col-text'>" +
+                            "<p class=tt-text>Von den verrußten Anfängen der Stromerzeugung anno 1899 über unsere konventionellen Kraftwerke, das MHKW und das Rechenzentrum bis hin zur Dauerbaustelle Campus und einer glänzenden Zukunftsvision im Jahr 2050: Jedes Level serviert dir ein weiteres Puzzleteil der KMW – ganz ohne langweilige PowerPoint-Präsentation.</p>" +
+                            "<p class=tt-rules>Zeig den Gegnern, wer hier das Hausrecht hat, und springe sie von oben an – nur beim Sicherheitsinspektor empfiehlt sich der taktische Angriff von hinten (wegen der Vorschriften!). Halte dich fern von tiefen Abgründen, heißem Dampf, offenen Flammen, Schweißfunken und übereifrigen Drohnen. Nutze Fähren und Aufzüge, beweise Mut auf bröckelnden Plattformen sowie Sprungfedern und staube Token für fette Bonuspunkte ab. Augen auf: Gut versteckt befindet sich in jedem Level ein geheimer Raum! Am Ende wartet jeweils ein Mini-Boss auf dein persönliches Feedback. Power-ups retten dir den Tag, aufsteigende Dampfsäulen dienen als Express-Lift nach oben, und wer ohne Pause Gegner plattmacht, kassiert satte Kombo-Punkte.</p>" +
+                            "<p class=tt-hint>🕹 <small>Steuere KAI mit den Pfeiltasten durch den Dienstplan und hebe mit der Leertaste elegant ab.</small></p>" +
+                        "</div>" +
+                        "<div class='tt-col tt-col-pick'>" +
+                            "<p class=tt-pick><strong>Wähle deinen KAI (und entscheide, wie viel Nervennahrung du gleich brauchst):</strong></p>" +
+                            difficultyPickerHtml +
+                            "<p class=tt-start><button id=go>Schicht beginnen (Enter)</button></p>" +
+                        "</div>" +
+                    "</div>" +
                 "</div></div>" +
             "</div>",
             () => startLevel(0)
         );
+        startBackdrop(overlayElement.querySelector(".tt-canvas"), 0, levelWidth, .3, true);
         overlayElement.querySelectorAll(".diff-kai").forEach(el => {
             const selectDiff = () => {
                 currentDifficultyKey = el.getAttribute("data-diff");

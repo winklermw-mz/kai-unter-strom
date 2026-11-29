@@ -218,6 +218,16 @@ button:focus-visible {
     font-size: 16px;
 }
 
+/* Zusammenfassung im Level-Intro (gleiche Optik wie der Punktekasten) */
+.lvl-summary {
+    background: var(--bg);
+    border-left: 4px solid var(--rot);
+    padding: 10px 14px;
+    margin: 12px 0;
+    border-radius: 3px;
+    font-size: 15px;
+}
+
 .enemy-gallery {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -277,10 +287,11 @@ button:focus-visible {
     margin-left: 12px
 }
 
-/* ===== Titelbildschirm & Abspann (KMW Corporate Design) =====
-   Gemeinsame Bühne "credits-stage"; der Titelbildschirm ergänzt sie
-   um "title-stage". Farben kommen aus den :root-Variablen und passen
-   sich damit automatisch dem Dark Mode an. */
+/* ===== Titelbildschirm & Abspann (Spiel-Look) =====
+   Cinematischer Aufbau (Letterbox-Balken, Einblendungen, rollender Abspann) bleibt erhalten.
+   Optik wie im Spiel: animierte Pixel-Kulisse (Canvas) hinter dem Text, Pixel-Rahmen mit
+   abgeschnittenen Ecken, Banner-Schrift mit schwarzem Rand und der Button-Stil des Spiels.
+   Die Bühne ist immer dunkel, unabhängig vom Light/Dark-Mode der Seite. */
 
 /* Die Bühne liegt fixiert über allem – die Overlay-Karte darf dahinter nicht sichtbar sein */
 .card:has(.credits-stage) {
@@ -291,95 +302,192 @@ button:focus-visible {
 }
 
 .credits-stage {
-    /* Immer dunkel, unabhängig vom Light/Dark-Mode der Seite */
     --bg: #090b0f;
     --card: #12161d;
     --ink: #eceff3;
     --line: #2a313c;
     --sch: #b9c0cc;
+    --gelb: #ffd84a;
+    --stahl: #4b5262;
+    /* Pixel-Rahmen: --f = Füllung, --e = Rahmenfarbe */
+    --f: #12161d;
+    --e: #4b5262;
     position: fixed;
     inset: 0;
     z-index: 50;
     overflow: hidden;
-    background: linear-gradient(180deg, var(--bg) 0%, var(--card) 100%);
+    background: #0b0e12;
     color: var(--ink);
     font-family: inherit;
     animation: cr-fade-in 1.4s ease-out both
 }
 
-/* Cinemascope-Balken: schwarzer Rand ohne Border */
+/* Live gemalte Spielkulisse (gleiche Parallax-Ebenen wie im Spiel) */
+.tt-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges
+}
+
+/* Abdunklung für die Lesbarkeit: Vignette plus feine Röhren-Zeilen */
+.tt-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, .14) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at 50% 45%, rgba(6, 8, 12, .30) 0%, rgba(6, 8, 12, .80) 100%)
+}
+
+/* Cinemascope-Balken mit roter Kante (wie der Rahmen um das Spielfeld) */
 .credits-bar {
     position: absolute;
     left: 0;
     right: 0;
     height: 12vh;
     background: #000;
-    z-index: 3;
+    z-index: 4;
     animation: cr-bar 1.6s cubic-bezier(.2, .7, .2, 1) both
 }
 
 .credits-bar.top {
     top: 0;
+    border-bottom: 3px solid var(--rot);
     --cr-from: -12vh
 }
 
 .credits-bar.bottom {
     bottom: 0;
+    border-top: 3px solid var(--rot);
     --cr-from: 12vh
 }
 
 .credits-body {
     position: absolute;
     inset: 0;
-    z-index: 1
+    z-index: 2
 }
 
 .credits-skip {
     position: absolute;
     right: 3vw;
     bottom: calc(12vh + 14px);
-    z-index: 4;
+    z-index: 5;
+    padding: 4px 10px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 700;
     letter-spacing: .08em;
     color: var(--sch);
+    background: rgba(9, 11, 15, .8);
     animation: cr-fade-in 2s 3s ease-out both
 }
 
-/* Gemeinsame Typografie von Titelbildschirm und Abspann */
-.credits-stage h1 {
-    font-family: Montserrat, Arial, sans-serif;
-    font-weight: 800;
-    color: #e6edf3;
-    line-height: 1.1
-}
-
+/* ----- Pixel-Rahmen (abgeschnittene Ecken wie bei einer 8-Bit-Dialogbox) ----- */
+.tt-panel,
+.diff-kai,
+.credits-roll .cr-section,
+.credits-roll .cr-actor img,
+.credits-roll .cr-note,
+.credits-final .score-box,
 .cr-kicker,
 .tt-kicker {
-    font-size: clamp(11px, 1.6vw, 14px);
-    font-weight: 500;
+    border: 0;
+    border-radius: 0;
+    background: var(--f);
+    box-shadow:
+        0 -3px 0 0 var(--e), 0 3px 0 0 var(--e), -3px 0 0 0 var(--e), 3px 0 0 0 var(--e),
+        0 -6px 0 0 #000, 0 6px 0 0 #000, -6px 0 0 0 #000, 6px 0 0 0 #000
+}
+
+/* ----- Schrift im Stil der Spiel-Banner (weiß mit schwarzem Rand) ----- */
+.credits-stage h1 {
+    font-family: Montserrat, Arial, sans-serif;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #fff;
+    line-height: 1.05;
+    letter-spacing: .03em;
+    text-shadow:
+        -3px 0 0 #000, 3px 0 0 #000, 0 -3px 0 #000, 0 3px 0 #000,
+        -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000,
+        0 6px 0 #000, 3px 6px 0 #000, -3px 6px 0 #000
+}
+
+.credits-stage h1 .kai {
+    color: var(--gelb)
+}
+
+.outline,
+.title-stage .tt-lead,
+.credits-roll .cr-name,
+.credits-roll .cr-meta,
+.credits-roll .cr-quote {
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 2px 2px 0 #000
+}
+
+/* Kleine rote Etiketten */
+.cr-kicker,
+.tt-kicker {
+    --f: var(--rot);
+    --e: #8f1a1a;
+    display: inline-block;
+    margin: 6px 6px 1em;
+    padding: 5px 14px;
+    font-size: clamp(11px, 1.5vw, 13px);
+    font-weight: 700;
     letter-spacing: .14em;
     text-transform: uppercase;
-    color: var(--rot);
-    margin: 0 0 1.2em
+    color: #fff
 }
 
+/* ----- Buttons wie im Spiel: Pixel-Rahmen, kräftige Kante unten ----- */
 .credits-stage button {
-    font-size: clamp(13px, 1.8vw, 16px);
-    padding: 12px 28px
+    --f: var(--stahl);
+    --e: #373b45;
+    font: 800 clamp(13px, 1.7vw, 16px) Montserrat, Arial, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: #fff;
+    margin: 6px;
+    padding: 13px 26px;
+    border: 0;
+    border-radius: 0;
+    background: var(--f);
+    box-shadow:
+        inset 0 -5px 0 rgba(0, 0, 0, .35),
+        0 -3px 0 0 var(--e), 0 3px 0 0 var(--e), -3px 0 0 0 var(--e), 3px 0 0 0 var(--e),
+        0 -6px 0 0 #000, 0 6px 0 0 #000, -6px 0 0 0 #000, 6px 0 0 0 #000
 }
 
-.credits-stage button {
-    background: #4b5262;
-    border-bottom-color: #373b45
+.credits-stage #go,
+.credits-stage #ag {
+    --f: var(--rot);
+    --e: #8f1a1a;
+    animation: tt-pulse 1.1s steps(1) infinite
 }
 
 .credits-stage button:hover {
-    background: var(--rot);
-    border-bottom-color: #8f1a1a
+    --f: #ef4444;
+    --e: #8f1a1a;
+    transform: translateY(-2px)
 }
 
-/* --- Abspann: rollender Text --- */
+.credits-stage button:active {
+    transform: translateY(2px)
+}
+
+.credits-stage button:focus-visible {
+    outline: 3px solid var(--gelb);
+    outline-offset: 6px
+}
+
+/* ----- Abspann: rollender Text ----- */
 .credits-roll {
     position: absolute;
     left: 0;
@@ -387,74 +495,93 @@ button:focus-visible {
     top: 0;
     text-align: center;
     padding: 0 6vw;
+    background: linear-gradient(90deg, transparent 0, rgba(8, 10, 14, .62) 24%, rgba(8, 10, 14, .62) 76%, transparent 100%);
     animation: cr-roll var(--cr-duration, 40s) linear 1.2s both;
     will-change: transform
 }
 
 .credits-roll h1 {
-    font-size: clamp(28px, 6vw, 54px);
-    letter-spacing: .02em;
-    margin: 0 0 .3em;
-    text-shadow: 0 0 24px rgba(255, 216, 74, .45)
+    font-size: clamp(30px, 6.4vw, 60px);
+    margin: 0 0 .5em
 }
 
 .credits-roll .cr-section {
+    --f: var(--rot);
+    --e: #8f1a1a;
     display: inline-block;
-    font-size: clamp(11px, 1.6vw, 14px);
-    font-weight: 500;
-    letter-spacing: .14em;
+    font-size: clamp(12px, 1.8vw, 16px);
+    font-weight: 800;
+    font-family: Montserrat, Arial, sans-serif;
+    letter-spacing: .12em;
     text-transform: uppercase;
-    color: var(--rot);
-    margin: 14vh 0 5vh;
-    padding-top: 14px;
-    border-top: 3px solid var(--rot)
+    color: #fff;
+    margin: 14vh 6px 6vh;
+    padding: 10px 20px
 }
 
 .credits-roll .cr-actor {
-    margin: 0 auto 9vh;
+    margin: 0 auto 10vh;
     max-width: 520px
 }
 
 .credits-roll .cr-actor img {
+    --f: rgba(18, 22, 29, .94);
     display: block;
     width: auto;
     height: auto;
     max-width: none;
-    margin: 0 auto 12px;
-    padding: 10px 16px;
+    margin: 6px auto 20px;
+    padding: 14px 20px;
     image-rendering: pixelated;
-    image-rendering: crisp-edges;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-bottom: 4px solid var(--rot);
-    border-radius: 3px
+    image-rendering: crisp-edges
+}
+
+.credits-roll .cr-actor img.cr-hero {
+    --e: var(--gelb)
 }
 
 .credits-roll .cr-name {
-    font: 800 clamp(18px, 3.2vw, 28px) Montserrat, Arial, sans-serif;
+    font: 900 clamp(18px, 3.2vw, 28px) Montserrat, Arial, sans-serif;
     letter-spacing: .06em;
     text-transform: uppercase;
-    color: var(--sch)
+    color: #fff
 }
 
 .credits-roll .cr-meta {
-    font-size: clamp(11px, 1.6vw, 14px);
-    font-weight: 500;
+    font-size: clamp(11px, 1.7vw, 14px);
+    font-weight: 700;
     color: var(--sch);
-    margin-top: .4em
+    margin-top: .5em
 }
 
 .credits-roll .cr-quote {
-    font-size: clamp(12px, 1.8vw, 15px);
+    font-size: clamp(12px, 1.9vw, 15px);
+    font-weight: 700;
+    color: var(--gelb);
     margin-top: .7em
 }
 
 .credits-roll .cr-note {
+    --f: rgba(12, 15, 20, .9);
     font-size: clamp(11px, 1.6vw, 14px);
     color: var(--sch);
     margin: 14vh auto 0;
     max-width: 460px;
+    padding: 16px 22px;
     line-height: 1.6
+}
+
+/* Im Abspann stehen Etikett und Abschnittsbanner jeweils auf einer eigenen Zeile */
+.credits-roll .cr-kicker,
+.credits-roll .cr-section {
+    display: table;
+    margin-left: auto;
+    margin-right: auto
+}
+
+.credits-roll .cr-kicker {
+    margin-top: 6px;
+    margin-bottom: 1.4em
 }
 
 .credits-roll .cr-spacer-top {
@@ -465,38 +592,50 @@ button:focus-visible {
     height: 40vh
 }
 
-/* --- Abspann: Schlussbild --- */
+/* ----- Abspann: Schlussbild ----- */
 .credits-final {
     position: absolute;
     inset: 0;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    text-align: center;
     padding: 14vh 6vw;
-    gap: .6em;
     animation: cr-fade-in 1.6s ease-out both
 }
 
-.credits-final h1 {
-    font-size: clamp(20px, 3.6vw, 34px);
-    line-height: 1.2;
-    max-width: 760px;
-    margin: .2em 0
+.tt-final {
+    --f: rgba(14, 17, 23, .9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: .6em;
+    max-width: 720px;
+    padding: 26px 30px;
+    margin: 8px
+}
+
+.tt-final .eb {
+    color: var(--gelb);
+    font-weight: 700;
+    letter-spacing: .12em
+}
+
+.tt-final h1 {
+    font-size: clamp(18px, 3vw, 30px);
+    line-height: 1.25;
+    margin: .2em 0 .4em
 }
 
 .credits-final .score-box {
-    background: var(--card);
-    box-shadow: 0 4px 18px rgba(0, 0, 0, .12);
-    margin: .6em 0
+    --f: #0c0f14;
+    --e: var(--gelb);
+    margin: .8em 6px;
+    padding: 12px 18px;
+    color: #fff
 }
 
-/* --- Titelbildschirm --- */
-.title-stage {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 94%, transparent) 0%, color-mix(in srgb, var(--card) 97%, transparent) 100%)
-}
-
+/* ----- Titelbildschirm ----- */
 .title-stage.still,
 .title-stage.still * {
     animation: none !important
@@ -505,77 +644,96 @@ button:focus-visible {
 .title-stage .title-body {
     position: absolute;
     inset: 12vh 0;
-    z-index: 1;
+    z-index: 2;
     display: flex;
     overflow-y: auto;
-    padding: 2vh 6vw;
+    padding: 1vh 5vw;
     scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent
+    scrollbar-color: var(--stahl) transparent
 }
 
 .title-stage .title-inner {
     margin: auto;
     width: 100%;
-    max-width: 700px;
+    max-width: 940px;
     text-align: center
 }
 
 .title-stage .title-inner>* {
-    animation: tt-rise .9s cubic-bezier(.2, .7, .2, 1) calc(.8s + var(--i, 0) * .14s) both
+    animation: tt-rise .9s cubic-bezier(.2, .7, .2, 1) calc(.8s + var(--i, 0) * .16s) both
 }
 
 .title-stage .title-inner h1 {
-    font-size: clamp(34px, 7vw, 64px);
-    letter-spacing: .02em;
-    margin: 0 0 .3em;
-    text-shadow: 0 0 28px rgba(255, 216, 74, .5)
+    font-size: clamp(30px, min(6.2vw, 7.6vh), 62px);
+    margin: 0 0 .3em
 }
 
 .title-stage .tt-lead {
-    font-size: clamp(14px, 2vw, 18px);
-    font-weight: 500;
-    line-height: 1.55;
-    margin: 0 auto;
-    max-width: 620px
+    font-size: clamp(13px, min(1.9vw, 2.3vh), 18px);
+    font-weight: 700;
+    line-height: 1.45;
+    color: #fff;
+    margin: 0 auto 1.3em;
+    max-width: 940px;
+    text-wrap: balance
 }
 
-.title-stage .tt-rule {
-    width: 72px;
-    height: 4px;
-    margin: 1.8em auto;
-    background: var(--rot)
+/* Zweispaltige Dialogbox: links Auftrag und Regeln, rechts Auswahl und Start */
+.title-stage .tt-panel {
+    --f: rgba(12, 15, 20, .9);
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    margin: 8px auto;
+    max-width: 960px;
+    text-align: left
+}
+
+.title-stage .tt-col {
+    padding: min(18px, 2.2vh) 22px
+}
+
+.title-stage .tt-col-pick {
+    text-align: center;
+    border-left: 3px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center
 }
 
 .title-stage .tt-text,
 .title-stage .tt-rules {
-    font-size: clamp(12px, 1.5vw, 14px);
-    line-height: 1.75;
+    font-size: clamp(11px, min(1.15vw, 1.7vh), 13.5px);
+    line-height: 1.5;
     color: var(--sch);
-    margin: 0 auto;
-    max-width: 640px
+    margin: 0 0 .8em
+}
+
+.title-stage .tt-text {
+    color: var(--ink)
 }
 
 .title-stage .tt-pick {
-    font-size: clamp(12px, 1.6vw, 14px);
+    font-size: clamp(12px, 1.4vw, 14px);
     color: var(--ink);
-    margin: 2em auto 0;
-    max-width: 560px
+    margin: 0;
+    max-width: 320px
 }
 
 .title-stage .tt-hint {
-    font-size: clamp(11px, 1.4vw, 13px);
-    color: var(--sch);
-    margin: 1.6em 0 1.8em
+    font-size: clamp(11px, 1.3vw, 12.5px);
+    color: var(--gelb);
+    margin: 0
 }
 
-/* Schwierigkeitsauswahl: drei KAI-Karten */
+/* Schwierigkeitsauswahl: drei KAI-Karten auf Bodenfliesen */
 .title-stage .diff-picker {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    gap: 16px;
+    gap: 18px;
     flex-wrap: wrap;
-    margin: 1.2em 0 2em
+    margin: 1em 0 1em
 }
 
 .title-stage .diff-kai {
@@ -584,32 +742,29 @@ button:focus-visible {
     align-items: center;
     justify-content: flex-end;
     cursor: pointer;
-    padding: 12px 18px 10px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-bottom: 4px solid var(--line);
-    border-radius: 3px;
-    opacity: .8;
+    margin: 6px;
+    padding: 12px 16px 10px;
+    opacity: .85;
     user-select: none;
-    transition: opacity .2s, border-color .2s, box-shadow .2s, transform .2s
+    transition: opacity .15s, transform .15s
 }
 
 .title-stage .diff-kai:hover,
 .title-stage .diff-kai:focus-visible {
     opacity: 1;
-    border-bottom-color: var(--rot);
+    --e: var(--sch);
     transform: translateY(-2px)
 }
 
 .title-stage .diff-kai:focus-visible {
-    outline: 3px solid var(--rot);
-    outline-offset: 2px
+    outline: 3px solid var(--gelb);
+    outline-offset: 8px
 }
 
 .title-stage .diff-kai[aria-pressed=true] {
     opacity: 1;
-    border-color: var(--rot);
-    box-shadow: 0 4px 18px rgba(213, 43, 43, .2)
+    --e: var(--gelb);
+    --f: #1b1f27
 }
 
 .title-stage .diff-kai img {
@@ -617,6 +772,11 @@ button:focus-visible {
     margin-bottom: 8px;
     image-rendering: pixelated;
     image-rendering: crisp-edges
+}
+
+/* Der gewählte KAI wippt wie im Spiel im Leerlauf */
+.title-stage .diff-kai[aria-pressed=true] img {
+    animation: kai-bob 1s steps(1) infinite
 }
 
 /* KAI wächst mit der Schwierigkeit */
@@ -639,12 +799,37 @@ button:focus-visible {
     font-size: 12px;
     letter-spacing: .12em;
     text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 800;
     color: var(--sch)
 }
 
 .title-stage .diff-kai[aria-pressed=true] span {
-    color: var(--rot)
+    color: var(--gelb)
+}
+
+.title-stage .tt-start {
+    margin: 0
+}
+
+@media (max-width: 700px) {
+    .title-stage .tt-panel {
+        grid-template-columns: 1fr
+    }
+
+    /* Auf schmalen Bildschirmen zuerst Auswahl und Startknopf, dann der lange Text */
+    .title-stage .tt-col-pick {
+        order: -1;
+        border-left: 0;
+        border-bottom: 3px solid var(--line)
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .credits-stage #go,
+    .credits-stage #ag,
+    .title-stage .diff-kai[aria-pressed=true] img {
+        animation: none
+    }
 }
 
 @keyframes cr-fade-in {
@@ -665,4 +850,14 @@ button:focus-visible {
 @keyframes tt-rise {
     from { opacity: 0; transform: translateY(14px) }
     to { opacity: 1; transform: none }
+}
+
+@keyframes tt-pulse {
+    0%, 100% { filter: none }
+    50% { filter: brightness(1.18) }
+}
+
+@keyframes kai-bob {
+    0%, 100% { transform: none }
+    50% { transform: translateY(-3px) }
 }
