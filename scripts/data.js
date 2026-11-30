@@ -112,7 +112,7 @@
         platformColor: "#8a6a42",
         hazardType: 0,
         introMessage: "Anno 1899: Überall Kohle, zischender Dampf und jede Menge Ruß in der Luft. Strom ist hier noch purer Luxus für ein paar Glühbirnen und die Straßenbahn. Arbeitsschutz wird eher klein geschrieben – und von künstlicher Intelligenz ahnt zum Glück noch niemand etwas.",
-        signs: ["KOHLENLAGER", "AKTENLAGE: ZETTEL FOLGT", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN"]
+        signs: ["KOHLENLAGER", "SEHR STAUBIG HIER", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN"]
     }, {
         name: "Konventionelle Kraftwerke",
         skyColors: ["#5aa2e0", "#8cc4f0", "#c8e4f8"],
@@ -122,7 +122,7 @@
         platformColor: "#c9a040",
         hazardType: 0,
         introMessage: "Willkommen auf der Ingelheimer Aue: Wo riesige Turbinen brummen, entstehen zuverlässig Strom, Fernwärme und heißer Dampf für die ganze Region. Mindestens genauso beeindruckend wie die Leistung der Anlagen ist allerdings der tägliche Berg an leeren Kaffeebechern in den Leitwarten.",
-        signs: ["GASTURBINE", "SICHERHEIT GEHT VOR: AUSSER BEI KAFFEE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
+        signs: ["GASTURBINE", "SICHERHEIT GEHT VOR, AUSSER BEI KAFFEE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
     }, {
         name: "Müllheizkraftwerk",
         platStyle: "grate",      // Optik der schwebenden Plattformen
@@ -135,7 +135,7 @@
         platformColor: "#7a6a60",
         hazardType: 1,
         introMessage: "Müllheizkraftwerk: Hier wird der Abfall von über 500.000 Menschen thermisch verwertet und ganz nebenbei in wertvolle Energie verwandelt. Ein heißes Pflaster für alles, was weg muss – und der perfekte Ort, um auch ein paar alte Altlasten endgültig loszuwerden.",
-        signs: ["MÜLLHEIZKRAFTWERK", "BITTE NICHT IN DEN BUNKER SPRINGEN. WIRKLICH.", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "MÜLLBUNKER: NUR MIT BADGE"]
+        signs: ["MÜLLHEIZKRAFTWERK", "BITTE NICHT IN DEN BUNKER SPRINGEN. WIRKLICH.", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "KEINE VOLLEN GASFLASCHEN EINFÜLLEN"]
     }, {
         name: "Rechenzentrum Green Rocks",
         platStyle: "tray",      // Optik der schwebenden Plattformen
@@ -148,7 +148,7 @@
         platformColor: "#56616c",
         hazardType: 2,
         introMessage: "Rechenzentrum Green Rocks: Hightech trifft auf Nachhaltigkeit mit cleverer Rheinwasser-Kühlung und genug Abwärme, um mal eben 20.000 Haushalte zu beheizen. Ein echtes Vorzeigeprojekt für die digitale Zukunft – und regelmäßig ein äußerst beliebter Treffpunkt für motivierte Demonstranten.",
-        signs: ["GREEN ROCKS", "ERROR 418: ICH BIN EINE TEEKANNE", "JOINT VENTURE", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
+        signs: ["GREEN ROCKS", "ERROR 418: ICH BIN EINE TEEKANNE", "HJERTELIG VELKOMMEN!", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
     }, {
         name: "Windpark",
         platStyle: "plank",      // Optik der schwebenden Plattformen
@@ -161,7 +161,7 @@
         platformColor: "#a08050",
         hazardType: 2,
         introMessage: "Willkommen im Windpark: Hier oben weht endlich der frische Wind für die Energiewende! Während die gewaltigen Rotorblätter unermüdlich sauberen Strom aus der Luft zaubern, solltest du deine Frisur festhalten – und plötzliche Böen bitte nicht persönlich nehmen.",
-        signs: ["WINDPARK", "WINDSTÄRKE 12: MÜTZE FESTHALTEN", "WIND-TO-GAS-PARK", "UMSPANNWERK: NICHT ANFASSEN", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
+        signs: ["WINDPARK", "WINDSTÄRKE 12: MÜTZE FESTHALTEN", "WIND-TO-GAS-PARK", "ACHTUNG HOCHSPANNUNG", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
     }, {
         name: "Baustelle Campus",
         platStyle: "scaffold",      // Optik der schwebenden Plattformen
@@ -174,7 +174,7 @@
         platformColor: "#e8b020",
         hazardType: 2,
         introMessage: "Baustelle Campus: Kaum zu glauben, aber hier geht es endlich sichtbar weiter! Zwischen Kränen, Bauzäunen und fliegenden Schweißfunken wächst das neue Bürogebäude Stück für Stück in die Höhe. Also Helm auf, Bauch einziehen und bloß nicht über den Bauplan stolpern.",
-        signs: ["BAUSTELLE CAMPUS", "FERTIG IM FRÜHJAHR (WELCHES JAHR?)", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "SCHWEISSFUNKEN: ABSTAND HALTEN"]
+        signs: ["BAUSTELLE CAMPUS", "FERTIG IM FRÜHJAHR (WELCHES JAHR?)", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "ACHTUNG SCHWEISSARBEITEN"]
     }, {
         name: "Batteriespeicher",
         platStyle: "cell",      // Optik der schwebenden Plattformen
@@ -187,7 +187,7 @@
         platformColor: "#3b3b3b",
         hazardType: 2,
         introMessage: "Batteriespeicher: Hinter diesen unscheinbaren Containern wartet geballte Energie geduldig auf ihren großen Auftritt im Stromnetz. Millionen Volt stehen hier jederzeit auf Abruf bereit – also bitte weder schütteln noch mit dem Metallschlüssel daran herumspielen.",
-        signs: ["BATTERIESPEICHER", "BITTE NICHT AN DER BATTERIE LECKEN", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION: NICHT ANFASSEN"]
+        signs: ["BATTERIESPEICHER", "BITTE NICHT AN DER BATTERIE LECKEN", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION NICHT ANFASSEN"]
     }, {
         name: "Fusionskraftwerk",
         platStyle: "hex",      // Optik der schwebenden Plattformen
@@ -201,7 +201,7 @@
         platformColor: "#3a506b",
         hazardType: 2,
         introMessage: "Anno 2050: Willkommen in der glänzenden Zukunft! Unser Fusionskraftwerk liefert endlich saubere Energie im Überfluss, der Kaffee wird quantengebrüht und die Autos haben tatsächlich fliegen gelernt – zumindest solange der Flugkorridor zwischen Mainz und Wiesbaden nicht wieder im Stau steckt.",
-        signs: ["FUSIONSREAKTOR", "IN 30 JAHREN FERTIG. WIE IMMER.", "PLASMA-EINSCHLUSS: STABIL", "FLUGKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
+        signs: ["FUSIONSREAKTOR", "IN 10 JAHREN FERTIG. WIE IMMER.", "PLASMA-EINSCHLUSS STABIL", "FLUGAUTOKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
     }, {
         name: "Das Faultierhaus",
         platStyle: "branch",      // Optik der schwebenden Plattformen
@@ -217,7 +217,7 @@
         platformColor: "#8a6038",
         hazardType: 0,
         introMessage: "Bonuslevel: Willkommen im Faultierhaus! Hier hängt alles ein bisschen länger durch – die Äste, die Lianen und die Tiere sowieso. Manche Kollegen behaupten, das Verwaltungsgebäude würde genauso heißen, aber dieses hier ist das Original, mit echtem Eukalyptus. Vorsicht: Manche Faultiere hängen kopfüber über dem Weg und lassen sich fallen, sobald du darunter durchgehst. Und wer zu hastig durchs Gehege rennt, weckt den Chef.",
-        signs: ["FAULTIERHAUS", "GÄHN-RAUM: BITTE LEISE GÄHNEN", "BITTE NICHT FÜTTERN", "LEISE: HIER WIRD GESCHLAFEN", "FLUCHTWEG DURCH GEHEGE", "FÜTTERUNG: 6:30 UND 12:00"]
+        signs: ["FAULTIERHAUS", "BITTE LEISE GÄHNEN", "BITTE NICHT FÜTTERN", "EINTRETEN NICHT VOR 10 UHR", "AUFZUG AUSSER BETRIEB", "FÜTTERUNG: 6:30 UND 12:00"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
