@@ -46,12 +46,12 @@
         },
         {   // Bonuslevel (versteckt, nicht in der Levelübersicht)
             title: "Bonus: Das Faultierhaus",
-            summary: "Bonuslevel geschafft! Das Faultierhaus ist kein Ort für Hektik: Hier gibt es Eukalyptus, Nebelduschen und die Erkenntnis, dass nicht jeder Dienstweg schnell sein muss. Mit dem KMW-Wissen aus den anderen Leveln hat dieses Level nichts zu tun – es ist ein Dankeschön an alle, die in jede Ecke geschaut haben. Zurück zur Ingelheimer Aue!",
+            summary: "Bonuslevel erreicht! Das Faultierhaus ist kein Ort für Hektik: Hier gibt es Eukalyptus, Nebelduschen und die Erkenntnis, dass nicht jeder Dienstweg schnell sein muss. Mit dem KMW-Wissen aus den anderen Leveln hat dieses Level nichts zu tun – es ist ein Dankeschön an alle, die in jede Ecke geschaut haben.",
             bullets: 8,
         },
         {   // Geheimlevel 2: Protest vor dem Tor (freigeschaltet im Rechenzentrum)
             title: "Protest vor dem Tor",
-            summary: "Große Infrastrukturprojekte wie ein Rechenzentrum wecken Fragen: Wohin mit der Abwärme? Wie viel Wasser und Strom wird gebraucht? Was passiert mit der Fläche, und wie laut wird es? Wer kritisch nachfragt, hilft dabei, dass Projekte besser werden – deshalb gehören Information, Dialog und Beteiligung von Anfang an dazu. Dieses Geheimlevel nimmt die Kritik ernst und mit einem Augenzwinkern. Und am Ende zeigt sich: Gegen den Klimawandel stehen alle auf derselben Seite.",
+            summary: "Große Infrastrukturprojekte wie ein Rechenzentrum wecken Fragen: Wohin mit der Abwärme? Wie viel Wasser und Strom wird gebraucht? Was passiert mit der Fläche, und wie laut wird es? Wer kritisch nachfragt, hilft dabei, dass Projekte besser werden – deshalb gehören Information, Dialog und Beteiligung von Anfang an dazu. Dieses Geheimlevel nimmt die Kritik ernst, aber mit einem Augenzwinkern. Und am Ende zeigt sich: Gegen den Klimawandel stehen alle auf derselben Seite.",
             bullets: 6,
         },
     ];
