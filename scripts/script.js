@@ -37,11 +37,19 @@
         POWER_INFO
     } = KMW.data;
     // Bonuslevel „Faultierhaus“: steht am Ende der Listen, ist nicht in der Levelübersicht und wird über das Ticket im Geheimraum von Level 2 freigeschaltet
-    let bonusKeyFound = 0, bonusSeen = 0, fastnachtShown = 0, konamiIndex = 0, idleFrames = 0, idleHinted = 0,
-        events = { t: 0, strikes: [], fallers: [], blackout: 0, lowGrav: 0, nap: 0 };
-    const BONUS_RETURN_LEVEL = LEVEL_THEMES[BONUS_LEVEL].unlockedIn + 1,
-        getNextLevelIndex = levelIndex => levelIndex == BONUS_LEVEL ? BONUS_RETURN_LEVEL : levelIndex == LEVEL_THEMES[BONUS_LEVEL].unlockedIn && bonusKeyFound ? BONUS_LEVEL : levelIndex + 1,
-        getLevelLabel = levelIndex => levelIndex == BONUS_LEVEL ? "Bonuslevel" : "Level " + (levelIndex + 1) + "/" + LEVEL_COUNT;
+    const secretKeys = {}, secretSeen = {}; // Schlüssel (Ticket/Transparent) und besuchte Geheimlevel, je Level-Index bzw. Theme-Schlüssel
+    let fastnachtShown = 0, konamiIndex = 0, idleFrames = 0, idleHinted = 0,
+        events = { t: 0, strikes: [], fallers: [], chants: [], blackout: 0, lowGrav: 0, nap: 0, heat: 0 };
+    const isSecretLevel = levelIndex => !!LEVEL_THEMES[levelIndex].bonus,
+        PROTEST_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.key == "protest"),
+        FLUGBLATT = ENEMY_TYPES.findIndex(enemyType => enemyType.name == "Flugblatt"),
+        // Nach einem Geheimlevel geht es hinter dem Level weiter, in dem es freigeschaltet wurde; sonst führt ein gefundener Schlüssel dorthin
+        getNextLevelIndex = levelIndex => {
+            if (isSecretLevel(levelIndex)) return LEVEL_THEMES[levelIndex].unlockedIn + 1;
+            const secret = LEVEL_THEMES.findIndex((levelTheme, index) => levelTheme.bonus && levelTheme.unlockedIn == levelIndex && secretKeys[index]);
+            return secret >= 0 ? secret : levelIndex + 1
+        },
+        getLevelLabel = levelIndex => isSecretLevel(levelIndex) ? LEVEL_THEMES[levelIndex].hudLabel : "Level " + (levelIndex + 1) + "/" + LEVEL_COUNT;
     // Bewegliche Level-Ereignisse (Index = Level, 0-basiert): first = erstes Auftreten, every = Abstand in Frames
     // storm/surge = Blitzeinschläge (mit Vorwarnung), sacks/hail/crane = herabfallende Gegenstände, blackout = Stromausfall,
     // lowgrav = Gravitationswelle, nap = Mittagsschlaf (Gegner verlangsamt)
@@ -53,14 +61,15 @@
             5: { type: "crane", first: 700, every: 950 },
             6: { type: "surge", first: 800, every: 1200 },
             7: { type: "lowgrav", first: 900, every: 1400 },
-            8: { type: "nap", first: 800, every: 1500 }
+            8: { type: "nap", first: 800, every: 1500 },
+            [PROTEST_LEVEL]: { types: ["chant", "heat"], first: 600, every: 800 }
         },
         KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"],
         getSlowFactor = () => Math.min(powers.slow > 0 ? .5 : 1, events.nap > 0 ? .3 : 1);
     // Plattform-Level: In den späteren Leveln gibt es breite Abgründe, die nur über eine Plattform-Route überquert werden können (Anzahl je Level, 0 = keine).
     // Dazu kommen „Hochwege“ über dem Boden mit Items, Power-ups, Kaffee und Gegnern. Index = Level (0-basiert), Bonuslevel zuletzt.
-    const ROUTE_COUNT = [0, 0, 2, 2, 2, 2, 3, 4, 2],
-        SKY_COUNT = [0, 0, 2, 2, 3, 3, 3, 4, 2],
+    const ROUTE_COUNT = [0, 0, 2, 2, 2, 2, 3, 4, 2, 3],
+        SKY_COUNT = [0, 0, 2, 2, 3, 3, 3, 4, 2, 3],
         // Sonderplattformen: 0 = sicher, 1 = Warnung (Glühen beginnt), 2 = heiß / unter Strom
         platformHeat = platform => { const t = (frameTick + platform[0] * 3) % 240; return t < 120 ? 0 : t < 170 ? 1 : 2 },
         PLATFORM_STYLES = {
@@ -70,6 +79,7 @@
             scaffold: { hang: "#444a52", body: "#d9a21a", top: "#f2c94c", dark: "#3a3a3a", hot: "#ff6a1a" },
             cell: { hang: "#555", body: "#1d2a22", top: "#3ddc84", dark: "#0c1410", hot: "#ffe14a" },
             hex: { hang: "rgba(0,240,255,.35)", body: "#27346a", top: "#00f0ff", dark: "#141c3a", hot: "#ff2a85" },
+            placard: { hang: "#e8e2d0", body: "#cdb98a", top: "#efe3bc", dark: "#8a7a52", hot: "#ff6a1a" },
             branch: { hang: "#2f6b3a", body: "#6a4a2a", top: "#4f9a3a", dark: "#43301c", hot: "#ff6a1a" }
         },
         // Zeichnet eine schwebende, thematisch gestaltete Plattform (kind: "p" normal, "hot" glühend/elektrisch, "bounce" Sprungplattform)
@@ -77,8 +87,18 @@
             screenX = Math.round(screenX);
             const st = PLATFORM_STYLES[LEVEL_THEMES[currentLevelIndex].platStyle] || PLATFORM_STYLES.grate,
                 style = LEVEL_THEMES[currentLevelIndex].platStyle, heat = kind == "hot" ? platformHeat(platform) : 0;
-            drawRect(st.hang, screenX + 3, 0, 1, y);
-            drawRect(st.hang, screenX + w - 4, 0, 1, y);
+            if (style != "placard") {
+                drawRect(st.hang, screenX + 3, 0, 1, y);
+                drawRect(st.hang, screenX + w - 4, 0, 1, y)
+            } else { // Pappschild, getragen von zwei Luftballons
+                const colors = ["#e84a5f", "#38bdf8", "#ffd84a", "#4ade80"], base = (y + w) >> 1;
+                for (let k = 0; k < 2; k++) {
+                    const bx = screenX + (k ? w - 7 : 7), by = y - 17 - k * 4 + Math.round(Math.sin(frameTick / 26 + k + base) * 1.5);
+                    drawRect("rgba(255,255,255,.6)", bx, by + 5, 1, y - by - 5);
+                    drawCircle(colors[(base + k) % 4], bx, by, 5);
+                    drawRect("rgba(255,255,255,.6)", bx - 2, by - 3, 2, 2)
+                }
+            }
             drawRect("rgba(0,0,0,.35)", screenX - 1, y, w + 2, 9);
             drawRect(heat == 2 ? st.hot : st.body, screenX, y, w, 7);
             drawRect(heat ? (heat == 2 || frameTick >> 2 & 1 ? st.hot : st.top) : st.top, screenX, y, w, 2);
@@ -89,6 +109,7 @@
             else if (style == "scaffold") { for (let i = 0; i < w; i += 8) drawRect("#222", screenX + i, y + 3, Math.min(4, w - i), 3); drawRect(st.dark, screenX + 2, y + 7, 1, 4); drawRect(st.dark, screenX + w - 3, y + 7, 1, 4) }
             else if (style == "cell") { drawRect("#c0c8d0", screenX - 2, y + 1, 2, 3); drawRect("#c0c8d0", screenX + w, y + 1, 2, 3); drawRect("#3ddc84", screenX + w / 2 - 2, y + 3, 4, 2) }
             else if (style == "hex") { drawRect("rgba(0,240,255,.25)", screenX + 2, y + 7, w - 4, 2); for (let i = 4; i < w - 4; i += 12) drawRect("#ff2a85", screenX + i, y + 3, 2, 2) }
+            else if (style == "placard") { for (let i = 4; i < w - 6; i += 7) drawRect(["#d52b2b", "#2f9a4a", "#2a6aa8"][(i / 7 | 0) % 3], screenX + i, y + 3, 5, 2); drawRect("#a89868", screenX + w / 2 - 1, y + 5, 2, 2) }
             else if (style == "branch") { for (let i = 2; i < w - 2; i += 7) drawRect("#6fb04a", screenX + i, y - 2, 2, 2); drawRect(st.dark, screenX + 6, y + 3, 3, 2) }
             if (kind == "hot") {
                 if (heat == 2) {
@@ -112,8 +133,8 @@
         getEnemyHeight = enemyType => enemyType.rows.length * enemyType.scale;
 
     // Level 1-7 haben einen Mini-Boss, Level 8 den Endgegner (mehr Leben). Die Tür öffnet erst, wenn der Boss besiegt ist.
-    const getBossMaxHp = levelIndex => levelIndex == BONUS_LEVEL ? 5 : levelIndex == LEVEL_COUNT - 1 ? 10 : 4 + (levelIndex >> 1),
-        getBossLabel = levelIndex => levelIndex == LEVEL_COUNT - 1 ? "Endgegner" : "Mini-Boss";
+    const getBossMaxHp = levelIndex => levelIndex == PROTEST_LEVEL ? 9 : levelIndex == BONUS_LEVEL ? 5 : levelIndex == LEVEL_COUNT - 1 ? 10 : 4 + (levelIndex >> 1),
+        getBossLabel = levelIndex => levelIndex == LEVEL_COUNT - 1 || levelIndex == PROTEST_LEVEL ? "Endgegner" : "Mini-Boss";
 
     let currentDifficultyKey = "mittel";
     const getDiff = () => DIFFICULTIES[currentDifficultyKey] || DIFFICULTIES.mittel;
@@ -417,7 +438,7 @@
             pickup: roomPickup,
             cup: roomCup,
             // Verstecktes Ticket (nur in Level 2): schaltet das Bonuslevel „Faultierhaus“ frei
-            key: levelIndex == LEVEL_THEMES[BONUS_LEVEL].unlockedIn ? { x: roomStartX + Math.round(roomW * .6), y: platY - 27, collected: 0 } : null
+            key: LEVEL_THEMES.some(levelTheme => levelTheme.bonus && levelTheme.unlockedIn == levelIndex) ? { x: roomStartX + Math.round(roomW * .6), y: platY - 27, collected: 0, target: LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus && levelTheme.unlockedIn == levelIndex) } : null
         });
     }
 
@@ -479,16 +500,16 @@
                 }
             }
 
-            // Verstecktes Faultier-Ticket
+            // Versteckter Fund (Ticket bzw. Transparent): schaltet ein Geheimlevel frei
             if (room.key && !room.key.collected && overlaps(room.key.x - 6, room.key.y - 5, 12, 10)) {
                 room.key.collected = 1;
-                bonusKeyFound = 1;
+                secretKeys[room.key.target] = 1;
                 const pts = awardPoints(200);
                 fx.shake = 3;
                 sfx.play("powerup");
                 spawnFirework(room.key.x, room.key.y);
-                spawnFloatingText(room.key.x - 30, room.key.y - 12, "Faultier-Ticket! +" + pts);
-                showBanner("Goldenes Faultier-Ticket gefunden! Nach diesem Level geht es in ein geheimes Gehege …", 3600);
+                spawnFloatingText(room.key.x - 30, room.key.y - 12, "Geheimer Fund! +" + pts);
+                showBanner(LEVEL_THEMES[room.key.target].keyBanner, 3600);
             }
         }
     }
@@ -597,6 +618,11 @@
             if (boss.active) {
                 const diff = getDiff();
                 const phase = boss.hp <= 1 ? 3 : boss.hp <= Math.ceil(boss.maxHp * .6) ? 2 : 1;
+                if (currentLevelIndex == PROTEST_LEVEL && phase >= 2 && events.heat <= 0 && frameTick % 420 == 0) { // Klimawandel heizt ein
+                    events.heat = 240;
+                    sfx.play("gust");
+                    spawnFloatingText(player.x - 20, player.y - 26, "Hitzewelle!")
+                }
                 boss.dir = player.x + 5 < boss.x + boss.w / 2 ? -1 : 1;
                 boss.x = Math.max(boss.minX, Math.min(boss.maxX, boss.x + boss.dir * (.4 + .3 * phase) * diff.enemySpeedMult * getSlowFactor()));
                 boss.vy += .25;
@@ -654,7 +680,7 @@
             seededRandom = createSeededRng(levelIndex ? (levelIndex - 1) * 977 + 13 : 1899),
             isPastLevel = levelIndex == 0,
             isFinalLevel = levelIndex == LEVEL_COUNT - 1,
-            difficulty = levelIndex == BONUS_LEVEL ? 1 : Math.max(0, levelIndex - 1);
+            difficulty = levelIndex == PROTEST_LEVEL ? 3 : levelIndex == BONUS_LEVEL ? 1 : Math.max(0, levelIndex - 1);
         let bulletCount = Math.floor(PILLARS[levelIndex].bullets * DIFFICULTIES[currentDifficultyKey].bulletMult);
         
         levelWidth = 1500 + bulletCount * 420;
@@ -824,6 +850,7 @@
                 if (idx % 3 === 0) return 9;
                 return rngVal < .55 ? 7 : 8;
             }
+            if (levelIndex === PROTEST_LEVEL) return rngVal < .6 ? FLUGBLATT : 8;
             if (rngVal < .45) return 7;
             if (levelIndex === 1 || levelIndex === 2) return 8;
             if (levelIndex === 4 || levelIndex === 6) return 11;
@@ -837,7 +864,7 @@
             } else if (isFinalLevel) {
                 enemyTypeIndex = (index === bulletCount - 1) ? 5 : (index % 2 === 0 ? 9 : 7);
             } else {
-                enemyTypeIndex = levelIndex === BONUS_LEVEL ? [0, 1, 2, 3, 4, 6][index % 6] : (levelIndex === 6) ? 6 : levelIndex - 1;
+                enemyTypeIndex = levelIndex === PROTEST_LEVEL ? [3, 0, 1, 2, 6][index % 5] : levelIndex === BONUS_LEVEL ? [0, 1, 2, 3, 4, 6][index % 6] : (levelIndex === 6) ? 6 : levelIndex - 1;
             }
             spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
 
@@ -911,7 +938,7 @@
         // Hochwege: Plattform-Routen über dem Boden mit Items, Power-up, Kaffee und Gegnern (nur spätere Level)
         const skyUsed = [], skyPickups = [], skyCount = SKY_COUNT[levelIndex] || 0,
             skyPowers = Object.keys(POWER_INFO),
-            platformEnemyType = k => levelIndex === BONUS_LEVEL ? [0, 1, 2, 3][k % 4] : levelIndex === LEVEL_COUNT - 1 ? 9 : levelIndex === 6 ? 6 : ENEMY_TYPES[levelIndex - 1].canFly ? 8 : levelIndex - 1,
+            platformEnemyType = k => levelIndex === PROTEST_LEVEL ? [3, 0, 1, 2][k % 4] : levelIndex === BONUS_LEVEL ? [0, 1, 2, 3][k % 4] : levelIndex === LEVEL_COUNT - 1 ? 9 : levelIndex === 6 ? 6 : ENEMY_TYPES[levelIndex - 1].canFly ? 8 : levelIndex - 1,
             skyEnemyPlatforms = [];
         let cupMoved = 0;
         // Freiraum für einen Hochweg: durchgehender Boden darunter, keine Aufzüge/Federn/bröckelnden Plattformen/Items in der Nähe (Schilder, Hindernisse und Kaffee am Boden stören nicht)
@@ -1003,7 +1030,7 @@
             },
             mover = (x, y, w, axis, min, max, speed, style) => movingPlatforms.push({ x, y, w, axis, min, max, speed, dir: 1, dx: 0, dy: 0, style });
         skyUsed.forEach(range => used.push(range));
-        place([0, 1, 2, 0, 1, 2, 1, 1, 2][levelIndex], 190, x => {
+        place([0, 1, 2, 0, 1, 2, 1, 1, 2, 1][levelIndex], 190, x => {
             for (let k = 0; k < 3; k++) {
                 steamVents.push({ x: x + 20 + k * 70, phase: k * 70 });
                 platforms.push([x + 10 + k * 70, 64, 40]);
@@ -1013,7 +1040,7 @@
         if (levelIndex == 0) place(2, 130, x => mover(x, 138, 30, "x", x, x + 100, .7, "cart"));
         if (levelIndex == 1) place(3, 120, (x, index) => conveyors.push({ x, w: 120, dir: index % 2 ? -1 : 1 }));
         if (levelIndex == 2) place(2, 40, x => { mover(x, 110, 34, "y", 84, 130, .7, "grab"); tokens.push({ x: x + 17, y: 70, collected: 0 }) });
-        if (levelIndex == BONUS_LEVEL) place(3, 40, x => { mover(x, 110, 34, "y", 84, 130, .45, "vine"); tokens.push({ x: x + 17, y: 70, collected: 0 }) });
+        if (theme.moverStyle) place(3, 40, x => { mover(x, 110, 34, "y", 84, 130, .45, theme.moverStyle); tokens.push({ x: x + 17, y: 70, collected: 0 }) });
         if (levelIndex == 3) { place(3, 24, x => lasers.push({ x: x + 10 })); place(2, 100, (x, index) => windZones.push({ x, w: 100, dir: index % 2 ? -1 : 1 })) }
         if (levelIndex == 5) place(3, 190, (x, index) => pendulums.push({ x: x + 95, len: 120, speed: .03 + .005 * index, phase: index * 2 }));
         if (levelIndex == 6) place(3, 36, x => fences.push({ x, w: 34 }));
@@ -1024,7 +1051,7 @@
         if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - BOSS_SPRITES[levelIndex].frames[0].length, w: BOSS_SPRITES[levelIndex].frames[0][0].length - 4, h: BOSS_SPRITES[levelIndex].frames[0].length, hp: getBossMaxHp(levelIndex), maxHp: getBossMaxHp(levelIndex), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
         ambient = Array.from({ length: 40 }, () => ({ x: Math.random() * 320, y: Math.random() * 150, v: .5 + Math.random() }));
         powers = Object.fromEntries(Object.keys(POWER_INFO).map(key => [key, 0]));
-        events = { t: 0, strikes: [], fallers: [], blackout: 0, lowGrav: 0, nap: 0 };
+        events = { t: 0, strikes: [], fallers: [], chants: [], blackout: 0, lowGrav: 0, nap: 0, heat: 0 };
         idleFrames = 0;
         idleHinted = 0;
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 };
@@ -1080,6 +1107,18 @@
                 events.lowGrav = 420;
                 sfx.play("spring");
                 spawnFloatingText(player.x - 30, player.y - 26, "Gravitationswelle!")
+            } else if (type == "chant") { // Sprechchor: Parolen fliegen von rechts heran (bodennah zum Überspringen, eine in Sprunghöhe)
+                const words = ["NEIN!", "STOPP!", "HALT!", "DIALOG!", "FRAGEN!", "HEISS!"];
+                [GROUND_Y - 12, GROUND_Y - 12, GROUND_Y - 46].forEach((y, index) => {
+                    const word = words[Math.random() * words.length | 0];
+                    events.chants.push({ x: player.x + 300 + index * 85, y, word, w: word.length * 5 + 8, h: 11 })
+                });
+                sfx.play("npc");
+                spawnFloatingText(player.x - 20, player.y - 26, "Sprechchor!")
+            } else if (type == "heat") {
+                events.heat = 300;
+                sfx.play("gust");
+                spawnFloatingText(player.x - 20, player.y - 26, "Hitzewelle!")
             } else if (type == "nap") {
                 events.nap = 330;
                 sfx.play("npc");
@@ -1089,10 +1128,17 @@
 
     function updateEvents() {
         const cfg = LEVEL_EVENTS[currentLevelIndex];
+        if (events.heat > 0) events.heat--;
         if (!cfg || (boss && boss.active && boss.isAlive)) return;
         events.t++;
         const phase = events.t - cfg.first, slow = getSlowFactor(), safe = isInSecretRoom();
-        if (phase >= 0 && phase % cfg.every == 0) startEvent(cfg.type);
+        if (phase >= 0 && phase % cfg.every == 0) startEvent(cfg.types ? cfg.types[phase / cfg.every % cfg.types.length | 0] : cfg.type);
+        for (const chant of events.chants) {
+            chant.x -= 1.7 * slow;
+            if (!safe && overlaps(chant.x - chant.w / 2, chant.y - chant.h, chant.w, chant.h)) { damagePlayer(); chant.dead = 1 }
+            if (chant.x < player.x - 320) chant.dead = 1
+        }
+        events.chants = events.chants.filter(chant => !chant.dead);
         for (const strike of events.strikes) {
             strike.t++;
             if (strike.t == strike.warn) { fx.lightning = 4; sfx.play("thunder") }
@@ -1116,6 +1162,7 @@
         if (events.lowGrav > 0) events.lowGrav--;
         if (events.nap > 0) events.nap--
     }
+
 
     function drawEvents(cameraX) {
         const sx = x => Math.round(x - cameraX);
@@ -1146,8 +1193,25 @@
             else if (faller.kind == "sack") { drawRect("#6b4e2e", x - 6, faller.y - 9, 12, 9); drawRect("#9a7446", x - 6, faller.y - 9, 12, 2); drawRect("#3b2a18", x - 2, faller.y - 11, 4, 3) }
             else { drawRect("#e8a020", x - 7, faller.y - 12, 14, 12); drawRect("#222", x - 7, faller.y - 7, 14, 2); drawRect("#7a5010", x - 7, faller.y - 12, 14, 1) }
         }
+        for (const chant of events.chants) { // Sprechblasen
+            const x = sx(chant.x);
+            if (x < -30 || x > VIEW_WIDTH + 30) continue;
+            drawRect("#000", x - chant.w / 2 - 1, chant.y - chant.h - 1, chant.w + 2, chant.h + 2);
+            drawRect("#fff", x - chant.w / 2, chant.y - chant.h, chant.w, chant.h);
+            drawRect("#fff", x - 2, chant.y, 4, 2);
+            drawRect("#000", x - 3, chant.y, 1, 2); drawRect("#000", x + 2, chant.y, 1, 2);
+            context.font = "bold 6px Arial";
+            context.fillStyle = "#d52b2b";
+            context.fillText(chant.word, x - chant.w / 2 + 4, chant.y - 3)
+        }
+        if (events.heat > 0) { // Hitzewelle: orangefarbener Schleier und flimmernde Luft
+            const fade = Math.min(1, events.heat / 30, (300 - events.heat) / 30 + .3);
+            drawRect("rgba(255,110,30," + (.12 * fade).toFixed(3) + ")", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+            for (let k = 0; k < 6; k++) drawRect("rgba(255,255,255,.07)", (frameTick * 1.5 + k * 61) % (VIEW_WIDTH + 40) - 20, 20 + k * 22 + Math.round(Math.sin(frameTick / 9 + k) * 3), 40, 1)
+        }
         context.font = "bold 7px Arial";
         context.fillStyle = "#fff";
+        if (events.heat > 0) context.fillText("Hitzewelle", 130, 24);
         if (events.lowGrav > 0) {
             drawRect("rgba(150,100,255,.07)", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
             context.fillText("Gravitationswelle", 118, 24)
@@ -1282,7 +1346,7 @@
             } else if (crumbler.state == 2 && --crumbler.timer <= 0) crumbler.state = 0
         }
         for (const spring of springs) if (spring.cooldown > 0) spring.cooldown--; else if (spring.anim > 0) spring.anim--;
-        player.vx = (inputState.right - inputState.left) * 1.7 * (powers.turbo > 0 ? 1.5 : 1);
+        player.vx = (inputState.right - inputState.left) * 1.7 * (powers.turbo > 0 ? 1.5 : 1) * (events.heat > 0 ? .8 : 1);
         if (player.vx) player.direction = player.vx > 0 ? 1 : -1;
 
         if (jumpBufferFrames > 0) {
@@ -1593,10 +1657,10 @@
     }
 
     function startLevel(levelIndex) {
-        if (levelIndex == BONUS_LEVEL) { bonusKeyFound = 0; bonusSeen = 1 }
+        if (isSecretLevel(levelIndex)) { secretKeys[levelIndex] = 0; secretSeen[LEVEL_THEMES[levelIndex].key] = 1 }
         buildLevel(levelIndex);
         sfx.ambience(levelIndex);
-        const pillar = PILLARS[levelIndex], head = "<div class=eb>" + (levelIndex == BONUS_LEVEL ? "Bonuslevel · Geheimer Fund" : "Level " + (levelIndex + 1) + " von " + LEVEL_COUNT) + " · " + pillar.title + " · Stufe: " + getDiff().label + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1>";
+        const pillar = PILLARS[levelIndex], head = "<div class=eb>" + (isSecretLevel(levelIndex) ? LEVEL_THEMES[levelIndex].bonusLabel : "Level " + (levelIndex + 1) + " von " + LEVEL_COUNT) + " · " + pillar.title + " · Stufe: " + getDiff().label + "</div><h1>" + LEVEL_THEMES[levelIndex].name + "</h1>";
         showOverlay(head + "<p>Hintergründe werden gemalt …</p><div class=loadbar><i id=ldb></i></div>");
         backgrounds.prepare(levelIndex, levelWidth, fraction => { const bar = querySelector("#ldb"); if (bar) bar.style.width = Math.round(fraction * 100) + "%" }).then(() => {
             if (currentLevelIndex !== levelIndex) return;
@@ -1621,20 +1685,20 @@
             isLastLevel = currentLevelIndex == LEVEL_COUNT - 1,
             nextLevelIndex = getNextLevelIndex(currentLevelIndex);
         showOverlay(
-            "<div class=eb>" + (currentLevelIndex == BONUS_LEVEL ? "Bonuslevel" : "Level " + (currentLevelIndex + 1)) + " geschafft · Stufe: " + getDiff().label + "</div>" +
+            "<div class=eb>" + (isSecretLevel(currentLevelIndex) ? LEVEL_THEMES[currentLevelIndex].hudLabel : "Level " + (currentLevelIndex + 1)) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
             "<p class=score-box>" +
                 "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + "<br>" +
                 "<strong>Gesamt:</strong> " + totalScore + " Punkte in " + formatDuration(totalTimeMs) +
             "</p>" +
-            "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : nextLevelIndex == BONUS_LEVEL ? "Zum Faultierhaus" : "Weiter zu Level " + (nextLevelIndex + 1)) + " (Enter)</button></p>",
+            "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : isSecretLevel(nextLevelIndex) ? LEVEL_THEMES[nextLevelIndex].enterLabel : "Weiter zu Level " + (nextLevelIndex + 1)) + " (Enter)</button></p>",
             () => isLastLevel ? showGameCompleteOverlay() : startLevel(nextLevelIndex)
         );
         querySelector("#nx").onclick = overlayCloseCallback;
     }
 
     function buildEnemyCreditsHtml() {
-        const credits = ENEMY_TYPES.filter(enemyType => !enemyType.isSplitChild && (!enemyType.bonus || bonusSeen)).map(enemyType => {
+        const credits = ENEMY_TYPES.filter(enemyType => !enemyType.isSplitChild && (!enemyType.bonus || secretSeen[enemyType.bonus])).map(enemyType => {
             let extraTag = "";
             if (enemyType.aimDrone) extraTag = " · schießt";
             else if (enemyType.frontShield) extraTag = " · Schild vorn";
@@ -1660,9 +1724,9 @@
                 "<div class=cr-meta>" + LEVEL_THEMES[levelIndex].name + " · " + getBossMaxHp(levelIndex) + " ♡</div>" +
             "</div>";
         };
-        const indices = BOSSES.map((info, levelIndex) => levelIndex).filter(levelIndex => levelIndex != BONUS_LEVEL || bonusSeen),
-            finalIndices = indices.filter(levelIndex => levelIndex == LEVEL_COUNT - 1),
-            miniIndices = indices.filter(levelIndex => levelIndex != LEVEL_COUNT - 1);
+        const indices = BOSSES.map((info, levelIndex) => levelIndex).filter(levelIndex => !LEVEL_THEMES[levelIndex].bonus || secretSeen[LEVEL_THEMES[levelIndex].key]),
+            finalIndices = indices.filter(levelIndex => getBossLabel(levelIndex) == "Endgegner"),
+            miniIndices = indices.filter(levelIndex => getBossLabel(levelIndex) != "Endgegner");
         return {
             html: "<div class=cr-section>Die Mini-Bosse</div>" + miniIndices.map(bossCredit).join("") +
                 (finalIndices.length ? "<div class=cr-section>Der Endgegner</div>" + finalIndices.map(bossCredit).join("") : ""),
@@ -1793,8 +1857,8 @@
         sfx.ambience(-1);
         totalScore = 0;
         totalTimeMs = 0;
-        bonusKeyFound = 0;
-        bonusSeen = 0;
+        for (const key in secretKeys) delete secretKeys[key];
+        for (const key in secretSeen) delete secretSeen[key];
         buildLevel(0);
         backgrounds.prepare(0, levelWidth);
         const kaiSrc = createPlayerPreviewDataUrl();
@@ -1907,13 +1971,19 @@
                 const kx = sx(room.key.x),
                     ky = Math.round(room.key.y + Math.sin(frameTick / 14) * 2);
                 drawCircle("rgba(255,240,150," + (.2 + .1 * Math.sin(frameTick / 8)) + ")", kx, ky, 11);
-                drawRect("#a87d12", kx - 7, ky - 5, 14, 10);
-                drawRect("#ffd84a", kx - 6, ky - 4, 12, 8);
-                drawRect("#fff6c0", kx - 6, ky - 4, 12, 1);
-                drawRect("#3f9a52", kx - 2, ky - 2, 4, 4);
-                drawRect("#2f6b3a", kx - 1, ky - 1, 2, 2);
-                drawRect("#a87d12", kx - 8, ky - 1, 2, 2);
-                drawRect("#a87d12", kx + 6, ky - 1, 2, 2);
+                if (LEVEL_THEMES[room.key.target].keyArt == "banner") { // zusammengerolltes Protest-Transparent an zwei Stöcken
+                    drawRect("#8a6a3a", kx - 8, ky - 8, 2, 16); drawRect("#8a6a3a", kx + 6, ky - 8, 2, 16);
+                    drawRect("#f4f1e6", kx - 6, ky - 6, 12, 9); drawRect("#2f9a4a", kx - 6, ky - 6, 12, 2);
+                    drawRect("#d52b2b", kx - 1, ky - 3, 2, 4); drawRect("#d52b2b", kx - 1, ky + 1, 2, 1)
+                } else {
+                    drawRect("#a87d12", kx - 7, ky - 5, 14, 10);
+                    drawRect("#ffd84a", kx - 6, ky - 4, 12, 8);
+                    drawRect("#fff6c0", kx - 6, ky - 4, 12, 1);
+                    drawRect("#3f9a52", kx - 2, ky - 2, 4, 4);
+                    drawRect("#2f6b3a", kx - 1, ky - 1, 2, 2);
+                    drawRect("#a87d12", kx - 8, ky - 1, 2, 2);
+                    drawRect("#a87d12", kx + 6, ky - 1, 2, 2)
+                }
                 drawRect("#fff", kx + Math.cos(frameTick / 10) * 9, ky - 7 + Math.sin(frameTick / 10) * 3, 2, 2)
             }
         }
@@ -1988,6 +2058,15 @@
             const x = sx(mover.x), y = Math.round(mover.y);
             if (mover.style == "cart") { drawRect("#111", x + 3, y + 8, 5, 4); drawRect("#111", x + mover.w - 8, y + 8, 5, 4); drawRect("#1c1c1c", x + 2, y - 3, mover.w - 4, 3) }
             if (mover.style == "grab") { drawRect("#222", x + mover.w / 2, 0, 1, y); drawRect("#e8b020", x + mover.w / 2 - 3, y - 3, 7, 3) }
+            if (mover.style == "balloon") { // Ballon-Lift: Pappbrett an einem Luftballon-Strauß
+                drawRect("#cdb98a", x, y, mover.w, 8); drawRect("#efe3bc", x, y, mover.w, 2); drawRect("#8a7a52", x, y + 6, mover.w, 2);
+                for (let k = 0; k < 3; k++) {
+                    const bx = x + mover.w / 2 + (k - 1) * 8, by = y - 30 - k % 2 * 4;
+                    drawRect("rgba(255,255,255,.6)", bx, by + 5, 1, y - by - 5);
+                    drawCircle(["#e84a5f", "#38bdf8", "#ffd84a"][k], bx, by, 5);
+                    drawRect("rgba(255,255,255,.6)", bx - 2, by - 3, 2, 2)
+                }
+            }
             if (mover.style == "vine") {
                 drawRect("#7a5632", x, y, mover.w, 8); drawRect("#9a7446", x, y, mover.w, 2); drawRect("#5a3e22", x, y + 6, mover.w, 2);
                 drawRect("#2f6b3a", x + mover.w / 2, 0, 1, y); drawRect("#3f9a52", x + mover.w / 2 - 3, y - 3, 7, 2); drawRect("#6aad58", x + mover.w / 2 - 5, y - 2, 3, 2); drawRect("#6aad58", x + mover.w / 2 + 3, y - 2, 3, 2)
@@ -2081,6 +2160,7 @@
         ambient.forEach((p, index) => {
             if (kind == "ash") { p.y += .3 * p.v; p.x += Math.sin(frameTick / 40 + index) * .2 - .1; drawRect("rgba(40,35,30,.7)", p.x, p.y, 1 + index % 2, 1 + index % 2) }
             if (kind == "rain") { p.y += 4 * p.v; p.x -= 1; drawRect("rgba(200,220,255,.5)", p.x, p.y, 1, 5) }
+            if (kind == "confetti") { p.y += .45 * p.v; p.x += Math.sin(frameTick / 28 + index) * .6; drawRect(["#d52b2b", "#ffd84a", "#38bdf8", "#4ade80", "#fff"][index % 5], p.x, p.y, 2, 2) }
             if (kind == "leaf") { p.y += .4 * p.v; p.x += Math.sin(frameTick / 30 + index) * .5; drawRect(index % 2 ? "rgba(70,150,60,.8)" : "rgba(190,200,70,.8)", p.x, p.y, 3, 2) }
             if (kind == "ember") { p.y -= .5 * p.v; p.x += Math.sin(frameTick / 20 + index) * .3; drawRect(index % 2 ? "#ff8a1f" : "#ffd33d", p.x, p.y, 1 + index % 2, 1 + index % 2) }
             if (kind == "data") { p.y += 1.2 * p.v; drawRect(index % 2 ? "rgba(61,220,132,.6)" : "rgba(43,208,240,.6)", p.x, p.y, 1, 3) }
@@ -2223,6 +2303,12 @@
                     drawRect(isAlternateTile ? "#1c222a" : "#323b45", screenX, GROUND_Y + 3, TILE_SIZE, 2);
                     drawRect("#0f1419", screenX, GROUND_Y + 3, 1, 27);
                     for (let hole = 0; hole < 3; hole++) drawRect("#161c23", screenX + 4 + hole * 5, GROUND_Y + 10, 2, 2)
+                }
+                if (currentLevelIndex == PROTEST_LEVEL) { // Wiese der Aue mit Papierschnipseln
+                    drawRect(isAlternateTile ? "#6b5a3a" : "#7a6844", screenX, GROUND_Y + 3, TILE_SIZE, 2);
+                    drawRect("#4a3a24", screenX, GROUND_Y + 3, 1, 27);
+                    for (let blade = 0; blade < 3; blade++) drawRect(blade % 2 ? "#9fe06a" : "#58a83e", screenX + 2 + (worldX / TILE_SIZE * 7 + blade * 6) % 16, GROUND_Y - 3, 1, 3);
+                    if ((worldX / TILE_SIZE | 0) % 5 == 2) drawRect(["#fff", "#ffd84a", "#d52b2b"][(worldX / TILE_SIZE | 0) % 3], screenX + 6, GROUND_Y - 1, 3, 1)
                 }
                 if (currentLevelIndex == BONUS_LEVEL) {
                     drawRect(isAlternateTile ? "#5d4a30" : "#6e5838", screenX, GROUND_Y + 3, TILE_SIZE, 2);

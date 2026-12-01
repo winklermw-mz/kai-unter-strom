@@ -250,6 +250,15 @@
                 schedule(5, 11, () => noise(1.2, .05, "highpass", 4000, 6500, 0, ambienceGain));
                 schedule(4, 9, () => { const f = pick([2093, 2349, 2794]); arpeggio("sine", [f, f * 1.26, f * 1.12], .07, .09, .03, 0, ambienceGain) });
                 schedule(20, 38, () => { tone("sawtooth", 180, 110, .7, .03, 0, ambienceGain) })
+            },
+            // 9 Geheimlevel Protest: Stimmengewirr, Trommel, Trillerpfeifen, Applaus und Megafon
+            () => {
+                loopNoise("bandpass", 520, .06, .12, 150);
+                hum("sine", 55, .03, .5);
+                schedule(.45, .6, () => tone("sine", 110, 55, .12, .07, 0, ambienceGain));
+                schedule(6, 12, () => { tone("square", 3200, 3000, .5, .02, 0, ambienceGain); tone("square", 3400, 3100, .4, .015, .08, ambienceGain) });
+                schedule(9, 16, () => noise(1.1, .06, "bandpass", 1800, 900, 0, ambienceGain));
+                schedule(12, 22, () => { for (let i = 0; i < 3; i++) tone("sawtooth", 300 + i * 20, 240, .3, .025, i * .45, ambienceGain) })
             }
         ];
         const startAmbience = () => {

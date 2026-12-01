@@ -76,6 +76,29 @@
                 a.R(blink ? "#2e2118" : "#fff", x + 5 + sw, d.y + 11, 2, 1); a.R(blink ? "#2e2118" : "#fff", x + 9 + sw, d.y + 11, 2, 1);
                 a.R("#2a1a14", x + 7 + sw, d.y + 13, 2, 1)
             },
+            flag: (a, d, x) => { // Fahne weht im Wind
+                a.R("#555", x, d.y, 1, d.h);
+                for (let i = 0; i < 9; i++) a.R(d.c, x + 1 + i * 2, d.y + 1 + Math.round(Math.sin(a.t / 7 + i * .7 + d.s) * 1.5), 2, 7)
+            },
+            crowd: (a, d, x) => { // Demonstrierende mit Schildern, wippen im Takt
+                const skin = ["#f0c8a0", "#bb8964", "#f5c8a4", "#8c5a3c"], shirt = ["#d52b2b", "#2f9a4a", "#2a6aa8", "#e8b020", "#8a4fbf"], plates = ["#f4f1e6", "#ffd84a", "#9fd4ff"];
+                for (let i = 0; i < (d.n || 4); i++) {
+                    const px = x + i * 11 + (i % 2) * 3, bob = ((a.t >> 3) + i + d.s) & 1, y = d.y;
+                    a.R("#2f3a4a", px + 1, y - 5, 4, 5); a.R(shirt[(i + d.s) % 5], px, y - 11 + bob, 6, 7);
+                    a.R(skin[(i + d.s) % 4], px + 1, y - 15 + bob, 4, 4); a.R("#3a2a1a", px + 1, y - 16 + bob, 4, 1);
+                    if ((i + d.s) % 2 == 0) {
+                        a.R("#8a6a3a", px + 6, y - 27 + bob, 1, 14); a.R(plates[i % 3], px + 1, y - 31 + bob, 11, 7);
+                        a.R(shirt[(i + 1) % 5], px + 1, y - 31 + bob, 11, 1); a.R("rgba(0,0,0,.3)", px + 3, y - 28 + bob, 7, 1); a.R("rgba(0,0,0,.3)", px + 3, y - 26 + bob, 5, 1)
+                    } else a.R(skin[(i + d.s) % 4], px - 2, y - 14 - bob * 2, 2, 5)
+                }
+            },
+            balloon: (a, d, x) => { // Luftballon-Strauß schaukelt
+                const cols = ["#e84a5f", "#38bdf8", "#ffd84a", "#4ade80"];
+                for (let k = 0; k < 3; k++) {
+                    const by = d.y - 24 - k * 4 + Math.round(Math.sin(a.t / 30 + k + d.s) * 2), bx = x + (k - 1) * 7;
+                    a.R("rgba(255,255,255,.55)", bx, by + 5, 1, d.y - by - 5); a.disc(cols[(k + d.s) % 4], bx, by, 5); a.R("rgba(255,255,255,.6)", bx - 2, by - 3, 2, 2)
+                }
+            },
             crane: (a, d, x) => { const cx = x + Math.sin(a.t / 50 + d.s) * 45, sw = Math.sin(a.t / 20) * 4; a.R("#e8b020", cx, 46, 14, 9); a.R("#222", cx + 7, 55, 1, 30 + sw); a.R("#444", cx + 2, 84 + sw, 10, 6) },
             cable: (a, d, x) => { const l = 30 + Math.sin(a.t / 40 + d.s) * 8; a.R("#444", x, 14, 1, l); a.R("#e8b020", x - 4, 14 + l, 9, 5); a.R("#e84a5f", x - 2, 12 + l, 5, 2); a.R("#ffd33d", x - 1, 10 + l, 3, 2) },
             plasma: (a, d, x) => { // pulsierender Plasma-Torus, Magnetspulen liegen darüber

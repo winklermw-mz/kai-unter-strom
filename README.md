@@ -1,8 +1,6 @@
 # ⚡ KAI unter Strom – Das Abenteuer KMW
 
-![KAI](assets/kai.jpg)
-
-> **Keine** langweilige PowerPoint-Präsentation durch die Geschichte der KMW.
+> **Keine** langweilige PowerPoint-Präsentation durch die Anlagen und die Geschichte der KMW.
 
 Willkommen beim (mehr oder weniger) offiziellen Betriebsrundgang durch die Kraftwerke, Baustellen und Zukunftsvisionen der **Kraftwerke Mainz-Wiesbaden AG (KMW)**! Schlüpfe in die Arbeitsschuhe von **KAI**, setz den Schutzhelm auf und bahne dir deinen Weg von den verrußten Kohle-Anfängen anno 1899 bis zum Fusionskraftwerk im Jahr 2050.
 
@@ -22,7 +20,8 @@ Je weiter die Schicht voranschreitet, desto weniger Boden hast du unter den Fü�
 6. **Baustelle Campus** – Zwischen Kränen, Bauzäunen und Schweißfunken wächst das neue Bürogebäude. Helmpflicht, besonders wenn eine **Kranlast** ins Rutschen gerät! Baugerüst-Plattformen und Trampoline.
 7. **Batteriespeicher** – 22 MW geballte Energie in Containern. Bitte weder schütteln noch mit dem Metallschlüssel daran herumspielen. Akku-Zellen als Plattformen, manche davon stehen **unter Strom**, und bei **Überspannung** zucken gelbe Blitze durch die Halle.
 8. **Fusionskraftwerk (Anno 2050)** – Quantengebrühter Kaffee, fliegende Autos und der finale Showdown gegen den *Status-quo*. Neon-Plattformen, Plasma-Platten und eine **Gravitationswelle**, bei der KAI für ein paar Sekunden schwebt.
-9. **Bonuslevel** – Ein Faultierhaus wie im Zoo: Tropenhalle, Lianen, Moos und sehr gemächliche Dienstwege. Hier hängen Faultiere kopfüber an den Plattformen und lassen sich fallen, sobald du darunter hindurchgehst. Bei einem **Mittagsschlaf** dösen sogar die Gegner. Wer es findet, wird es nicht bereuen. Wie man hineinkommt? Das verraten wir nicht.
+9. **Bonuslevel 1** – Ein Faultierhaus wie im Zoo: Tropenhalle, Lianen, Moos und sehr gemächliche Dienstwege. Hier hängen Faultiere kopfüber an den Plattformen und lassen sich fallen, sobald du darunter hindurchgehst. Bei einem **Mittagsschlaf** dösen sogar die Gegner. Wer es findet, wird es nicht bereuen. Wie man hineinkommt? Das verraten wir nicht.
+10. **Bonuslevel 2** – Vor dem Baustellentor ist heute Demo: Transparente, Trillerpfeifen, Luftballons und Pappschilder als Plattformen. Die Nachbarschaft hat Fragen, und die Parolen fliegen dir um die Ohren. Bei einer Hitzewelle wird Kai langsamer, und am Ende wartet ein Gegner, der alle auf dieselbe Seite bringt. Auch hier gilt: Wie man hineinkommt, bleibt geheim.
 
 ## Steuerung & Spielregeln
 
@@ -75,4 +74,4 @@ Das Spiel läuft komplett im Browser – ganz ohne Build-Tools, Bundler oder ext
 * **100 % Web Audio API:** Sämtliche Soundeffekte (vom Sprung bis zum Gewitterdonner) sowie die individuelle Geräuschkulisse jedes Levels werden live per Oszillatoren und Rauschfiltern synthetisiert – ganz ohne `.mp3`- oder `.wav`-Dateien.
 * **Retro-CRT-Effekt:** Geht die Motivation komplett aus, schaltet sich der Bildschirm stilecht wie ein alter Röhrenfernseher aus und wieder ein.
 
-*Hinweis aus der Rechtsabteilung: Bei der Entwicklung dieses Spiels wurden weder Kraftwerke beschädigt noch Faultiere gestört. Hängende Faultiere dürfen sich allerdings auf Kopfsprung-Besucher freuen.*
+*Hinweis aus der Rechtsabteilung: Bei der Entwicklung dieses Spiels wurden weder Kraftwerke beschädigt noch Faultiere gestört.*

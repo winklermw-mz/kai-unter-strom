@@ -49,6 +49,11 @@
             summary: "Bonuslevel geschafft! Das Faultierhaus ist kein Ort für Hektik: Hier gibt es Eukalyptus, Nebelduschen und die Erkenntnis, dass nicht jeder Dienstweg schnell sein muss. Mit dem KMW-Wissen aus den anderen Leveln hat dieses Level nichts zu tun – es ist ein Dankeschön an alle, die in jede Ecke geschaut haben. Zurück zur Ingelheimer Aue!",
             bullets: 8,
         },
+        {   // Geheimlevel 2: Protest vor dem Tor (freigeschaltet im Rechenzentrum)
+            title: "Protest vor dem Tor",
+            summary: "Große Infrastrukturprojekte wie ein Rechenzentrum wecken Fragen: Wohin mit der Abwärme? Wie viel Wasser und Strom wird gebraucht? Was passiert mit der Fläche, und wie laut wird es? Wer kritisch nachfragt, hilft dabei, dass Projekte besser werden – deshalb gehören Information, Dialog und Beteiligung von Anfang an dazu. Dieses Geheimlevel nimmt die Kritik ernst und mit einem Augenzwinkern. Und am Ende zeigt sich: Gegen den Klimawandel stehen alle auf derselben Seite.",
+            bullets: 6,
+        },
     ];
 
     // Name des Geheimraums auf einer erhöhten Plattform je Level
@@ -61,7 +66,8 @@
         "Altes Bau-Archiv",
         "Versteckter Zell-Tresor",
         "Verstecktes Plasma-Labor",
-        "Geheime Futterkammer"
+        "Geheime Futterkammer",
+        "Verstecktes Pappschilder-Lager"
     ];
 
     // Wählbare Schwierigkeitsgrade
@@ -207,8 +213,15 @@
         platStyle: "branch",      // Optik der schwebenden Plattformen
         platSpecial: ["crumble"],   // Sonderplattformen in den Plattform-Routen: hot = glüht/steht unter Strom, crumble = bricht weg
         platBounce: 1,   // 1 = Hochwege mit Sprungplattform und Bonus-Plattform
+        key: "faultier",
         bonus: 1,
         unlockedIn: 1,
+        hudLabel: "Bonuslevel",
+        bonusLabel: "Bonuslevel · Geheimer Fund",
+        enterLabel: "Zum Faultierhaus",
+        keyArt: "ticket",
+        keyBanner: "Goldenes Faultier-Ticket gefunden! Nach diesem Level geht es in ein geheimes Gehege …",
+        moverStyle: "vine",
         startSign: "FAULTIERHAUS · BONUS",
         skyColors: ["#3f7a52", "#76b36c", "#c6e3a4"],
         groundColor: "#5e4a32",
@@ -218,6 +231,29 @@
         hazardType: 0,
         introMessage: "Bonuslevel: Willkommen im Faultierhaus! Hier hängt alles ein bisschen länger durch – die Äste, die Lianen und die Tiere sowieso. Manche Kollegen behaupten, das Verwaltungsgebäude würde genauso heißen, aber dieses hier ist das Original, mit echtem Eukalyptus. Vorsicht: Manche Faultiere hängen kopfüber über dem Weg und lassen sich fallen, sobald du darunter durchgehst. Und wer zu hastig durchs Gehege rennt, weckt den Chef.",
         signs: ["FAULTIERHAUS", "BITTE LEISE GÄHNEN", "BITTE NICHT FÜTTERN", "EINTRETEN NICHT VOR 10 UHR", "AUFZUG AUSSER BETRIEB", "FÜTTERUNG: 6:30 UND 12:00"]
+    }, {
+        name: "Demo auf der Aue",
+        key: "protest",
+        platStyle: "placard",
+        platSpecial: ["crumble"],
+        platBounce: 1,
+        bonus: 1,
+        unlockedIn: 3,
+        hudLabel: "Geheimlevel",
+        bonusLabel: "Geheimlevel · Geheimer Fund",
+        enterLabel: "Zur Demo",
+        keyArt: "banner",
+        keyBanner: "Protest-Transparent gefunden! Vor dem Tor wird demonstriert – nach diesem Level schaust du vorbei …",
+        moverStyle: "balloon",
+        startSign: "DEMO AUF DER AUE",
+        skyColors: ["#7fb8e6", "#b8dcf0", "#f4eed0"],
+        groundColor: "#6b5a3a",
+        groundTopColor: "#7bbf4a",
+        liquidColor: "#3a7ab0",
+        platformColor: "#cdb98a",
+        hazardType: 0,
+        introMessage: "Geheimlevel: Vor dem Baustellentor der Aue ist heute Demo! Transparente, Trillerpfeifen und Sprechchöre: Die Nachbarschaft hat Fragen zum Rechenzentrum. Hör zu, weiche den Parolen aus und beweise, dass Zuhören die beste Kühlung für heiße Gemüter ist. Aber Vorsicht: Hinter allem lauert ein Gegner, der mit niemandem verhandelt.",
+        signs: ["DEMO AUF DER AUE", "WIR HABEN FRAGEN. UND PAPPE.", "RECHEN MIT UNS, NICHT GEGEN UNS", "KÜHLWASSER, WOHIN DAMIT?", "ABWÄRME NUTZEN, NICHT NUR LOBEN", "AUCH DER FUCHS DARF MITREDEN", "DIALOG STATT DAUERDRUCK", "TRILLERPFEIFEN: AUSGABE AM ZELT"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
@@ -565,7 +601,7 @@
     }, {
         // Gegner Bonuslevel: gemächliches Faultier mit Kaffeetasse und Dienstausweis (kleine Anspielung auf die Verwaltung)
         name: "Faultier",
-        bonus: 1,
+        bonus: "faultier",
         speed: .3,
         maxHp: 2,
         points: 200,
@@ -592,6 +628,40 @@
             "...aaappppaaa.......",
             "...caacccccaa.......",
             "...j.j....j.j.......",
+            "...................."
+        ]
+    }, {
+        // Gegner Geheimlevel "Protest": fliegendes Flugblatt mit lauter Schlagzeile
+        name: "Flugblatt",
+        bonus: "protest",
+        speed: .8,
+        canFly: 1,
+        maxHp: 1,
+        points: 200,
+        defeatMessage: "Gelesen und abgeheftet!",
+        tauntMessage: "Extrablatt! Extrablatt!",
+        scale: 1,
+        palette: { w: "#f4f1e6", k: "#7a7565", f: "#d8d2bd", r: "#d52b2b", e: "#ffffff", d: "#1a1a1a", g: "#2f9a4a" },
+        rows: [
+            "....................",
+            "....................",
+            "....kkkkkkkkkkkk....",
+            "....kwwwwwwwfffk....",
+            "....kwrrrrrwffkk....",
+            "....kwrrrrrwkkwk....",
+            "...wkwwwwwwwwwwkw...",
+            "..wkkwddwwwwddwkkw..",
+            ".wk.kweeewweeewk.kw.",
+            ".k..kweddwwddewk..k.",
+            "....kwedewwedewk....",
+            "....kwwwwwwwwwwk....",
+            "....kwwwwwwwwwwk....",
+            "....kwwwrrrrwwwk....",
+            "....kwwwrddrwwwk....",
+            "....kwwwrrrrwwwk....",
+            "....kwggggggggwk....",
+            "....kkkkkkkkkkkk....",
+            "....................",
             "...................."
         ]
     }];
@@ -1602,6 +1672,95 @@
                     "........kj.kj.kj.....kj.kj.kj..........."
                 ]
             ]
+        },
+        {   // Klimawandel (Endgegner Geheimlevel "Protest", 40x40)
+            palette: { x: "#ff9a1f", o: "#2f7fd0", O: "#1f5fa8", l: "#3fa04a", L: "#2c7a38", w: "#f4fbff", i: "#8fd0ff", e: "#ffffff", p: "#111111", b: "#ffffff", d: "#1a1a1a", z: "#7a1f1f", h: "#f4f4f4", m: "#c4c4cc", r: "#e02424", F: "#ffd84a", f: "#ff6a1a" },
+            frames: [
+                [
+                    "................F.......F...............",
+                    ".................F.....F................",
+                    ".................F.....F.......f........",
+                    ".........f.......F.....F......f.........",
+                    "..........f.....wwwwwwww......F.........",
+                    "..........FF.wwwwwwwwwwwwww..FF.........",
+                    "..f........FwwwwwwwwwwwwwwwwF...........",
+                    "...F.......xwwwwwwwwwwwwwwwwx........f..",
+                    "....FF...xxoowwwwwwwwwwwwwwooxx....Ff...",
+                    ".....FF.xxooooiiwwiiwwwiioiiooxx..FF....",
+                    ".......xllllooiiooiioooiiliilloxxi......",
+                    ".......lllllloiioooooooiiliillloxi......",
+                    "......xillLLloiiooooooliiLiiLLLlox......",
+                    ".....xlilLLLLlooiooooollLLLLLLLLoox.....",
+                    "fF...xllLLLLLddooooooooliLddLLLLoox....F",
+                    "..FFxxllLLLLLLoddoooooooddLLLLLoooxxFFF.",
+                    "....xollLLLLLeeeeddoooddeeeeooooooox....",
+                    "....xoolLLLLLeepppeoooeepppeolloooox....",
+                    "....xoollLLLLeepbpeoooeepbpellllooox....",
+                    "....xooollllleepppeoooeepppellllloox....",
+                    "....xoooolllleeeeeeoooeeeeeellllloox....",
+                    "FFFFxoooolllllloooooooooooollllllooxFFFF",
+                    "....xoooollldlloooooooooooolllllloox....",
+                    "....xoooolllllloooooooooooolllllloox....",
+                    "....xooooollllooooooorrrroolllllloox....",
+                    "....xoooooooooooooooorrrrmmmmmmmmmmmmhh.",
+                    "....xxoooooooodddddddrrrrrrrrrrrhhhhhhh.",
+                    "..FFFxoooooooodzzzzzzrrrrmmmmmmmmmmmmhh.",
+                    "FF...xooooooooddddddddddddOOOOOOoox....F",
+                    "......xoooooooooooooooooOOOOOOOoox......",
+                    ".......xooooooooooooooOOOOOOOOoox.......",
+                    ".......xxooooooOOOOOOOOOOOOOOooxx.......",
+                    ".......FxxooooooOOOOOOOOOOOOooxx.F......",
+                    ".....FF..xxooooooooOOOOOOooooxx...FF....",
+                    "....FF.....xoooooooooooooooox......FF...",
+                    "...f........xxxooooooooooxxxF........f..",
+                    "..f.........F.xxxxxxxxxxxx..F.........f.",
+                    "...........F.....F.....F.....FF.........",
+                    "..........f......F.....F......F.........",
+                    "..........f......F.....F......f........."
+                ],
+                [
+                    ".............f......f.......F...........",
+                    ".............f......F......F............",
+                    ".............F......F......F............",
+                    ".....f........F.....F......F............",
+                    "......f.......F.wwwwwwww..F.............",
+                    ".......F.....wwwwwwwwwwwwww.......f.....",
+                    ".......FF...wwwwwwwwwwwwwwww.....f......",
+                    ".........F.xwwwwwwwwwwwwwwwwx...F.......",
+                    ".........xxoowwwwwwwwwwwwwwooxxF........",
+                    "f.......xxooooiiwwiiwwwiioiiooxx.i......",
+                    ".fF....xllllooiiooiioooiiliilloxxi.....f",
+                    "...FF..lllllloooooiiooollllllllox....FF.",
+                    "....FFxlilLLlooooooooolllLLLLLLlox..FF..",
+                    ".....xlliLLLLloooooooolliLLLLLLLooxF....",
+                    ".....xllLLLLLddoioooooolLLddLLLLoox.....",
+                    "....xxllLLLLLLoddoooooooddLLLLLoooxx....",
+                    "....xollLLLLLeeeeddoooddeeeeooooooox....",
+                    "f...xoolLLLLLeepppeoooeepppeolloooox....",
+                    ".FFFxoollLLLLeepbpeoooeepbpelllloooxFFFF",
+                    "....xooollllleepppeoooeepppellllloox....",
+                    "....xoooolllleeeeeeoooeeeeeellllloox....",
+                    "....xoooolllllloooooooooooolllllloox....",
+                    "....xoooollldlloooooooooooolllllloox....",
+                    "....xoooolllllloooooooooooolllllloox....",
+                    "FFFFxooooollllooooooorrrroollllllooxFFFF",
+                    "....xoooooooooooooooorrrrmmmmmmmmmmmmhh.",
+                    "....xxoooooooodddddddrrrrrrrrrrrrrrhhhh.",
+                    ".....xoooooooodzzzzzzrrrrmmmmmmmmmmmmhh.",
+                    ".....xooooooooddddddddddddOOOOOOoox.....",
+                    ".....FxoooooooooooooooooOOOOOOOooxF.....",
+                    "...FF..xooooooooooooooOOOOOOOOoox..FF...",
+                    "..fF...xxooooooOOOOOOOOOOOOOOooxx...FF..",
+                    ".f......xxooooooOOOOOOOOOOOOooxx......ff",
+                    ".........xxooooooooOOOOOOooooxx.........",
+                    ".........F.xoooooooooooooooox..F........",
+                    "........F...xxxooooooooooxxx...F........",
+                    ".......F......xxxxxxxxxxxx......FF......",
+                    "......f.......F.....F.....F......F......",
+                    "......f.......F.....F.....F.......F.....",
+                    ".............F......F.....F........f...."
+                ]
+            ]
         }
     ];
 
@@ -1614,7 +1773,8 @@
             ["IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
             ["Wissenslücke", "SKILL", "#9f5f2f", "#f0d090"],
             ["Status-quo", "2050", "#35608f", "#00f0ff"],
-            ["Chef-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"]
+            ["Chef-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"],
+            ["Klimawandel", "KLIMA", "#e8641c", "#ffd84a"]
         ],
         NPCS = [
             [
@@ -1652,6 +1812,10 @@
             [
                 ["Hannes", ["Leise! Hier wird gerade geschlafen.", "Nicht füttern. Die sind auf Eukalyptus-Diät."]], 
                 ["Dr. Lena", ["Vier Meter pro Minute: Faultier-Rekord.", "Der Chef hängt ganz hinten. Er hat Termine."]]
+            ],
+            [
+                ["Frau Weber", ["Wir sind nicht gegen Strom. Nur gegen Überraschungen.", "Frag nach Abwärme, Wasser und Fläche. Gute Antworten kühlen."]],
+                ["Finn", ["Unser Megafon hat nur zwei Lautstärken: Laut und Lauter.", "Bei der Hitze: Trinken nicht vergessen. Der Boss ist heißer als wir."]]
             ]
         ],
         AMBIENT = [
@@ -1663,7 +1827,8 @@
             ["dust", "rgba(255,140,40,.10)"], 
             ["spark", "rgba(20,30,60,.14)"], 
             ["mote", "rgba(0,200,255,.07)"], 
-            ["leaf", "rgba(40,110,50,.10)"]
+            ["leaf", "rgba(40,110,50,.10)"],
+            ["confetti", "rgba(255,230,150,.05)"]
         ],
         POWER_INFO = { 
             // Kürzel, Farbe, Name, Dauer in Frames (helm: hält einen Treffer ab)

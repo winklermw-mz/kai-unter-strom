@@ -567,5 +567,54 @@
         ]
     };
 
-    KMW.scenes = [past, konv, muell, rz, wind, campus, akku, fusion, zoo];
+
+    /* ===== Geheimlevel: Demo auf der Aue (Baustellentor, Transparente, Menschenmenge, Luftballons) ===== */
+    const protest = {
+        skyAnim: clouds("rgba(255,255,255,.55)"),
+        layers: [
+            { f: .12, blur: 1.5, paint: p => { // ferner Auenwald mit Mainzer Dom im Dunst
+                for (let x = -10; x < p.W + 10; x += 10) p.D("#8fb89a", x, B - 40 - Math.sin(x * .04) * 8 - Math.sin(x * .11 + 1) * 5 + 14, 13);
+                for (let x = -6; x < p.W + 10; x += 9) p.D("#79a888", x, B - 28 - Math.sin(x * .06 + 2) * 7 + 12, 11);
+                p.R("#79a888", 0, 122, p.W, 28);
+                p.each(420, (i, x) => dom(p, x + 60, B - 8, ["#b4c6d6", "#c4d4e2", "#a1b4c6"], "#9db0c2", "#8fa5b9", false));
+                const haze = p.g.createLinearGradient(0, 90, 0, B);
+                haze.addColorStop(0, "rgba(244,238,208,0)"); haze.addColorStop(1, "rgba(244,238,208,.30)");
+                p.g.fillStyle = haze; p.g.fillRect(0, 90, p.W, B - 90)
+            } },
+            { f: .3, paint: p => p.each(380, (i, x) => { // Baustelle Green Rocks hinter dem Zaun: Rohbau und Kran
+                const R = p.R;
+                R("#b9bec6", x, 66, 140, 84); R("#a2a8b2", x, 66, 140, 4); R("#d3d8de", x, 70, 140, 2); R("#9aa0aa", x + 126, 70, 14, 80);
+                for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) R((r * 3 + c + i) % 7 ? "#8f98a6" : "#c9a040", x + 6 + c * 15, 80 + r * 16, 10, 9);
+                p.sign("GREEN ROCKS", x + 22, 52, "#2a6a4a", "#fff", 6);
+                R("#e8b020", x + 170, 24, 4, 126); R("#e8b020", x + 118, 24, 100, 3); R("#555", x + 214, 22, 12, 8);
+                R("#444", x + 140, 27, 1, 36); R("#e8b020", x + 137, 62, 7, 4);
+                for (let k = 0; k < 5; k++) R("#cc3333", x + 172, 40 + k * 22, 2, 2)
+            }) },
+            { f: .5, paint: p => p.each(300, (i, x) => { // Bauzaun mit Transparenten, Fahnen und Menschenmenge
+                const R = p.R, banners = [["RECHEN MIT UNS!", "#2f9a4a"], ["WIR HABEN FRAGEN", "#d52b2b"], ["DIALOG STATT DRUCK", "#2a6aa8"]], b = banners[i % 3];
+                R("#9aa3ad", x, 98, 250, 2); R("#9aa3ad", x, 122, 250, 2);
+                for (let k = 0; k <= 12; k++) R("#7e8791", x + k * 20, 94, 2, 56);
+                for (let k = 0; k < 12; k++) R("rgba(70,80,92,.45)", x + k * 20 + 3, 101, 16, 1), R("rgba(70,80,92,.45)", x + k * 20 + 3, 110, 16, 1);
+                R("#f4f1e6", x + 18, 80, 124, 22); R(b[1], x + 18, 80, 124, 2); R("rgba(0,0,0,.14)", x + 18, 98, 124, 4);
+                p.T(b[0], x + 26, 95, b[1], 8);
+                p.add("flag", x + 174, 82, { c: "#2f9a4a", h: 26, s: i }); p.add("flag", x + 206, 88, { c: "#f4f1e6", h: 26, s: i + 2 });
+                p.add("crowd", x + 40, 150, { s: i, n: 5 })
+            }) },
+            { f: .8, paint: p => p.each(250, (i, x) => { // Vordergrund: Pappschilder, Bierbank, Luftballons
+                const R = p.R, v = i % 3;
+                if (v == 0) {
+                    R("#8a6a3a", x + 30, 112, 2, 38); R("#f4f1e6", x + 4, 94, 54, 20); R("#2f9a4a", x + 4, 94, 54, 2); R("rgba(0,0,0,.15)", x + 4, 111, 54, 3);
+                    p.T("KÜHL BLEIBEN!", x + 8, 107, "#2f9a4a", 6)
+                } else if (v == 1) {
+                    R("#8a6a3a", x, 134, 40, 3); R("#6a4a2a", x + 3, 137, 3, 13); R("#6a4a2a", x + 34, 137, 3, 13); R("#9a7446", x, 124, 40, 3);
+                    R("#d8d8d8", x + 10, 122, 6, 12); R("#c33", x + 10, 122, 6, 2); R("#9a7446", x + 26, 118, 8, 6)
+                } else {
+                    R("#6a4a2a", x + 10, 132, 22, 18); R("#8a6038", x + 10, 132, 22, 2); R("#555", x + 16, 120, 10, 12); R("#e84a5f", x + 14, 118, 14, 4);
+                    p.sign("MEGAFON: LAUT", x + 4, 108, "#2a3846", "#fff", 4); p.add("balloon", x + 60, 136, { s: i })
+                }
+            }) }
+        ]
+    };
+
+    KMW.scenes = [past, konv, muell, rz, wind, campus, akku, fusion, zoo, protest];
 })();
