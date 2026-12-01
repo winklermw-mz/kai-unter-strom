@@ -180,7 +180,7 @@
         platformColor: "#e8b020",
         hazardType: 2,
         introMessage: "Baustelle Campus: Kaum zu glauben, aber hier geht es endlich sichtbar weiter! Zwischen Kränen, Bauzäunen und fliegenden Schweißfunken wächst das neue Bürogebäude Stück für Stück in die Höhe. Also Helm auf, Bauch einziehen und bloß nicht über den Bauplan stolpern.",
-        signs: ["BAUSTELLE CAMPUS", "FERTIG IM FRÜHJAHR (WELCHES JAHR?)", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "ACHTUNG SCHWEISSARBEITEN"]
+        signs: ["BAUSTELLE CAMPUS", "LOS GEHTS!", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "ACHTUNG SCHWEISSARBEITEN"]
     }, {
         name: "Batteriespeicher",
         platStyle: "cell",      // Optik der schwebenden Plattformen
@@ -207,7 +207,7 @@
         platformColor: "#3a506b",
         hazardType: 2,
         introMessage: "Anno 2050: Willkommen in der glänzenden Zukunft! Unser Fusionskraftwerk liefert endlich saubere Energie im Überfluss, der Kaffee wird quantengebrüht und die Autos haben tatsächlich fliegen gelernt – zumindest solange der Flugkorridor zwischen Mainz und Wiesbaden nicht wieder im Stau steckt.",
-        signs: ["FUSIONSREAKTOR", "IN 10 JAHREN FERTIG. WIE IMMER.", "PLASMA-EINSCHLUSS STABIL", "FLUGAUTOKORRIDOR MAINZ-WIESBADEN", "KAFFEEAUTOMAT: QUANTENGEBRÜHT"]
+        signs: ["FUSIONSREAKTOR", "IN 10 JAHREN FERTIG. WIE IMMER.", "PLASMA-EINSCHLUSS STABIL", "FLUGAUTOKORRIDOR MAINZ-WIESBADEN", "QUANTENGEBRÜHTER KAFFEE"]
     }, {
         name: "Das Faultierhaus",
         platStyle: "branch",      // Optik der schwebenden Plattformen
@@ -253,7 +253,7 @@
         platformColor: "#cdb98a",
         hazardType: 0,
         introMessage: "Geheimlevel: Vor dem Baustellentor der Aue ist heute Demo! Transparente, Trillerpfeifen und Sprechchöre: Die Nachbarschaft hat Fragen zum Rechenzentrum. Hör zu, weiche den Parolen aus und beweise, dass Zuhören die beste Kühlung für heiße Gemüter ist. Aber Vorsicht: Hinter allem lauert ein Gegner, der mit niemandem verhandelt.",
-        signs: ["DEMO AUF DER AUE", "WIR HABEN FRAGEN. UND PAPPE.", "RECHEN MIT UNS, NICHT GEGEN UNS", "KÜHLWASSER, WOHIN DAMIT?", "ABWÄRME NUTZEN, NICHT NUR LOBEN", "AUCH DER FUCHS DARF MITREDEN", "DIALOG STATT DAUERDRUCK", "TRILLERPFEIFEN: AUSGABE AM ZELT"]
+        signs: ["DEMO AUF DER AUE", "WIR MÜSSEN SPRECHEN", "OFFENE DISKUSSION", "KÜHLWASSER, WOHIN DAMIT?", "ABWÄRME NUTZEN, NICHT NUR LOBEN", "KEEP COOL", "DIALOG STATT DAUERDRUCK", "TRILLERPFEIFEN, 3-FÜR-2"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
