@@ -2621,11 +2621,20 @@
     levelNavContainer.style.display = "none";
     levelNavContainer.append("Level springen: ");
 
-    for (let levelIndex = 0; levelIndex < LEVEL_COUNT; levelIndex++) {
-        const button = document.createElement("button");
-        button.textContent = levelIndex + 1;
-        button.title = "Level " + (levelIndex + 1);
-        button.className = "level-button";
+    // Reguläre Level (1 bis LEVEL_COUNT) und danach die Geheimlevel, die am Ende von LEVEL_THEMES stehen
+    let secretNumber = 0;
+    for (let levelIndex = 0; levelIndex < LEVEL_THEMES.length; levelIndex++) {
+        const isSecret = isSecretLevel(levelIndex),
+            button = document.createElement("button");
+        if (isSecret) {
+            secretNumber++;
+            button.textContent = "G" + secretNumber;
+            button.title = "Geheimlevel " + secretNumber + ": " + LEVEL_THEMES[levelIndex].name;
+        } else {
+            button.textContent = levelIndex + 1;
+            button.title = "Level " + (levelIndex + 1) + ": " + LEVEL_THEMES[levelIndex].name;
+        }
+        button.className = isSecret ? "level-button secret-level-button" : "level-button";
         button.onclick = () => {
             totalScore = Math.max(0, totalScore - levelScore);
             totalTimeMs = Math.max(0, totalTimeMs - levelTimeMs);
