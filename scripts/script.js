@@ -150,6 +150,9 @@
     // Interne virtuelle Auflösung (logische Koordinaten); gerendert wird mit RENDER_SCALE (siehe Sprites)
     const VIEW_WIDTH = 320,
         VIEW_HEIGHT = 180,
+        DATA_CENTER_LEVEL = 3,               // Level „Rechenzentrum Green Rocks“ (Bit-Regen im Hintergrund)
+        BIT_RAIN_COLUMNS = 27,
+        FERRY_LEVELS = [1, 4],               // Level mit Autofähren statt einfacher Metallplattformen
         GROUND_Y = 150,                      // Oberkante des Bodens
         SKY_HEIGHT = GROUND_Y,               // Himmel und Kulisse reichen bis zur Bodenkante
         PIT_DEPTH = VIEW_HEIGHT - GROUND_Y,  // Bildbereich unterhalb der Bodenkante (Boden bzw. Abgrund)
@@ -2145,6 +2148,45 @@
         }
     }
 
+    // Rechenzentrum: im Hintergrund regnen 1en und 0en (Matrix-Stil, ohne eigenen Zustand, nur von frameTick abhängig)
+    function drawBitRain() {
+        context.font = "bold 6px Arial";
+        for (let column = 0; column < BIT_RAIN_COLUMNS; column++) {
+            const x = column * 12 + column * 5 % 7,
+                speed = .5 + column * 7 % 5 * .15,
+                length = 5 + column % 4,
+                head = (frameTick * speed + column * 37) % (GROUND_Y + length * 7),
+                rgb = column % 3 == 0 ? "43,208,240" : "61,220,132";
+            for (let k = 0; k < length; k++) {
+                const y = Math.round(head - k * 7);
+                if (y < 0 || y > GROUND_Y - 2) continue;
+                const bit = (column * 31 + k * 17 + ((frameTick / (8 + column % 5)) | 0) * (k % 2 + 1)) & 1;
+                context.fillStyle = k == 0 ? "rgba(200,255,220,.7)" : "rgba(" + rgb + "," + (.4 * (1 - k / length)).toFixed(2) + ")";
+                context.fillText(bit ? "1" : "0", x, y)
+            }
+        }
+    }
+
+    // Autofähre (Level „Konventionelle Kraftwerke“ und „Windpark“): Deck mit Fahrspur, Rampen, Rumpf mit Wasserlinie und ein kleines Auto
+    function drawCarFerry(screenX, y, width, direction, liquidTop) {
+        const carColor = currentLevelIndex == 1 ? "#d52b2b" : "#e8b020",
+            carX = direction > 0 ? screenX + 3 : screenX + width - 17;
+        drawRect("rgba(255,255,255,.35)", screenX - 3, liquidTop - 1 + (frameTick >> 4 & 1), width + 6, 1);   // Bugwelle
+        drawRect("#24405f", screenX + 1, y + 3, width - 2, 8);                                                  // Rumpf
+        drawRect("#a02a2a", screenX + 2, y + 9, width - 4, 2);                                                   // Bootsanstrich unter Wasser
+        drawRect("#e8edf2", screenX + 1, y + 7, width - 2, 1);                                                   // Wasserlinie
+        for (let port = 6; port < width - 8; port += 10) drawRect("#9fd4ff", screenX + port, y + 4, 3, 2);       // Bullaugen
+        drawRect("#5a6570", screenX, y, width, 3);                                                                // Deck
+        drawRect("#9aa6b0", screenX, y, width, 1);
+        for (let stripe = 3; stripe < width - 3; stripe += 6) drawRect("#ffd84a", screenX + stripe, y + 1, 3, 1); // Fahrspur
+        drawRect("#7a848e", screenX - 2, y + 1, 2, 2); drawRect("#7a848e", screenX + width, y + 1, 2, 2);         // Auffahrrampen
+        drawRect("#222", screenX + 1, y - 2, 2, 2); drawRect("#222", screenX + width - 3, y - 2, 2, 2);          // Poller
+        drawRect(direction > 0 ? "#3ddc84" : "#ff5a4a", direction > 0 ? screenX + width - 2 : screenX + 1, y + 4, 1, 1);   // Positionslicht am Bug
+        drawRect(carColor, carX, y - 3, 14, 3); drawRect(carColor, carX + 3, y - 5, 8, 2);                       // Auto
+        drawRect("#9fd4ff", carX + 4, y - 5, 2, 1); drawRect("#9fd4ff", carX + 7, y - 5, 3, 1);
+        drawRect("#111", carX + 2, y - 1, 3, 1); drawRect("#111", carX + 9, y - 1, 3, 1)
+    }
+
     function drawFx(cameraX) {
         const sx = x => Math.round(x - cameraX);
         for (const proj of enemyProjectiles) {
@@ -2156,7 +2198,7 @@
         if (powers.glide > 0 && player.vy > .6 && !player.onGround) { drawRect("#e8f4ff", sx(player.x) - 5, player.y + 3, 6, 2); drawRect("#e8f4ff", sx(player.x) + 9, player.y + 3, 6, 2); drawRect("#9fd4ff", sx(player.x) - 3, player.y + 5, 4, 1); drawRect("#9fd4ff", sx(player.x) + 9, player.y + 5, 4, 1) }
         if (powers.bot > 0) { drawRect("#3ddc84", sx(bot.x), bot.y, 8, 7); drawRect("#111", sx(bot.x) + 2, bot.y + 2, 1, 2); drawRect("#111", sx(bot.x) + 5, bot.y + 2, 1, 2); drawRect("#3ddc84", sx(bot.x) + 3, bot.y - 3, 2, 3) }
         for (const ping of pings) { context.strokeStyle = "rgba(61,220,132," + ping.life / 8 + ")"; context.beginPath(); context.moveTo(sx(ping.x1), ping.y1); context.lineTo(sx(ping.x2), ping.y2); context.stroke() }
-        const kind = AMBIENT[currentLevelIndex][0], wind = currentLevelIndex == 4 ? getWindPush() || -.4 : 0;
+        const kind = currentLevelIndex == DATA_CENTER_LEVEL ? "none" : AMBIENT[currentLevelIndex][0], wind = currentLevelIndex == 4 ? getWindPush() || -.4 : 0;
         ambient.forEach((p, index) => {
             if (kind == "ash") { p.y += .3 * p.v; p.x += Math.sin(frameTick / 40 + index) * .2 - .1; drawRect("rgba(40,35,30,.7)", p.x, p.y, 1 + index % 2, 1 + index % 2) }
             if (kind == "rain") { p.y += 4 * p.v; p.x -= 1; drawRect("rgba(200,220,255,.5)", p.x, p.y, 1, 5) }
@@ -2248,6 +2290,7 @@
         context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         backgrounds.draw(context, cameraX, frameTick, currentLevelIndex, levelWidth);
         drawRect(AMBIENT[currentLevelIndex][1], 0, 0, VIEW_WIDTH, SKY_HEIGHT);
+        if (currentLevelIndex == DATA_CENTER_LEVEL) drawBitRain();
         drawRect("#0b0e12", 0, GROUND_Y, VIEW_WIDTH, PIT_DEPTH);
         drawRect("rgba(0,0,0,.35)", 0, GROUND_Y, 320, 4);
 
@@ -2366,6 +2409,7 @@
                 const railGap = gaps.find(gap => movingPlatform.min < gap[1] && movingPlatform.max + movingPlatform.w > gap[0]);
                 if (railGap) drawRect("rgba(0,0,0,.35)", Math.round(railGap[0] - cameraX), GROUND_Y + 7, railGap[1] - railGap[0], 1);
             }
+            if (movingPlatform.axis == "x" && FERRY_LEVELS.includes(currentLevelIndex)) { drawCarFerry(screenX, platformY, movingPlatform.w, movingPlatform.dir, liquidTop); continue }
             drawRect("rgba(0,0,0,.45)", screenX - 1, platformY, movingPlatform.w + 2, 9);
             drawRect("#3a424a", screenX, platformY, movingPlatform.w, 8);
             drawRect("#8c969f", screenX, platformY, movingPlatform.w, 2);
