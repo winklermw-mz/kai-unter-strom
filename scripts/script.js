@@ -705,8 +705,20 @@
         levelWidth = 1500 + bulletCount * 420;
         enemyProjectiles = [];
 
-        const collectibleXPositions = [];
-        for (let index = 0; index < bulletCount; index++) collectibleXPositions.push(Math.round((520 + index * (levelWidth - 1040) / (bulletCount - 1)) / TILE_SIZE) * TILE_SIZE);
+        // Rhythmus: Die Abstände zwischen den Items schwanken (0,8x bis 1,2x); erstes und letztes Item bleiben fest bei 520 px bzw. levelWidth - 520
+        const collectibleXPositions = [],
+            spacingWeights = Array.from({ length: Math.max(0, bulletCount - 1) }, () => .8 + seededRandom() * .4),
+            spacingTotal = spacingWeights.reduce((sum, weight) => sum + weight, 0) || 1;
+        let spacingSum = 0;
+        for (let index = 0; index < bulletCount; index++) {
+            collectibleXPositions.push(Math.round((520 + (levelWidth - 1040) * spacingSum / spacingTotal) / TILE_SIZE) * TILE_SIZE);
+            spacingSum += spacingWeights[index] || 0
+        }
+        // Intensität je Item-Abschnitt: 0 = ruhig (weniger Gegner, keine Hindernisse), 1 = normal, 2 = fordernd (mehr Gegner).
+        // Die ersten beiden Items und das letzte bleiben normal; im Schnitt ist der Zyklus ausgeglichen (so viel ruhig wie fordernd).
+        const intensityCycle = [1, 2, 0, 1, 2, 1, 0, 2],
+            itemIntensity = index => index <= 1 || index >= bulletCount - 1 ? 1 : intensityCycle[(index + levelIndex * 3) % intensityCycle.length],
+            isCalmAt = x => collectibleXPositions.some((itemX, index) => itemX <= x && (index >= bulletCount - 1 || collectibleXPositions[index + 1] > x) && itemIntensity(index) == 0);
 
         gaps = [];
         movingPlatforms = [];
@@ -717,6 +729,9 @@
             wideGapCount = 0;
         const routeGaps = [], routeEnemySpots = [], basePlatforms = [];
         const ferryEvery = levelIndex < 2 ? 3 : 2;
+        // Abgrund-Breiten wachsen mit dem Schwierigkeitsgrad des Levels (max. Sprungweite ca. 65 px bei normalem Tempo)
+        const normalGapWidths = difficulty <= 0 ? [32, 40, 40, 48] : difficulty <= 2 ? [32, 40, 48, 48] : [32, 40, 48, 56],
+            ferryGapWidths = [112, 120, 136], liftGapWidths = [84, 90, 100];
         const routeTarget = ROUTE_COUNT[levelIndex] || 0, routeIntervals = bulletCount - 1;
         for (let k = 0; k < routeTarget && routeIntervals > 0; k++) {
             const slot = Math.min(routeIntervals - 1, Math.floor((k + .5) * routeIntervals / routeTarget)),
@@ -728,7 +743,7 @@
             const gapStart = Math.round(x / TILE_SIZE) * TILE_SIZE,
                 isWide = gapIndex % ferryEvery == ferryEvery - 1,
                 isVertical = isWide && levelIndex >= 2 && wideGapCount % 2 == 1,
-                gapWidth = !isWide ? 40 : isVertical ? 90 : 120;
+                gapWidth = !isWide ? normalGapWidths[seededRandom() * normalGapWidths.length | 0] : isVertical ? liftGapWidths[seededRandom() * liftGapWidths.length | 0] : ferryGapWidths[seededRandom() * ferryGapWidths.length | 0];
             if (!collectibleXPositions.some(itemX => itemX > gapStart - 110 && itemX < gapStart + gapWidth + 70) && !routeGaps.some(gap => gap[0] < gapStart + gapWidth + 130 && gap[1] > gapStart - 130)) {
                 gaps.push([gapStart, gapStart + gapWidth]);
                 if (isWide) {
@@ -768,7 +783,7 @@
         }
         routeGaps.forEach(gap => gaps.push(gap));
         gaps.sort((g1, g2) => g1[0] - g2[0]);
-        const wideGaps = gaps.filter(gap => gap[1] - gap[0] > 40);
+        const wideGaps = gaps.filter(gap => gap[1] - gap[0] > 60);
 
         groundSegments = [];
         let segmentStart = 0;
@@ -779,8 +794,13 @@
         groundSegments.push([segmentStart, levelWidth]);
 
         platforms = groundSegments.map(segment => [segment[0], GROUND_Y, segment[1] - segment[0]]);
-        for (let index = 0; 140 + index * 230 < levelWidth - 300; index++)
-            if (!wideGaps.some(gap => 140 + index * 230 < gap[1] + 10 && 140 + index * 230 + 56 > gap[0] - 10)) { platforms.push([140 + index * 230, index % 2 ? 110 : 116, 40 + (index % 3) * 8]); basePlatforms.push(platforms[platforms.length - 1]) }
+        const basePlatformHeights = [116, 110, 114, 110, 116, 112];
+        for (let index = 0; 140 + index * 230 < levelWidth - 300; index++) {
+            // Rhythmus: leicht versetzte Abstände und gelegentlich eine Pause ohne Plattform
+            const platformX = 140 + index * 230 + ((index * 3 + levelIndex * 2) % 5 - 2) * 14;
+            if ((index * 3 + levelIndex) % 5 == 4) continue;
+            if (!wideGaps.some(gap => platformX < gap[1] + 10 && platformX + 56 > gap[0] - 10)) { platforms.push([platformX, basePlatformHeights[index % 6], 40 + (index % 3) * 8]); basePlatforms.push(platforms[platforms.length - 1]) }
+        }
 
         // Plattform-Routen über breiten Abgründen: Kai muss hier auf den Plattformen laufen. Abstände bleiben sprungbar (Lücke 20-28 px, Höhenwechsel max. ~18 px)
         const routeHeights = [126, 114, 102, 114, 124, 110],
@@ -804,8 +824,10 @@
             }
         });
 
+        const highPatterns = [[0, 1, 0, 1], [0, 1, 0, 0, 1, 1], [0, 1, 1, 0, 0, 1]],
+            highPattern = highPatterns[levelIndex % highPatterns.length];
         collectibles = collectibleXPositions.map((x, index) => {
-            const isHigh = index % 2 == 1;
+            const isHigh = index > 0 && index < bulletCount - 1 && highPattern[index % highPattern.length] == 1;
             if (isHigh) {
                 platforms.push([x - 30, 116, 40]);
                 if (difficulty >= 2) crumblers.push({ x: x - 10, y: 84, w: 44, state: 0, timer: 0 });
@@ -885,11 +907,12 @@
             } else {
                 enemyTypeIndex = levelIndex === PROTEST_LEVEL ? [3, 0, 1, 2, 6][index % 5] : levelIndex === BONUS_LEVEL ? [0, 1, 2, 3, 4, 6][index % 6] : (levelIndex === 6) ? 6 : levelIndex - 1;
             }
-            spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
+            const intensity = itemIntensity(index);
+            if (intensity > 0) spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
 
             if (!isPastLevel && index === 1) {
                 spawnEnemy(7, x + 45, 55);
-            } else if (seededRandom() < .55) {
+            } else if (intensity == 2 || (intensity == 1 && seededRandom() < .55)) {
                 spawnEnemy(getLevelSpecialEnemyIndex(index, seededRandom()), x + (index % 2 ? -45 : 45), 55);
             }
         });
@@ -898,8 +921,9 @@
         for (let index = -1; index < bulletCount; index++) {
             const rangeStart = index < 0 ? 300 : collectibleXPositions[index],
                 rangeEnd = index < bulletCount - 1 ? collectibleXPositions[index + 1] : levelWidth - 300;
-            for (let subIndex = 0; subIndex < extraEnemiesPerGap; subIndex++) {
-                const posX = rangeStart + (rangeEnd - rangeStart) * (subIndex + 1) / (extraEnemiesPerGap + 1);
+            const extraCount = Math.max(0, extraEnemiesPerGap + (index < 0 ? 1 : itemIntensity(index)) - 1);
+            for (let subIndex = 0; subIndex < extraCount; subIndex++) {
+                const posX = rangeStart + (rangeEnd - rangeStart) * (subIndex + 1) / (extraCount + 1);
                 const roll = seededRandom();
                 let chosenType;
                 if (roll < .38) {
@@ -928,7 +952,7 @@
         hazards = [];
         for (let x = 420; x < levelWidth - 350; x += 420 + (seededRandom() * 200 | 0)) {
             const hazardX = Math.round(x / TILE_SIZE) * TILE_SIZE;
-            if (getGroundSegmentAt(hazardX) && getGroundSegmentAt(hazardX + 14) && !collectibleXPositions.some(itemX => Math.abs(itemX - hazardX) < 70)) hazards.push([hazardX, theme.hazardType])
+            if (getGroundSegmentAt(hazardX) && getGroundSegmentAt(hazardX + 14) && !collectibleXPositions.some(itemX => Math.abs(itemX - hazardX) < 70) && !isCalmAt(hazardX)) hazards.push([hazardX, theme.hazardType])
         }
 
         const findSafeGroundX = fraction => {
@@ -937,12 +961,50 @@
             return x
         };
 
-        coffeeCups = [.3, .55, .8].map(fraction => ({
-            x: findSafeGroundX(fraction),
+        // Kontrollpunkte und Kaffee skalieren mit der Levellänge. Orte sind frei von Gegnern, Hindernissen, Items und Abgrundkanten.
+        // Kontrollpunkt höchstens alle ca. 1.300 px; der letzte liegt kurz vor der Boss-Arena (Boss wird bei levelWidth - 660 aktiv) bzw. vor dem Ausgang.
+        const takenSpots = [],
+            isSafeSpot = (x, margin) => {
+                const segment = getGroundSegmentAt(x);
+                return !!segment && x - margin >= segment[0] && x + margin + 16 <= segment[1] &&
+                    !hazards.some(hazard => Math.abs(hazard[0] - x) < 60) && !collectibleXPositions.some(itemX => Math.abs(itemX - x) < 60) &&
+                    !enemies.some(enemy => enemy.minX < x + margin + 24 && enemy.maxX + 24 > x - margin)
+            },
+            findSpot = (target, minX, maxX, margin) => {
+                const base = Math.round(target / TILE_SIZE) * TILE_SIZE + 10;
+                for (let offset = 0; offset <= 440; offset += TILE_SIZE / 2)
+                    for (const direction of [1, -1]) {
+                        const x = base + direction * offset;
+                        if (x >= minX && x <= maxX && !takenSpots.some(spot => Math.abs(spot - x) < 70) && isSafeSpot(x, margin)) { takenSpots.push(x); return x }
+                    }
+                const fallbackX = findSafeGroundX(Math.min(.98, target / levelWidth));
+                takenSpots.push(fallbackX);
+                return fallbackX
+            },
+            hasBossArena = levelIndex < BOSSES.length,
+            finalCheckpointTarget = levelWidth - (hasBossArena ? 700 : 560),
+            checkpointSegments = Math.max(2, Math.ceil((finalCheckpointTarget - 40) / 1300)),
+            checkpointList = [];
+        for (let k = 1; k <= checkpointSegments; k++) {
+            const target = 40 + (finalCheckpointTarget - 40) * k / checkpointSegments;
+            checkpointList.push(k == checkpointSegments
+                ? findSpot(target, finalCheckpointTarget - 120, finalCheckpointTarget + 10, 48)
+                : findSpot(target, (checkpointList[k - 2] || 40) + 300, finalCheckpointTarget - 300, 48))
+        }
+        checkpoints = [40, ...checkpointList.sort((a, b) => a - b)];
+        // Kaffee: 3 Becher, ab ca. 4.550 px Levellänge 4; einer kurz vor der Boss-Arena, die übrigen vor fordernden Abschnitten (Intensität 2)
+        const cupCount = Math.min(5, Math.max(3, Math.round(levelWidth / 1300))),
+            hardItems = collectibleXPositions.map((itemX, index) => index).filter(index => index > 1 && index < bulletCount - 1 && itemIntensity(index) == 2),
+            freeCups = cupCount - (hasBossArena ? 1 : 0),
+            cupTargets = [];
+        for (let k = 0; k < freeCups; k++)
+            cupTargets.push(hardItems.length >= freeCups ? collectibleXPositions[hardItems[Math.floor((k + .5) * hardItems.length / freeCups)]] - 210 : levelWidth * (.25 + .5 * k / Math.max(1, freeCups - 1)));
+        if (hasBossArena) cupTargets.push(finalCheckpointTarget - 180);
+        coffeeCups = cupTargets.map(target => ({
+            x: findSpot(target, 260, levelWidth - 440, 16),
             y: 138,
             collected: 0
-        }));
-        checkpoints = [40, findSafeGroundX(.33), findSafeGroundX(.66)];
+        })).sort((a, b) => a.x - b.x);
         signs = [
             [10, theme.startSign || "KMW · " + theme.name.toUpperCase()]
         ];
