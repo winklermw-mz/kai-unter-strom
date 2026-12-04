@@ -2422,6 +2422,192 @@
         drawRect("rgba(150,200,255," + .22 * Math.min(1, lit + .3) + ")", left, top - 3, visibleW, visibleH + 6)
     }
 
+    /* ===== Ausgangstüren: je Level passend zum Thema =====
+       Alle Türen belegen die gleiche Fläche wie zuvor (30 x 52 px, Oberkante y = 98, Bodenkante y = 150); Rahmen und Zierde dürfen ein paar Pixel darüber hinausragen.
+       Die Statuslampe (rot = gesperrt, grün = offen) sitzt bei allen Designs an derselben Stelle. D(farbe, dx, y, breite, höhe) zeichnet relativ zur Tür, t = frameTick. */
+    const EXIT_DOOR_DESIGNS = {
+        // Level 0 – Die Vergangenheit (1899): Backsteinbogen, Holztor mit Eisenbändern, Gaslaterne
+        0: (D, open, t) => {
+            D("#5a2a20", -3, 94, 36, 56);
+            for (let row = 0; row < 7; row++) {
+                D("#4a2018", -3, 98 + row * 8, 36, 1);
+                for (let col = row % 2 ? 0 : 6; col < 36; col += 12) D("#4a2018", -3 + col, 98 + row * 8, 1, 8)
+            }
+            D("#7a3b2e", -3, 94, 36, 4);
+            D("#3a2512", 0, 98, 30, 52);
+            D("#6b4a2a", 2, 100, 12, 50); D("#6b4a2a", 16, 100, 12, 50);
+            D("#8a6238", 2, 100, 12, 1); D("#8a6238", 16, 100, 12, 1);
+            for (const y of [118, 134, 146]) { D("#1c1c1c", 2, y, 12, 2); D("#1c1c1c", 16, y, 12, 2); D("#9a9a9a", 3, y, 1, 1); D("#9a9a9a", 12, y, 1, 1); D("#9a9a9a", 17, y, 1, 1); D("#9a9a9a", 26, y, 1, 1) }
+            D(open ? "#ffd37a" : "#2a1a0c", 14, 100, 2, 50);
+            if (open) D("rgba(255,211,122,.28)", 12, 100, 6, 50);
+            D("#222", 14, 84, 2, 5);
+            D("#222", 12, 89, 6, 1);
+            D(open || (t >> 3 & 1) ? "#ffd37a" : "#c9923a", 13, 90, 4, 4);
+            D("#222", 12, 94, 6, 1)
+        },
+        // Level 1 – Konventionelle Kraftwerke: Stahlschott mit Warnstreifen
+        1: (D, open) => {
+            D("#2e343b", -2, 96, 34, 54);
+            for (let i = 0; i < 17; i++) D(i % 2 ? "#222" : "#fdd835", -2 + i * 2, 96, 2, 3);
+            D("#6b7480", 1, 99, 28, 51);
+            D("#4a525c", 1, 99, 28, 2);
+            for (const [rx, ry] of [[3, 102], [26, 102], [3, 143], [26, 143]]) D("#a8b0b8", rx, ry, 1, 1);
+            D("#1c2430", 6, 118, 18, 12);
+            D(open ? "#9be37a" : "#34404f", 7, 119, 16, 10);
+            D("#4a525c", 14, 119, 2, 10);
+            D("#c9ced3", 25, 134, 3, 8);
+            for (let i = 0; i < 14; i++) D(i % 2 ? "#222" : "#fdd835", 1 + i * 2, 145, 2, 5)
+        },
+        // Level 2 – Müllheizkraftwerk: rostiges Rolltor, dahinter Ofenglut
+        2: (D, open, t) => {
+            D("#3a3f45", -2, 96, 34, 54);
+            D("#1a1410", 1, 98, 28, 52);
+            const bottom = open ? 114 : 150;
+            if (open) {
+                D("#ff8a2a", 1, 114, 28, 36);
+                D("#ffb03a", 1, 130, 28, 20);
+                const flame = (t >> 2) % 3;
+                D("#ffd04a", 6 + flame * 7, 138, 5, 8);
+                D("#fff2a0", 8 + flame * 7, 142, 2, 4)
+            }
+            for (let y = 98; y < bottom; y += 4) { D("#8a5a3a", 1, y, 28, 3); D("#5e3a24", 1, y + 3, 28, 1) }
+            D("#b0703a", 5, 99, 4, 2); D("#b0703a", 21, 103, 3, 2);
+            D("#fdd835", 3, bottom - 3, 24, 2)
+        },
+        // Level 3 – Rechenzentrum Green Rocks: gläserne Schiebetür, grüne LED-Leisten, Bit-Regen
+        3: (D, open, t) => {
+            D("#10181c", -2, 96, 34, 54);
+            D("#3ad17a", -2, 96, 34, 1);
+            D(open ? "#0f3b33" : "#16242a", 1, 98, 28, 52);
+            if (open) {
+                D("#1f6f5a", 7, 98, 16, 52);
+                for (let i = 0; i < 4; i++) D("#7fffc0", 9 + i * 4, 100 + ((t >> 1) + i * 13) % 46, 1, 3)
+            }
+            const panel = open ? 6 : 14;
+            for (const [px, edge] of [[1, 1 + panel - 1], [29 - panel, 29 - panel]]) {
+                D("#1d2c33", px, 98, panel, 52);
+                D("#2a4450", px, 98, panel, 2);
+                D("#3ad17a", edge, 98, 1, 52)
+            }
+            D("#0b0f12", 31, 118, 3, 8);
+            D(t >> 4 & 1 ? (open ? "#7fffc0" : "#ff5a5a") : "#222", 31, 120, 2, 2)
+        },
+        // Level 4 – Windpark: Trafohäuschen mit Hochspannungsschild und kleinem Windrad
+        4: (D, open, t) => {
+            D("#c9ced3", -3, 92, 36, 58);
+            D("#8a9199", -4, 90, 38, 3);
+            D("#aab1b8", -3, 93, 36, 2);
+            D("#4a6b8a", 1, 98, 28, 52);
+            D("#3b5870", 1, 98, 28, 2);
+            for (let y = 138; y < 149; y += 3) D("#35516b", 3, y, 24, 1);
+            // Warndreieck mit Blitz
+            for (let k = 0; k < 5; k++) D("#fdd835", 15 - k, 117 + k * 2, 1 + k * 2, 2);
+            D("#222", 15, 120, 1, 3); D("#222", 14, 123, 2, 1); D("#222", 14, 124, 1, 2);
+            // Windrad auf dem Dach
+            D("#d8dde2", 15, 82, 1, 8);
+            for (let b = 0; b < 3; b++) {
+                const angle = t / 18 + b * 2.094;
+                for (let r = 1; r <= 8; r += .5) D("#f4f6f8", Math.round(15 + Math.cos(angle) * r), Math.round(81 + Math.sin(angle) * r), 1, 1)
+            }
+            D("#6b7480", 14, 80, 3, 3);
+            if (open) D("rgba(160,255,200,.22)", 1, 98, 28, 52)
+        },
+        // Level 5 – Baustelle Campus: orangefarbener Baucontainer mit Absperrband
+        5: (D, open) => {
+            D("#a84a0c", -2, 94, 34, 56);
+            for (let i = -2; i < 32; i += 4) D("#c75d14", i, 94, 2, 56);
+            if (open) {
+                D("#2a2018", 1, 98, 28, 52);
+                D("rgba(255,214,120,.25)", 8, 98, 14, 52);
+                D("#e0701a", 1, 98, 7, 52); D("#e0701a", 22, 98, 7, 52)
+            } else {
+                D("#e0701a", 1, 98, 13, 52); D("#e0701a", 16, 98, 13, 52);
+                D("#6a2a06", 14, 98, 2, 52)
+            }
+            for (let i = 2; i < 29; i += 4) if (i < 8 || i > 21 || !open) D("#c75d14", i, 98, 1, 52);
+            D("#9aa3ac", 5, 98, 2, 52); D("#9aa3ac", 23, 98, 2, 52);
+            for (const y of [102, 126, 144]) { D("#555", 4, y, 4, 3); D("#555", 22, y, 4, 3) }
+            if (!open) for (let i = 0; i < 7; i++) D(i % 2 ? "#f4f1e6" : "#d52b2b", 1 + i * 4, 126, 4, 6)
+        },
+        // Level 6 – Batteriespeicher: Stahltür mit Ladeanzeige und Blitzsymbol
+        6: (D, open, t) => {
+            D("#2e3640", -2, 96, 34, 54);
+            D("#4a5560", 1, 98, 28, 52);
+            D("#3a444e", 1, 98, 28, 2);
+            for (const [rx, ry] of [[3, 100], [26, 100], [3, 146], [26, 146]]) D("#9aa3ac", rx, ry, 1, 1);
+            D("#111", 5, 116, 20, 10);
+            for (let i = 0; i < 4; i++) {
+                const lit = open ? true : i == 0;
+                D(lit ? (open ? ((t >> 4 & 1) && i == 3 ? "#9be37a" : "#5fbf3a") : "#f33") : "#2e3640", 6 + i * 5, 117, 4, 8)
+            }
+            for (let y = 130; y < 148; y += 3) D("#2e3640", 4, y, 22, 1);
+            D("#fdd835", 12, 131, 7, 9);
+            D("#222", 16, 132, 1, 3); D("#222", 14, 135, 3, 1); D("#222", 14, 136, 1, 3)
+        },
+        // Level 7 – Fusionskraftwerk (2050): Plasma-Portal mit Neonrahmen
+        7: (D, open, t) => {
+            D("#0b1226", -3, 94, 36, 56);
+            D("#1d2b52", -3, 94, 36, 2);
+            D("#3ad6ff", -3, 94, 1, 56); D("#3ad6ff", 32, 94, 1, 56);
+            D(open ? "#0a1a3a" : "#07101f", 1, 98, 28, 52);
+            if (open) {
+                for (let k = 0; k < 4; k++) {
+                    const r = 3 + ((t >> 1) + k * 6) % 24, rx = Math.min(14, r), ry = Math.min(25, Math.round(r * 1.8)), color = k % 2 ? "#b46bff" : "#3ad6ff";
+                    D(color, 15 - rx, 124 - ry, rx * 2, 1); D(color, 15 - rx, 124 + ry - 1, rx * 2, 1);
+                    D(color, 15 - rx, 124 - ry, 1, ry * 2); D(color, 15 + rx - 1, 124 - ry, 1, ry * 2)
+                }
+                D("#e8faff", 13, 122, 4, 4)
+            } else {
+                for (let y = 100; y < 150; y += 8) D("#14294f", 1, y, 28, 1);
+                for (let x = 5; x < 29; x += 8) D("#14294f", x, 98, 1, 52);
+                D("rgba(58,214,255,.55)", 1, 98 + (t >> 1) % 52, 28, 1)
+            }
+        },
+        // Bonuslevel – Faultierhaus: Tropenhallen-Glastür mit Holzrahmen und Lianen
+        bonus: (D, open, t) => {
+            D("#7a5232", -2, 96, 34, 54);
+            D("#a87a4a", -2, 96, 34, 2);
+            D(open ? "#e8f7c8" : "#a9d6a0", 1, 98, 28, 52);
+            D("rgba(255,255,255,.3)", 3, 100, 4, 46);
+            D("#7a5232", 14, 98, 2, 52); D("#7a5232", 1, 124, 28, 2);
+            for (const vx of [2, 8, 21, 26]) {
+                const len = 6 + (vx * 3) % 9;
+                D("#3f8a3a", vx, 98, 2, len);
+                D("#6bbf4a", vx - 1, 98 + len, 4, 2)
+            }
+            D("#6a4a2a", 0, 98, 30, 2);
+            D("#6a4a2a", 8, 90, 1, 6); D("#6a4a2a", 21, 90, 1, 6);
+            D("#8a6238", 6, 84, 18, 7); D("#a87a4a", 6, 84, 18, 1);
+            D("#3f8a3a", 12, 86, 6, 3); D("#6bbf4a", 13, 85, 4, 2); D("#3f8a3a", 15, 88, 1, 2)
+        },
+        // Geheimlevel – Demo auf der Aue: Bauzaun-Tor mit Transparent und Luftballons
+        protest: (D, open, t) => {
+            const bob = Math.round(Math.sin(t / 20) * 2);
+            D("#7b848c", -2, 96, 3, 54); D("#7b848c", 29, 96, 3, 54);
+            const gateW = open ? 10 : 28;
+            if (open) D("#1a1f24", 1, 98, 28, 52);
+            D("#2a3138", 1, 98, gateW, 52);
+            for (let y = 98; y < 150; y += 4) D("#aeb6bd", 1, y, gateW, 1);
+            for (let x = 1; x < 1 + gateW; x += 4) D("#aeb6bd", x, 98, 1, 52);
+            D("#7b848c", 1, 98, gateW, 2); D("#7b848c", 1, 148, gateW, 2);
+            D("#f4f1e6", -2, 98, 34, 6);
+            D("#d52b2b", -2, 98, 34, 1);
+            for (const [bx, bw] of [[2, 6], [11, 4], [18, 8]]) D("#d52b2b", bx, 101, bw, 2);
+            D("#d52b2b", 3, 82 + bob, 5, 7); D("#fff", 5, 89 + bob, 1, 6);
+            D("#3a7bd5", 24, 80 - bob, 5, 7); D("#fff", 26, 87 - bob, 1, 7)
+        }
+    };
+
+    // Zeichnet die Ausgangstür des aktuellen Levels bei Bildschirm-x; unbekannte Level erhalten die schlichte Standardtür
+    function drawExitDoor(x, isOpen) {
+        const D = (color, dx, y, width, height) => drawRect(color, x + dx, y, width, height),
+            design = EXIT_DOOR_DESIGNS[currentLevelIndex == BONUS_LEVEL ? "bonus" : currentLevelIndex == PROTEST_LEVEL ? "protest" : currentLevelIndex];
+        if (design) design(D, isOpen, frameTick);
+        else { D("#445", 0, 98, 30, 52); D("#223", 3, 102, 24, 48) }
+        D("#111", 9, 105, 12, 8);
+        D(isOpen ? "#7fb523" : "#f33", 10, 106, 10, 6)
+    }
+
     function renderFrame() {
         frameTick++;
         context.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
@@ -2634,11 +2820,7 @@
         }
 
         const exitDoorScreenX = levelWidth - 45 - cameraX;
-        if (exitDoorScreenX < 340) {
-            drawRect("#445", exitDoorScreenX, 98, 30, 52);
-            drawRect("#223", exitDoorScreenX + 3, 102, 24, 48);
-            drawRect(collectedCount == collectibles.length && !(boss && boss.isAlive) ? "#7fb523" : "#f33", exitDoorScreenX + 10, 106, 10, 6)
-        }
+        if (exitDoorScreenX < 340) drawExitDoor(exitDoorScreenX, collectedCount == collectibles.length && !(boss && boss.isAlive));
 
         for (const item of collectibles)
             if (!item.collected) {
