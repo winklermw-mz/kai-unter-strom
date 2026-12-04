@@ -175,7 +175,11 @@
         FRICTION_GROUND = .4,                // Abbremsen am Boden ohne Eingabe
         ACCEL_AIR = .16,                     // Steuerung in der Luft
         ACCEL_AIR_TURN = .22,                // Richtungswechsel in der Luft
-        FRICTION_AIR = .06;                  // Auslaufen in der Luft ohne Eingabe
+        FRICTION_AIR = .06,                  // Auslaufen in der Luft ohne Eingabe
+        CAMERA_LOOK_AHEAD = 36,              // Kamera-Vorausschau in Laufrichtung bei normalem Lauftempo (px)
+        CAMERA_LOOK_STANDING = .6,           // Anteil der Vorausschau, wenn Kai steht (Blick bleibt in Blickrichtung)
+        CAMERA_LOOK_MAX = 56,                // Obergrenze (z. B. bei Turbo)
+        CAMERA_LOOK_SMOOTH = .06;            // Glättung pro Tick (kleiner = träger)
 
     // Tod-Animation im Stil eines Röhrenfernsehers, der ausgeschaltet wird (Angaben in Ticks, ca. 1 Sekunde gesamt)
     const CRT_COLLAPSE = 12,                 // Bild schrumpft vertikal zu einer hellen Linie
@@ -289,6 +293,7 @@
         frameTick = 0,
         jumpBufferFrames = 0,
         coyoteFrames = 0,
+        cameraLook = 0,
         jumpHeld = 0,
         chefModeUsed = 0,
         lastHudText = "",
@@ -1145,6 +1150,7 @@
         levelScore = 0;
         levelTimeMs = 0;
         activeCheckpointX = 40;
+        cameraLook = 0;
         floatingTexts = [];
         particles = [];
         lastHudText = "";
@@ -1371,7 +1377,8 @@
         player.vx = 0;
         player.riding = null;
         jumpBufferFrames = 0;
-        coyoteFrames = 0
+        coyoteFrames = 0;
+        cameraLook = 0
     }
 
     const getHazardState = hazard => {
@@ -1439,6 +1446,9 @@
         player.vx += Math.max(-accelRate, Math.min(accelRate, targetVx - player.vx));
         if (moveInput == 0 && Math.abs(player.vx) < .05) player.vx = 0;
         if (moveInput) player.direction = moveInput > 0 ? 1 : -1;
+        // Kamera-Vorausschau: schaut in Blickrichtung, beim Laufen weiter; weich geglättet, damit Richtungswechsel nicht ruckeln
+        const lookTarget = player.direction * Math.min(CAMERA_LOOK_MAX, CAMERA_LOOK_AHEAD * Math.max(CAMERA_LOOK_STANDING, Math.abs(player.vx) / 1.7));
+        cameraLook += (lookTarget - cameraLook) * CAMERA_LOOK_SMOOTH;
 
         if (jumpBufferFrames > 0) {
             jumpBufferFrames--;
@@ -2417,7 +2427,7 @@
         context.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
         context.save();
         if (fx.shake > 0) { fx.shake--; context.translate(Math.round(Math.random() * 4 - 2) / RENDER_SCALE, Math.round(Math.random() * 4 - 2) / RENDER_SCALE) }
-        const cameraX = Math.max(0, Math.min(levelWidth - VIEW_WIDTH, Math.round(player.x - CAMERA_OFFSET_X))),
+        const cameraX = Math.max(0, Math.min(levelWidth - VIEW_WIDTH, Math.round(player.x - CAMERA_OFFSET_X + cameraLook))),
             theme = LEVEL_THEMES[currentLevelIndex],
             sceneIndex = currentLevelIndex - 1;
         context.fillStyle = "#0b0e12";
