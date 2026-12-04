@@ -164,6 +164,19 @@
         TICK_MS = 16.7,                      // Dauer eines Logik-Ticks (~60 Hz)
         PLAYER_HEIGHT = 17;                  // Hitbox-Höhe von Kai (der Sprite ist 20 Pixel hoch, siehe PLAYER_SPRITE)
 
+    // Spielgefühl: Coyote-Time, Stomp-Bounce und Beschleunigung (zentral justierbar)
+    const COYOTE_FRAMES = 6,                 // Ticks nach dem Verlassen einer Kante, in denen der Sprung noch möglich ist
+        STOMP_BOUNCE = 4.5,                  // Rückstoß nach einem Stomp auf Gegner
+        STOMP_BOUNCE_HELD = 6.4,             // Rückstoß bei gehaltener Sprungtaste
+        BOSS_STOMP_BOUNCE = 6,               // Rückstoß nach einem Stomp auf Bosse
+        BOSS_STOMP_BOUNCE_HELD = 7.2,        // ... bei gehaltener Sprungtaste
+        ACCEL_GROUND = .28,                  // Anlaufen am Boden (pro Tick)
+        ACCEL_GROUND_TURN = .55,             // Richtungswechsel am Boden
+        FRICTION_GROUND = .4,                // Abbremsen am Boden ohne Eingabe
+        ACCEL_AIR = .16,                     // Steuerung in der Luft
+        ACCEL_AIR_TURN = .22,                // Richtungswechsel in der Luft
+        FRICTION_AIR = .06;                  // Auslaufen in der Luft ohne Eingabe
+
     // Tod-Animation im Stil eines Röhrenfernsehers, der ausgeschaltet wird (Angaben in Ticks, ca. 1 Sekunde gesamt)
     const CRT_COLLAPSE = 12,                 // Bild schrumpft vertikal zu einer hellen Linie
         CRT_LINE = 7,                        // Linie zieht sich horizontal zu einem Punkt zusammen
@@ -275,6 +288,9 @@
         particles = [],
         frameTick = 0,
         jumpBufferFrames = 0,
+        coyoteFrames = 0,
+        jumpHeld = 0,
+        chefModeUsed = 0,
         lastHudText = "",
         bannerTimeoutId;
     const inputState = {
@@ -646,7 +662,7 @@
                         boss.hp--;
                         sfx.play("bossHit");
                         boss.inv = 45;
-                        player.vy = -6;
+                        player.vy = jumpHeld ? -BOSS_STOMP_BOUNCE_HELD : -BOSS_STOMP_BOUNCE;
                         bumpCombo();
                         fx.hitStop = 5;
                         fx.shake = 6;
@@ -1292,7 +1308,8 @@
         player.vy = 0;
         player.vx = 0;
         player.riding = null;
-        jumpBufferFrames = 0
+        jumpBufferFrames = 0;
+        coyoteFrames = 0
     }
 
     const getHazardState = hazard => {
@@ -1316,6 +1333,7 @@
         const diff = getDiff();
         const wasOnGround = player.onGround;
         if (wasOnGround) player.usedDouble = 0;
+        coyoteFrames = wasOnGround ? COYOTE_FRAMES : Math.max(0, coyoteFrames - 1);
         const previousBottom = player.y + PLAYER_HEIGHT;
         for (const movingPlatform of movingPlatforms) {
             const previousX = movingPlatform.x,
@@ -1350,13 +1368,21 @@
             } else if (crumbler.state == 2 && --crumbler.timer <= 0) crumbler.state = 0
         }
         for (const spring of springs) if (spring.cooldown > 0) spring.cooldown--; else if (spring.anim > 0) spring.anim--;
-        player.vx = (inputState.right - inputState.left) * 1.7 * (powers.turbo > 0 ? 1.5 : 1) * (events.heat > 0 ? .8 : 1);
-        if (player.vx) player.direction = player.vx > 0 ? 1 : -1;
+        const moveInput = inputState.right - inputState.left,
+            targetVx = moveInput * 1.7 * (powers.turbo > 0 ? 1.5 : 1) * (events.heat > 0 ? .8 : 1),
+            isTurning = moveInput != 0 && player.vx * moveInput < 0,
+            accelRate = moveInput == 0
+                ? (wasOnGround ? FRICTION_GROUND : FRICTION_AIR)
+                : wasOnGround ? (isTurning ? ACCEL_GROUND_TURN : ACCEL_GROUND) : (isTurning ? ACCEL_AIR_TURN : ACCEL_AIR);
+        player.vx += Math.max(-accelRate, Math.min(accelRate, targetVx - player.vx));
+        if (moveInput == 0 && Math.abs(player.vx) < .05) player.vx = 0;
+        if (moveInput) player.direction = moveInput > 0 ? 1 : -1;
 
         if (jumpBufferFrames > 0) {
             jumpBufferFrames--;
-            if (wasOnGround) {
+            if (wasOnGround || (coyoteFrames > 0 && player.vy >= 0)) {
                 player.vy = -5.4;
+                coyoteFrames = 0;
                 sfx.play("jump");
                 jumpBufferFrames = 0;
                 burst(player.x + 5, player.y + PLAYER_HEIGHT, ["#d8d0c0", "#9aa0a8"], 5, .7);
@@ -1556,7 +1582,7 @@
                     bumpCombo();
                     fx.hitStop = 3;
                     fx.shake = 3;
-                    player.vy = -4.5;
+                    player.vy = jumpHeld ? -STOMP_BOUNCE_HELD : -STOMP_BOUNCE;
                     enemy.invulnerableTimer = 25;
                     if (enemy.hp < 1) {
                         enemy.isAlive = 0;
@@ -1651,7 +1677,8 @@
         overlayElement.style.display = "block";
         isPaused = 1;
         overlayCloseCallback = onClose || null;
-        inputState.left = inputState.right = 0
+        inputState.left = inputState.right = 0;
+        jumpHeld = 0
     }
 
     function hideOverlay() {
@@ -1776,16 +1803,58 @@
         backgrounds.prepare(currentLevelIndex, levelWidth).then(() => startBackdrop(overlayElement.querySelector(".tt-canvas"), currentLevelIndex, levelWidth, .22, false))
     }
 
+    /* ===== Highscore (pro Schwierigkeitsgrad, im Browser gespeichert) ===== */
+    const HIGHSCORE_KEY = "kmw-kai-highscores-v1";
+
+    function loadHighscores() {
+        try {
+            const data = JSON.parse(localStorage.getItem(HIGHSCORE_KEY));
+            return data && typeof data == "object" ? data : {}
+        } catch (error) { return {} }
+    }
+
+    function getHighscore() {
+        const entry = loadHighscores()[currentDifficultyKey];
+        return entry && Number.isFinite(entry.score) ? entry : null
+    }
+
+    function getHighscoreHtml(best) {
+        return best
+            ? "<p class=tt-hint>🏆 <small>Bestwert auf Stufe „" + getDiff().label + "“: <strong>" + best.score + " Punkte</strong> in " + formatDuration(best.timeMs || 0) + "</small></p>"
+            : "<p class=tt-hint>🏆 <small>Noch kein Bestwert auf Stufe „" + getDiff().label + "“.</small></p>"
+    }
+
+    // Speichert den Endstand, wenn er den Bestwert der gewählten Stufe schlägt (bei gleichem Score zählt die schnellere Zeit)
+    function saveHighscore() {
+        const previous = getHighscore(),
+            isNew = totalScore > 0 && (!previous || totalScore > previous.score || (totalScore == previous.score && totalTimeMs < (previous.timeMs || Infinity)));
+        if (isNew) {
+            try {
+                const all = loadHighscores();
+                all[currentDifficultyKey] = { score: totalScore, timeMs: Math.round(totalTimeMs) };
+                localStorage.setItem(HIGHSCORE_KEY, JSON.stringify(all))
+            } catch (error) { /* Speicher gesperrt (z. B. privater Modus): das Spiel läuft trotzdem weiter */ }
+        }
+        return { isNew, best: isNew ? { score: totalScore, timeMs: Math.round(totalTimeMs) } : previous }
+    }
+
     function showCreditsFinalScreen() {
         const body = overlayElement.querySelector(".credits-body");
         if (!body || body.querySelector(".credits-final")) return;
         const skipHint = overlayElement.querySelector(".credits-skip");
         if (skipHint) skipHint.remove();
+        const result = chefModeUsed ? null : saveHighscore(),
+            highscoreHtml = !result
+                ? "<p class=tt-hint><small>Chef-Modus aktiv: Der Score kommt nicht in die Bestenliste.</small></p>"
+                : result.isNew
+                    ? "<p class=tt-hint>🏆 <strong>Neuer Bestwert</strong> auf Stufe „" + getDiff().label + "“!</p>"
+                    : getHighscoreHtml(result.best);
         body.innerHTML =
             "<div class=credits-final><div class='tt-panel tt-final'>" +
                 "<div class=eb>Rundgang abgeschlossen · Stufe: " + getDiff().label + "</div>" +
                 "<h1>KAI hat seinen Rundgang durch die Geschichte der KMW und ihrer Anlagen abgeschlossen</h1>" +
                 "<p class=score-box>🏆 <strong>Finaler Score: " + totalScore + " Punkte</strong> &nbsp;|&nbsp; ⏱ <strong>Gesamtzeit: " + formatDuration(totalTimeMs) + "</strong></p>" +
+                highscoreHtml +
                 "<p><button id=ag>Nochmal spielen (Enter)</button></p>" +
             "</div></div>";
         overlayCloseCallback = showTitleScreen;
@@ -1861,6 +1930,7 @@
         sfx.ambience(-1);
         totalScore = 0;
         totalTimeMs = 0;
+        chefModeUsed = 0;
         for (const key in secretKeys) delete secretKeys[key];
         for (const key in secretSeen) delete secretSeen[key];
         buildLevel(0);
@@ -1895,6 +1965,7 @@
                         "<div class='tt-col tt-col-pick'>" +
                             "<p class=tt-pick><strong>Wähle deinen KAI (und entscheide, wie viel Nervennahrung du gleich brauchst):</strong></p>" +
                             difficultyPickerHtml +
+                            getHighscoreHtml(getHighscore()) +
                             "<p class=tt-start><button id=go>Schicht beginnen (Enter)</button></p>" +
                         "</div>" +
                     "</div>" +
@@ -2559,7 +2630,7 @@
             } else if (player.vx !== 0) {
                 const walkIndex = (frameTick >> 2) % PLAYER_WALK_FRAMES.length;
                 currentSprite = PLAYER_WALK_FRAMES[walkIndex];
-                if ((inputState.left && player.direction > 0) || (inputState.right && player.direction < 0)) {
+                if (player.vx * player.direction < -.4) {
                     drawRect("rgba(255,255,255,.55)", player.x + 5 - cameraX, player.y + PLAYER_HEIGHT - 2, 3, 2);
                 }
             } else {
@@ -2606,6 +2677,7 @@
             if (konamiIndex == KONAMI.length) {
                 konamiIndex = 0;
                 for (const key in powers) powers[key] = POWER_INFO[key][3];
+                chefModeUsed = 1;
                 hearts = 3;
                 levelNavContainer.style.display = "inline";
                 sfx.play("powerup");
@@ -2621,6 +2693,7 @@
         if (keyCode == "ArrowRight" || keyCode == "KeyD") inputState.right = 1;
         if (keyCode == "ArrowUp" || keyCode == "KeyW" || keyCode == "Space") {
             jumpBufferFrames = 8;
+            jumpHeld = 1;
             if (!isPaused) event.preventDefault()
         }
         if (keyCode == "KeyM") toggleSound();
@@ -2629,7 +2702,8 @@
     addEventListener("keyup", event => {
         const keyCode = event.code;
         if (keyCode == "ArrowLeft" || keyCode == "KeyA") inputState.left = 0;
-        if (keyCode == "ArrowRight" || keyCode == "KeyD") inputState.right = 0
+        if (keyCode == "ArrowRight" || keyCode == "KeyD") inputState.right = 0;
+        if (keyCode == "ArrowUp" || keyCode == "KeyW" || keyCode == "Space") jumpHeld = 0
     });
 
     const bindHoldButton = (selector, onStateChange) => {
@@ -2643,6 +2717,7 @@
     bindHoldButton("#bl", isPressed => inputState.left = isPressed);
     bindHoldButton("#br", isPressed => inputState.right = isPressed);
     bindHoldButton("#bj", isPressed => {
+        jumpHeld = isPressed;
         if (isPressed) jumpBufferFrames = 8
     });
 
