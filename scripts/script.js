@@ -1274,7 +1274,7 @@
         hearts--;
         spawnFloatingText(player.x, player.y - 6, getRandomElement(DAMAGE_QUOTES));
         if (hearts < 1) {
-            hearts = getDiff().respawnHearts;
+            hearts = 3;
             showBanner("Zu viele Arbeitskreise! Kaffee nachgefüllt.", 2500);
             respawnPlayer()
         }
@@ -1286,6 +1286,7 @@
     }
 
     function relocatePlayer() {
+        hearts = 3; // Respawn: Kai startet immer mit 3 Herzen (auch nach Sturz mit Restherzen)
         player.x = activeCheckpointX;
         player.y = 100;
         player.vy = 0;
