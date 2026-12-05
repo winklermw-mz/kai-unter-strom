@@ -616,5 +616,90 @@
         ]
     };
 
-    KMW.scenes = [past, konv, muell, rz, wind, campus, akku, fusion, zoo, protest];
+    /* ===== Geheimlevel: Weihnachtsmarkt East Side (Winternacht, Schnee, Holzbuden, Lichterketten, Tannenbaum) ===== */
+    // Schneefall: count Flocken, speed = Fallgeschwindigkeit, size = Flockengröße (px), alpha = Deckkraft
+    const snowfall = (count, speed, size, alpha) => a => {
+        for (let k = 0; k < count; k++) {
+            const x = ((k * 61 + Math.sin(a.t / 55 + k) * 7 + a.t * .05 * speed - a.cameraX * .1 * size) % 330 + 330) % 330 - 5,
+                y = (k * 37 + a.t * speed * .35) % 156 - 3;
+            a.R("rgba(255,255,255," + alpha + ")", x, y, size, size)
+        }
+    };
+    // Schneebedeckte Tanne aus drei Etagen; lights = Anzahl blinkender Kugeln
+    const fir = (p, cx, top, scale, i, lights) => {
+        const w = 24 * scale, h = 22 * scale;
+        p.R("#4a2a18", cx - 2, top + h * 2.4, 4, 150 - top - h * 2.4);
+        for (let k = 0; k < 3; k++) {
+            const ty = top + k * h * .8, tw = w * (1 + k * .55), c = ["#14452c", "#185a38", "#1d6a40"][k];
+            spire(p, cx, ty, tw, h * 1.1, c);
+            spire(p, cx, ty, tw * .55, h * .5, "#e8f0f8");
+            p.R("#e8f0f8", cx - tw * .32, ty + h * 1.06, tw * .64, 1.5)
+        }
+        for (let k = 0; k < lights; k++) p.add("tog", cx - w * .6 + (k * 37 % (w * 1.2)), top + h * .7 + (k * 23 % (h * 1.5)), { c1: ["#ff4040", "#ffd84a", "#4aa8ff"][k % 3], c2: "#fff2c0", w: 2, h: 2, s: i + k })
+    };
+    // Besucher mit Wintermantel (statisch, passend zur Kulisse)
+    const visitor = (p, x, coat, hat) => {
+        p.R("#2a2a36", x + 1, 146, 4, 4); p.R(coat, x, 136, 6, 10); p.R("#f0c8a0", x + 1, 132, 4, 4); p.R(hat, x, 130, 6, 3); p.R("#fff", x - 1, 140, 1, 4)
+    };
+    const weihnacht = {
+        sky: p => {
+            for (let s = 0; s < 46; s++) p.R(s % 4 ? "#cfd9ff" : "#ffffff", (s * 71) % 320, (s * 29) % 82, 1, 1);
+            p.D("rgba(246,241,208,.16)", 262, 26, 15); p.D("#f6f1d0", 262, 26, 9);
+            p.R("#e0d9b4", 258, 23, 3, 3); p.R("#e0d9b4", 264, 29, 4, 3); p.R("#e8e2c0", 266, 22, 2, 2)
+        },
+        skyAnim: snowfall(34, .5, 1, .6),
+        layers: [
+            { f: .12, blur: 1.5, paint: p => { // ferne Stadt mit Kirchturm im Winterdunst
+                for (let x = -10; x < p.W + 10; x += 22) {
+                    const h = 26 + (x * 7 % 23 + 23) % 23;
+                    p.R("#18224d", x, B - h - 22, 20, h + 22); p.R("#e8f0f8", x, B - h - 22, 20, 2);
+                    for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) if ((x + r * 5 + c * 3) % 7 < 3) p.R("#f5c46a", x + 3 + c * 6, B - h - 16 + r * 9, 3, 4)
+                }
+                p.each(300, (i, x) => { p.R("#18224d", x + 62, B - 74, 14, 52); spire(p, x + 69, B - 108, 14, 34, "#18224d"); p.R("#f5c46a", x + 66, B - 66, 6, 8) });
+                const haze = p.g.createLinearGradient(0, 80, 0, B);
+                haze.addColorStop(0, "rgba(120,150,210,0)"); haze.addColorStop(1, "rgba(160,185,235,.28)");
+                p.g.fillStyle = haze; p.g.fillRect(0, 80, p.W, B - 80)
+            } },
+            { f: .3, paint: p => p.each(380, (i, x) => { // große Weihnachtsbäume und Lichterbögen
+                if (i % 2 == 0) {
+                    fir(p, x + 60, 46, 1.5, i, 9);
+                    p.R("#ffd84a", x + 57, 38, 6, 6); p.R("#ffd84a", x + 55, 40, 10, 2); p.add("tog", x + 59, 40, { c1: "#fff2c0", c2: "#ffd84a", w: 2, h: 2, s: i })
+                } else {
+                    p.R("#5a3a22", x + 20, 80, 4, 70); p.R("#5a3a22", x + 130, 80, 4, 70);
+                    for (let k = 0; k <= 22; k++) { const lx = x + 22 + k * 5, ly = 82 + Math.sin(k / 22 * 3.14) * 14; p.R("#2a1a10", lx, ly, 5, 1); p.add("tog", lx + 1, ly + 1, { c1: "#ffd84a", c2: "#ff8a3a", w: 2, h: 2, s: i + k }) }
+                    p.sign("FROHE FESTTAGE", x + 46, 62, "#7a1f2a", "#ffd84a", 6)
+                }
+            }) },
+            { f: .5, paint: p => p.each(240, (i, x) => { // Holzbuden mit gestreiftem Dach, Lichterkette, Glühwein-Dampf
+                const R = p.R, names = ["GLÜHWEIN", "STOLLEN", "LEBKUCHEN", "MANDELN", "KARTOFFELPUFFER", "KRIPPENFIGUREN"];
+                R("#3a2418", x, 92, 74, 58); R("#ffb44a", x + 7, 100, 60, 26); R("rgba(255,225,150,.5)", x + 7, 100, 60, 8);
+                R("#7a4a2a", x, 126, 74, 24); R("#9a6a3a", x - 2, 124, 78, 3); R("rgba(0,0,0,.2)", x, 140, 74, 10);
+                for (let k = 0; k < 6; k++) { R(["#8a3a1c", "#d8b070", "#c33", "#f4f1e6", "#6a3a22", "#e8c84a"][(k + i) % 6], x + 6 + k * 11, 117, 7, 7); R("rgba(255,255,255,.35)", x + 6 + k * 11, 117, 7, 1) }
+                R("#5a3a22", x, 86, 4, 64); R("#5a3a22", x + 70, 86, 4, 64);
+                for (let k = 0; k < 10; k++) R(k % 2 ? "#f4f1e6" : "#d52b2b", x - 4 + k * 8.2, 80, 8.4, 8);
+                R("#f2f6fb", x - 5, 76, 84, 5); for (let k = 0; k < 6; k++) R("#f2f6fb", x - 2 + k * 14, 73, 9, 4); R("rgba(0,0,0,.22)", x - 4, 88, 82, 2);
+                p.sign(names[i % 6], x + 74 / 2 - 22, 66, "#2a1a10", "#ffd84a", 5);
+                for (let k = 0; k < 9; k++) p.add("tog", x - 2 + k * 9, 91, { c1: "#ffd84a", c2: "#ff6a4a", w: 2, h: 2, s: i + k });
+                visitor(p, x + 8, ["#c33", "#2a6aa8", "#2f9a4a", "#8a4fbf"][i % 4], "#f4f1e6"); visitor(p, x + 54, ["#e8a020", "#c33", "#2a6aa8", "#555"][i % 4], "#c33");
+                if (i % 2 == 0) p.add("puffs", x + 34, 104, { s: i })
+            }) },
+            { f: .8, paint: p => p.each(250, (i, x) => { // Vordergrund: Tannen, Schneemann, Geschenke, Laterne
+                const R = p.R, v = i % 3;
+                if (v == 0) fir(p, x + 28, 98, .7, i, 5);
+                else if (v == 1) {
+                    p.D("#f2f6fb", x + 20, 140, 9); p.D("#f2f6fb", x + 20, 127, 7); p.D("#f2f6fb", x + 20, 117, 5);
+                    R("#222", x + 17, 115, 1, 1); R("#222", x + 22, 115, 1, 1); R("#ff8a1f", x + 20, 117, 6, 1); R("#222", x + 16, 107, 9, 2); R("#222", x + 18, 100, 5, 7);
+                    R("#d52b2b", x + 14, 121, 12, 2); R("#d52b2b", x + 24, 123, 2, 6); R("#222", x + 20, 126, 1, 1); R("#222", x + 20, 130, 1, 1); R("#6a4a2a", x + 8, 124, 8, 1); R("#6a4a2a", x + 25, 124, 8, 1)
+                } else {
+                    R("#c33", x, 136, 18, 14); R("#ffd84a", x + 8, 136, 2, 14); R("#ffd84a", x, 142, 18, 2);
+                    R("#2a6aa8", x + 16, 128, 14, 22); R("#fff", x + 22, 128, 2, 22); R("#fff", x + 16, 137, 14, 2);
+                    R("#2f9a4a", x + 4, 124, 10, 12); R("#ffd84a", x + 8, 124, 2, 12);
+                    R("#222", x + 44, 96, 2, 54); R("#222", x + 41, 94, 8, 3); R("#ffd84a", x + 41, 97, 8, 7); R("rgba(255,216,120,.16)", x + 28, 90, 36, 60);
+                    p.add("flick", x + 41, 97, { c: "#fff2c0", w: 8, h: 3, p: 5, sh: 4, s: i })
+                }
+            }), anim: snowfall(22, 1.2, 2, .85) }
+        ]
+    };
+
+    KMW.scenes = [past, konv, muell, rz, wind, campus, akku, fusion, zoo, protest, weihnacht];
 })();

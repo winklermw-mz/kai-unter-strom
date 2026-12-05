@@ -259,6 +259,14 @@
                 schedule(6, 12, () => { tone("square", 3200, 3000, .5, .02, 0, ambienceGain); tone("square", 3400, 3100, .4, .015, .08, ambienceGain) });
                 schedule(9, 16, () => noise(1.1, .06, "bandpass", 1800, 900, 0, ambienceGain));
                 schedule(12, 22, () => { for (let i = 0; i < 3; i++) tone("sawtooth", 300 + i * 20, 240, .3, .025, i * .45, ambienceGain) })
+            },
+            // 10 Weihnachtsmarkt East Side: leises Stimmengewirr, Glöckchen, Schlittenglocken und eine Spieluhr-Melodie
+            () => {
+                loopNoise("bandpass", 480, .05, .1, 130);
+                hum("sine", 60, .02, .3);
+                schedule(.9, 2.4, () => { const f = pick([2093, 2637, 3136]); tone("sine", f, f, .25, .03, 0, ambienceGain) });
+                schedule(2.5, 4.5, () => { for (let k = 0; k < 4; k++) tone("sine", 2800 + k * 120, 2800 + k * 120, .08, .02, k * .09, ambienceGain) });
+                schedule(14, 24, () => arpeggio("triangle", [784, 880, 988, 784, 1047, 988, 880, 784], .26, .3, .04, 0, ambienceGain))
             }
         ];
         const startAmbience = () => {

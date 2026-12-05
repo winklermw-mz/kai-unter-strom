@@ -54,6 +54,11 @@
             summary: "Große Infrastrukturprojekte wie ein Rechenzentrum wecken Fragen: Wohin mit der Abwärme? Wie viel Wasser und Strom wird gebraucht? Was passiert mit der Fläche, und wie laut wird es? Wer kritisch nachfragt, hilft dabei, dass Projekte besser werden – deshalb gehören Information, Dialog und Beteiligung von Anfang an dazu. Dieses Geheimlevel nimmt die Kritik ernst, aber mit einem Augenzwinkern. Und am Ende zeigt sich: Gegen den Klimawandel stehen alle auf derselben Seite.",
             bullets: 6,
         },
+        {   // Geheimlevel 3: Weihnachtsmarkt auf dem Gelände „East Side“ (startet automatisch vom 24.12. bis 31.12., sonst nur per Cheat-Code)
+            title: "Weihnachtsmarkt East Side",
+            summary: "Zwischen Weihnachten und Silvester wird das Gelände **East Side** zum Weihnachtsmarkt: Holzbuden, Lichterketten, Glühwein, gebrannte Mandeln und Schnee auf jedem Dach. Mit dem KMW-Wissen aus den anderen Leveln hat das nichts zu tun – außer dass jede Lichterkette Strom braucht und jeder Glühwein Wärme. Die Weihnachtswichtel verstehen das als Dienstanweisung und kontrollieren streng die Verlängerungskabel. Sammle die Stichpunkte der Wunschliste ein, weiche den Wichteln aus und stoppe den Nussknacker, bevor er die Lichterketten für sich allein beansprucht.",
+            bullets: 7,
+        },
     ];
 
     // Name des Geheimraums auf einer erhöhten Plattform je Level
@@ -67,7 +72,8 @@
         "Versteckter Zell-Tresor",
         "Verstecktes Plasma-Labor",
         "Geheime Futterkammer",
-        "Verstecktes Pappschilder-Lager"
+        "Verstecktes Pappschilder-Lager",
+        "Geheime Wichtelwerkstatt"
     ];
 
     // Wählbare Schwierigkeitsgrade
@@ -254,6 +260,29 @@
         hazardType: 0,
         introMessage: "Geheimlevel: Vor dem Baustellentor der Aue ist heute Demo! Transparente, Trillerpfeifen und Sprechchöre: Die Nachbarschaft hat Fragen zum Rechenzentrum. Hör zu, weiche den Parolen aus und beweise, dass Zuhören die beste Kühlung für heiße Gemüter ist. Aber Vorsicht: Hinter allem lauert ein Gegner, der mit niemandem verhandelt.",
         signs: ["DEMO AUF DER AUE", "WIR MÜSSEN SPRECHEN", "OFFENE DISKUSSION", "KÜHLWASSER, WOHIN DAMIT?", "ABWÄRME NUTZEN, NICHT NUR LOBEN", "KEEP COOL", "DIALOG STATT DAUERDRUCK", "TRILLERPFEIFEN, 3-FÜR-2"]
+    }, {
+        name: "Weihnachtsmarkt East Side",
+        key: "weihnachtsmarkt",
+        platStyle: "market",
+        platSpecial: ["crumble"],
+        platBounce: 1,
+        bonus: 1,
+        unlockedIn: -1,   // kein Schlüsselfund in einem Level: erreichbar nur über den Cheat-Code oder automatisch vom 24.12. bis 31.12.
+        hudLabel: "Weihnachtslevel",
+        bonusLabel: "Weihnachtslevel · Geheimer Fund",
+        enterLabel: "Zum Weihnachtsmarkt",
+        keyArt: "ticket",
+        keyBanner: "Glühweintasse gefunden! Hier geht es zum Weihnachtsmarkt …",
+        moverStyle: "sleigh",
+        startSign: "WEIHNACHTSMARKT · EAST SIDE",
+        skyColors: ["#0a1030", "#1b2a5c", "#3d5190"],
+        groundColor: "#52443a",
+        groundTopColor: "#eef3fa",
+        liquidColor: "#3b6a9a",
+        platformColor: "#7a4a2a",
+        hazardType: 0,
+        introMessage: "Weihnachtslevel: Auf dem Gelände East Side blinken die Lichterketten, der Glühwein dampft und irgendwo läuft zum 400. Mal dasselbe Lied. Leider haben die Weihnachtswichtel gehört, dass hier Strom verbraucht wird, und prüfen jetzt jedes Verlängerungskabel. Sammle die Stichpunkte, hüpf über Wichtel und Schneeverwehungen und stoppe den Nussknacker, bevor er die Lichterketten ausknipst. Frohe Festtage!",
+        signs: ["WEIHNACHTSMARKT EAST SIDE", "GLÜHWEIN NUR FÜR ERWACHSENE", "LICHTERKETTEN EINGESCHALTET LASSEN", "BITTE KEINE ECHTEN KERZEN AM TANNENBAUM", "STOLLEN NEBEN DER KANTINE", "WICHTELWERKSTATT: NUR FÜR PERSONAL", "SCHNEEALARM: BITTE ABSTAND HALTEN", "FROHE FESTTAGE VON DEINEN KRAFTWERKEN"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
@@ -663,6 +692,38 @@
             "....kkkkkkkkkkkk....",
             "....................",
             "...................."
+        ]
+    }, {
+        // Gegner Weihnachtslevel: Weihnachtswichtel mit Geschenk (kontrolliert Verlängerungskabel)
+        name: "Weihnachtswichtel",
+        bonus: "weihnachtsmarkt",
+        speed: .95,
+        maxHp: 1,
+        points: 180,
+        defeatMessage: "Wunschzettel abgelehnt!",
+        tauntMessage: "Ho-ho-hol dir die Kabelkontrolle!",
+        palette: { r: "#d52b2b", R: "#8e1b1b", w: "#ffffff", s: "#f3c9a0", S: "#c9966a", g: "#2f9a4a", G: "#1e6a30", y: "#ffd84a", k: "#1a1a1a", n: "#5a3a1e", c: "#ff9aa0", b: "#3a7bd5", B: "#1f4f94" },
+        rows: [
+            "....................",
+            "....................",
+            ".www................",
+            ".www................",
+            ".wwwrrr.............",
+            "....rrrrr...........",
+            ".....rrrrrrr........",
+            "......rrRRRRRRR.....",
+            ".......rrrrrrrr.....",
+            ".......wwwwwwwwww...",
+            ".......wwwwwwwwww...",
+            "....ssssssskswwss...",
+            ".....SssssSsswkSS...",
+            "........ssccsssSSc..",
+            "........ssssssRgg...",
+            ".......ggggggggggs..",
+            ".......gkkkyykkkbwbB",
+            "........GGGGGGGGwwwB",
+            "......n..rr..ww.bwbB",
+            ".......nnnn.nnnnnwbB"
         ]
     }];
 
@@ -1761,6 +1822,95 @@
                     ".............F......F.....F........f...."
                 ]
             ]
+        },
+        {   // Nussknacker (Weihnachtsmarkt East Side)
+            palette: { k: "#17161d", K: "#3a3846", g: "#f2c94c", G: "#b8902a", r: "#c62828", R: "#8e1b1b", p: "#e8503d", s: "#f0c8a0", S: "#c9966a", w: "#ffffff", W: "#d5dae0", b: "#2a3f8f", B: "#1c2b66", n: "#8a5a2c", N: "#5a3a1e", y: "#3a0f12", c: "#ff9a9a" },
+            frames: [
+                [
+                    "...................rwr..................",
+                    "...................rrr..................",
+                    "............gggggggggggggggg............",
+                    "............KKkkkkkkkkkkkkkk............",
+                    "............KKkkkkkggkkkkkkk............",
+                    "............KKkkkkggggkkkkkk............",
+                    "............KKkkkkggggkkkkkk.......gg...",
+                    "............KKkkkkkGgkkkkkkk.......gg...",
+                    "............KKkkkkkkkkkkkkkk......gggg..",
+                    "............GGGGGGGGGGGGGGGG.....gggggg.",
+                    "...........KKKKkkkkkkkkkkkkkk....ggGGgg.",
+                    ".............SsssssssssssSS.......gGGg..",
+                    ".............SsssskssksssSS........nN...",
+                    ".............SskkksssskkkSS........nN...",
+                    ".............SswkwsssswkwSS........nN...",
+                    ".............SswkwsSSswkwSS........nN...",
+                    ".............SsssssSSssssSS........nN...",
+                    ".............ScssssSSsssscS........nN...",
+                    ".............SwwwwwwwwwwwwS........nN...",
+                    "............wwWWWWWWWWWWWWww.......nN...",
+                    "............wwsssssssssssSww.......nN...",
+                    "............Ww.nwWwWwWwWn.wW.......nN...",
+                    "...............nnnnnnnnnn..........nN...",
+                    "...............NNNNNNNNNN..........nN...",
+                    ".................wwwwww............nN...",
+                    ".................wWWWWw............nN...",
+                    "........ggggg.gggggggggggg.ggggg...nN...",
+                    "........gggggWrrrrrrrrrrrrWggggg...nN...",
+                    "......RrrrGGGrwWrrrggrrrWwrGGGrrrrRnN...",
+                    "......RrrrGpGrrrwWrrrrWwrrrRGRrrrrRnN...",
+                    "......RrrrrpprrrrrwWWwrrrrrRRRrrrrRnN...",
+                    "......RrrrrpprrrrrWggWrrrrrRRRrrrrRnN...",
+                    "......RrrrrpprrrWwrrrrwWrrrRRRrrrrRnN...",
+                    "......RrrrkkkkkkkkggggkkkkkkkkrrrrRnN...",
+                    "......RrrrkkkkkkkkGGGGkkkkkkkkrrrrRnN...",
+                    "......wwww..bbbbbbbWWbbbbbbb..wwwwwnN...",
+                    "......wwww..bbbbbbbWWbbbbbbb..wwwwwnN...",
+                    "......ssss..BBBBBBBWWBBBBBBB....sssss...",
+                    "......ssss.KKKKKKKK..KKKKKKKK...sssss...",
+                    "...........kkkkkkkk..kkkkkkkk......nN..."
+                ],
+                [
+                    "...................rwr..................",
+                    "...................rrr..................",
+                    "............gggggggggggggggg............",
+                    "............KKkkkkkkkkkkkkkk............",
+                    "............KKkkkkkggkkkkkkk.......gg...",
+                    "............KKkkkkggggkkkkkk.......gg...",
+                    "............KKkkkkggggkkkkkk......gggg..",
+                    "............KKkkkkkGgkkkkkkk.....gggggg.",
+                    "............KKkkkkkkkkkkkkkk.....ggGGgg.",
+                    "............GGGGGGGGGGGGGGGG......gGGg..",
+                    "...........KKKKkkkkkkkkkkkkkk......nN...",
+                    ".............SsssssssssssSS........nN...",
+                    ".............SsssskssksssSS........nN...",
+                    ".............SskkksssskkkSS........nN...",
+                    ".............SswkwsssswkwSS........nN...",
+                    ".............SswkwsSSswkwSS........nN...",
+                    ".............SsssssSSssssSS........nN...",
+                    ".............ScssssSSsssscS........nN...",
+                    ".............SwwwwwwwwwwwwS........nN...",
+                    "............wwWWWWWWWWWWWWww.......nN...",
+                    "............wwsssssssssssSww.......nN...",
+                    "............Ww.ywWwWwWwWy.wW.......nN...",
+                    "...............yyyyyyyyyy..........nN...",
+                    "...............yyyyyyyyyy..........nN...",
+                    "...............yyyyyyyyyy.....rrrrRnN...",
+                    "...............yWwWwWwWwy.....rrrrRnN...",
+                    "...............nnnnnnnnnn.....rrrrRnN...",
+                    "...............NNNNNNNNNN.....rrrrRnN...",
+                    "........ggggg.gggggggggggg.gggrrrrRnN...",
+                    "........gggggWrrrrrrrrrrrrWgggrrrrRnN...",
+                    "......RrrrGGGrwWrrrggrrrWwrGGGrrrrRnN...",
+                    "......RrrrGpGrrrwWrrrrWwrrrRGRwwwwwnN...",
+                    "......RrrrrpprrrrrwWWwrrrrrRRRwwwwwnN...",
+                    "......Rrrrkkkkkkkkggggkkkkkkkk..sssss...",
+                    "......RrrrkkkkkkkkGGGGkkkkkkkk..sssss...",
+                    "......wwww..bbbbbbbWWbbbbbbb.......nN...",
+                    "......wwww..bbbbbbbWWbbbbbbb.......nN...",
+                    "......ssss.KKKKKKKKWWBBBBBBB.......nN...",
+                    "......ssss.kkkkkkkk...KKKKKKKK.....nN...",
+                    "......................kkkkkkkk.....nN..."
+                ]
+            ]
         }
     ];
 
@@ -1774,7 +1924,8 @@
             ["Wissenslücke", "SKILL", "#9f5f2f", "#f0d090"],
             ["Status-quo", "2050", "#35608f", "#00f0ff"],
             ["Chef-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"],
-            ["Klimawandel", "KLIMA", "#e8641c", "#ffd84a"]
+            ["Klimawandel", "KLIMA", "#e8641c", "#ffd84a"],
+            ["Nussknacker", "NUSS", "#c62828", "#e8c27a"]
         ],
         NPCS = [
             [
@@ -1816,6 +1967,10 @@
             [
                 ["Frau Weber", ["Wir sind nicht gegen Strom. Nur gegen Überraschungen.", "Frag nach Abwärme, Wasser und Fläche. Gute Antworten kühlen."]],
                 ["Finn", ["Unser Megafon hat nur zwei Lautstärken: Laut und Lauter.", "Bei der Hitze: Trinken nicht vergessen. Der Boss ist heißer als wir."]]
+            ],
+            [
+                ["Glühwein-Gerda", ["Der Becher bleibt hier!", "God jul!"]],
+                ["Stollen-Stefan", ["Mir lassen die Wichtel keine Ruhe", "Vorsicht vor den Nüssen des Nussknackers"]]
             ]
         ],
         AMBIENT = [
@@ -1828,7 +1983,8 @@
             ["spark", "rgba(20,30,60,.14)"], 
             ["mote", "rgba(0,200,255,.07)"], 
             ["leaf", "rgba(40,110,50,.10)"],
-            ["confetti", "rgba(255,230,150,.05)"]
+            ["confetti", "rgba(255,230,150,.05)"],
+            ["snow", "rgba(170,200,255,.08)"]
         ],
         POWER_INFO = { 
             // Kürzel, Farbe, Name, Dauer in Frames (helm: hält einen Treffer ab)
