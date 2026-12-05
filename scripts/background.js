@@ -53,10 +53,20 @@
             tog: (a, d, x) => a.R(((a.t >> 3) + d.s) & 1 ? d.c1 : d.c2, x, d.y, d.w, d.h),
             led: (a, d, x) => { const v = (d.s * 37 + (a.t >> 3) * (d.s % 3 + 1)) % 29; a.R(v < 1 ? "#ffb020" : v < 4 ? "#16301f" : v < 6 ? "#3a9ad9" : "#3ddc84", x, d.y, d.w, d.h) },
             fan: (a, d, x) => { const ph = a.t >> 2 & 1; a.R(ph ? d.c1 : d.c2, x + d.w / 2 - 1, d.y, 2, d.h); a.R(ph ? d.c2 : d.c1, x, d.y + Math.round(d.h / 2) - 1, d.w, 2) },
-            blades: (a, d, x) => {
-                const c = a.ctx; c.strokeStyle = "#fff"; c.lineWidth = 1; c.beginPath();
-                for (let i = 0; i < 3; i++) { const an = a.t / 40 + d.s + i * 2.09; c.moveTo(x + 1, d.y); c.lineTo(x + 1 + Math.cos(an) * d.r, d.y + Math.sin(an) * d.r) }
-                c.stroke()
+            blades: (a, d, x) => { // Rotorblätter: spitz zulaufende Profile mit Schattenkante, Nabe mit Spinner
+                const c = a.ctx, cx = x + 1;
+                for (let i = 0; i < 3; i++) {
+                    const an = a.t / 40 + d.s + i * 2.0944, ux = Math.cos(an), uy = Math.sin(an), nx = -uy, ny = ux;
+                    c.fillStyle = "#f4f6f8"; c.beginPath();
+                    c.moveTo(cx + nx * 1.5, d.y + ny * 1.5);
+                    c.lineTo(cx + ux * d.r * .3 + nx * 1.9, d.y + uy * d.r * .3 + ny * 1.9);
+                    c.lineTo(cx + ux * d.r, d.y + uy * d.r);
+                    c.lineTo(cx + ux * d.r * .3 - nx * .7, d.y + uy * d.r * .3 - ny * .7);
+                    c.lineTo(cx - nx * .9, d.y - ny * .9);
+                    c.closePath(); c.fill();
+                    c.strokeStyle = "rgba(110,122,138,.55)"; c.lineWidth = .5; c.beginPath(); c.moveTo(cx + ux * 1.5, d.y + uy * 1.5); c.lineTo(cx + ux * d.r * .96, d.y + uy * d.r * .96); c.stroke()
+                }
+                a.disc("#dfe4ea", cx, d.y, 2); a.disc("#ffffff", cx - 1, d.y - 1, 1)
             },
             fly: (a, d, x) => { // Schwungrad mit Pleuelstange
                 const c = a.ctx, an = a.t / 14, r = d.r;
@@ -80,16 +90,32 @@
                 a.R("#555", x, d.y, 1, d.h);
                 for (let i = 0; i < 9; i++) a.R(d.c, x + 1 + i * 2, d.y + 1 + Math.round(Math.sin(a.t / 7 + i * .7 + d.s) * 1.5), 2, 7)
             },
-            crowd: (a, d, x) => { // Demonstrierende mit Schildern, wippen im Takt
-                const skin = ["#f0c8a0", "#bb8964", "#f5c8a4", "#8c5a3c"], shirt = ["#d52b2b", "#2f9a4a", "#2a6aa8", "#e8b020", "#8a4fbf"], plates = ["#f4f1e6", "#ffd84a", "#9fd4ff"];
+            crowd: (a, d, x) => { // Demonstrierende: unterschiedliche Größe, Frisur/Mütze, Jacke mit Schatten, rufender Mund, Schilder, Fäuste, Megafon
+                const skin = ["#f0c8a0", "#bb8964", "#f5c8a4", "#8c5a3c", "#e0b088"], shirt = ["#d52b2b", "#2f9a4a", "#2a6aa8", "#e8b020", "#8a4fbf", "#e8e8e8", "#ff7a2a"], pants = ["#2f3a4a", "#3a3a44", "#4a3a2a", "#26405e"],
+                    hair = ["#2a1a10", "#5a3a1e", "#c9a04a", "#1a1a1a", "#8a8a8a"], plates = ["#f4f1e6", "#ffd84a", "#9fd4ff", "#ffb4c0"], caps = ["#d52b2b", "#2a6aa8", "#2f9a4a"];
                 for (let i = 0; i < (d.n || 4); i++) {
-                    const px = x + i * 11 + (i % 2) * 3, bob = ((a.t >> 3) + i + d.s) & 1, y = d.y;
-                    a.R("#2f3a4a", px + 1, y - 5, 4, 5); a.R(shirt[(i + d.s) % 5], px, y - 11 + bob, 6, 7);
-                    a.R(skin[(i + d.s) % 4], px + 1, y - 15 + bob, 4, 4); a.R("#3a2a1a", px + 1, y - 16 + bob, 4, 1);
-                    if ((i + d.s) % 2 == 0) {
-                        a.R("#8a6a3a", px + 6, y - 27 + bob, 1, 14); a.R(plates[i % 3], px + 1, y - 31 + bob, 11, 7);
-                        a.R(shirt[(i + 1) % 5], px + 1, y - 31 + bob, 11, 1); a.R("rgba(0,0,0,.3)", px + 3, y - 28 + bob, 7, 1); a.R("rgba(0,0,0,.3)", px + 3, y - 26 + bob, 5, 1)
-                    } else a.R(skin[(i + d.s) % 4], px - 2, y - 14 - bob * 2, 2, 5)
+                    const k = i + d.s, px = x + i * 11 + (i % 2) * 3, bob = ((a.t >> 3) + k) & 1, y = d.y, tall = [0, 1, 0, 2, 1][k % 5],
+                        sk = skin[k % 5], sh = shirt[k * 3 % 7], pt = pants[k % 4], hr = hair[k * 2 % 5], shout = ((a.t >> 4) + k) % 5 == 0, top = y - 12 - tall + bob;
+                    a.R("rgba(0,0,0,.2)", px - 1, y, 8, 1);
+                    a.R(pt, px + 1, y - 6, 2, 5); a.R(pt, px + 3, y - 6, 2, 5); a.R("#1a1a1a", px, y - 1, 3, 1); a.R("#1a1a1a", px + 3, y - 1, 3, 1);
+                    a.R(sh, px, top, 6, 7 + tall); a.R("rgba(0,0,0,.22)", px + 4, top, 2, 7 + tall); a.R("rgba(255,255,255,.18)", px, top, 6, 1);
+                    if (k % 6 == 2) { a.R("#ffd33d", px, top + 2, 6, 1); a.R("#ffd33d", px + 2, top, 1, 4) }
+                    a.R(sk, px + 1, top - 4, 4, 4); a.R("rgba(0,0,0,.15)", px + 4, top - 4, 1, 4);
+                    const style = k % 4;
+                    if (style == 0) a.R(hr, px + 1, top - 5, 4, 2);
+                    else if (style == 1) { a.R(caps[k % 3], px, top - 5, 6, 2); a.R("#fff", px + 2, top - 6, 2, 1) }
+                    else if (style == 2) { a.R("#222", px + 1, top - 5, 4, 1); a.R("#222", px + 4, top - 4, 3, 1) }
+                    else { a.R(hr, px + 1, top - 5, 4, 2); a.R(hr, px, top - 4, 1, 4) }
+                    a.R("#1a1a1a", px + 2, top - 3, 1, 1); a.R("#1a1a1a", px + 4, top - 3, 1, 1); a.R(shout ? "#7a1c1c" : "#9a5a4a", px + 2, top - 1, 2, shout ? 2 : 1);
+                    if (k % 2 == 0) { // Schild hoch: Stiel, Pappe mit Rand, Kritzelschrift, Symbol
+                        const pl = plates[k % 4], ink = shirt[(k + 1) % 7];
+                        a.R("#8a6a3a", px + 6, top - 15, 1, 16); a.R(pl, px + 1, top - 20, 12, 8); a.R(ink, px + 1, top - 20, 12, 1); a.R("rgba(0,0,0,.25)", px + 1, top - 13, 12, 1);
+                        a.R("rgba(0,0,0,.45)", px + 3, top - 17, 7, 1); a.R("rgba(0,0,0,.45)", px + 3, top - 15, 5, 1); a.R(ink, px + 10, top - 17, 2, 2);
+                        a.R(sh, px + 6, top - 3, 1, 5); a.R(sk, px + 6, top - 4, 1, 1)
+                    } else { // Faust gereckt, anderer Arm hängt
+                        a.R(sh, px - 1, top - 3 - bob * 2, 1, 6); a.R(sk, px - 1, top - 5 - bob * 2, 2, 2); a.R(sh, px + 6, top + 1, 1, 5);
+                        if (k % 5 == 3) { a.R("#e84a5f", px - 5, top - 2, 5, 3); a.R("#d52b2b", px - 7, top - 3, 2, 5); a.R("#ffffff", px - 7, top - 3, 1, 5) }
+                    }
                 }
             },
             balloon: (a, d, x) => { // Luftballon-Strauß schaukelt
@@ -100,10 +126,23 @@
                 }
             },
             crane: (a, d, x) => { const cx = x + Math.sin(a.t / 50 + d.s) * 45, sw = Math.sin(a.t / 20) * 4; a.R("#e8b020", cx, 46, 14, 9); a.R("#222", cx + 7, 55, 1, 30 + sw); a.R("#444", cx + 2, 84 + sw, 10, 6) },
-            cable: (a, d, x) => { const l = 30 + Math.sin(a.t / 40 + d.s) * 8; a.R("#444", x, 14, 1, l); a.R("#e8b020", x - 4, 14 + l, 9, 5); a.R("#e84a5f", x - 2, 12 + l, 5, 2); a.R("#ffd33d", x - 1, 10 + l, 3, 2) },
-            plasma: (a, d, x) => { // pulsierender Plasma-Torus, Magnetspulen liegen darüber
-                a.disc("rgba(0, 240, 255, 0.25)", x, 115, 16 + Math.sin(a.t / 8 + d.s) * 2); a.disc("rgba(255, 42, 133, 0.45)", x, 115, 11); a.disc("#ffffff", x, 115, 5);
-                for (const o of [-26, -2, 22]) a.R("#5c7cfa", x + o, 94, 4, 42)
+            cable: (a, d, x) => { // Kranhaken mit Last: Betonkübel, Stahlträger oder Ziegelpalette
+                const l = 30 + Math.sin(a.t / 40 + d.s) * 8, y = 14 + l, c = a.ctx, v = d.s % 3;
+                a.R("#444", x, 14, 1, l); a.R("#e8b020", x - 3, y, 7, 4); a.R("#222", x - 3, y + 2, 7, 1); a.R("#555", x, y + 4, 1, 3);
+                c.strokeStyle = "#222"; c.lineWidth = 1; c.beginPath(); c.moveTo(x + .5, y + 6); c.lineTo(x - 7, y + 12); c.moveTo(x + .5, y + 6); c.lineTo(x + 8, y + 12); c.stroke();
+                if (v == 0) { a.R("#9aa0a8", x - 6, y + 12, 14, 7); a.R("#b8bdc4", x - 6, y + 12, 14, 1); a.R("#7a8088", x - 4, y + 19, 10, 4); a.R("#e8b020", x - 6, y + 12, 14, 1) }
+                else if (v == 1) { a.R("#4a525e", x - 9, y + 12, 20, 2); a.R("#5a6270", x - 9, y + 14, 20, 2); a.R("#3a424e", x - 9, y + 16, 20, 2); a.R("#e8b020", x - 9, y + 12, 2, 6); a.R("#e8b020", x + 9, y + 12, 2, 6) }
+                else { a.R("#b5502d", x - 8, y + 12, 18, 7); a.R("#8a3a1e", x - 8, y + 15, 18, 1); a.R("#c9653a", x - 8, y + 12, 18, 1); a.R("#8a5a3a", x - 9, y + 19, 20, 2); a.R("rgba(255,255,255,.22)", x - 8, y + 12, 18, 7) }
+            },
+            plasma: (a, d, x) => { // pulsierender Plasma-Torus mit Glühring, rotierenden Funken; Magnetspulen liegen darüber
+                const c = a.ctx, cy = 115, pulse = Math.sin(a.t / 8 + d.s);
+                a.disc("rgba(0, 240, 255, 0.14)", x, cy, 20 + pulse * 2); a.disc("rgba(0, 240, 255, 0.24)", x, cy, 15 + pulse * 1.5); a.disc("rgba(255, 42, 133, 0.35)", x, cy, 10);
+                c.lineWidth = 3; c.strokeStyle = "rgba(255, 42, 133, 0.55)"; c.beginPath(); c.ellipse(x, cy, 15, 9, 0, 0, 6.2832); c.stroke();
+                c.lineWidth = 1; c.strokeStyle = "#ff8fc0"; c.beginPath(); c.ellipse(x, cy, 15, 9, 0, 0, 6.2832); c.stroke();
+                c.strokeStyle = "rgba(0, 240, 255, 0.7)"; c.beginPath(); c.ellipse(x, cy, 11, 6, 0, a.t / 20, a.t / 20 + 3.6); c.stroke();
+                a.disc("rgba(255,255,255,.6)", x, cy, 6); a.disc("#ffffff", x, cy, 4);
+                for (let k = 0; k < 6; k++) { const an = a.t / 18 + k * 1.047; a.R(k % 2 ? "#00f0ff" : "#ffffff", x + Math.cos(an) * 15, cy + Math.sin(an) * 9, 2, 2) }
+                for (const o of [-26, -2, 22]) { a.R("#5c7cfa", x + o, 94, 4, 42); a.R("#9db4ff", x + o, 94, 1, 42); for (let yy = 97; yy < 134; yy += 4) a.R("#3b55c9", x + o, yy, 4, 1) }
             }
         };
 

@@ -145,7 +145,15 @@
         }
     };
     const CLOUD_LIGHT = "rgba(255,255,255,.14)", CLOUD_SOFT = "rgba(220,225,235,.08)";
-    const turbine = (p, x, hub, r, i) => { p.R("#eee", x, hub, 2, B - hub); p.add("blades", x, hub, { r, s: i }) };
+    // Windrad: konischer Stahlturm mit Schattenkante, Gondel, Flugwarnfeuer und Sockel (die Rotorblätter werden live gezeichnet)
+    const turbine = (p, x, hub, r, i) => {
+        const cx = x + 1, widen = 3 + r / 14;
+        for (let y = hub; y < B; y += 2) { const w = 2 + (y - hub) / (B - hub) * widen; p.R("#eef1f4", cx - w / 2, y, w, 2); p.R("rgba(110,122,138,.4)", cx + w / 2 - 1, y, 1, 2) }
+        p.R("#c9d0d8", cx - widen / 2 - 1, B - 3, widen + 2, 3); p.R("#aab2bc", cx - 1, B - 9, 2, 6);
+        p.R("#f4f6f8", cx - 2, hub - 2, 8, 5); p.R("#c9d0d8", cx - 2, hub + 2, 8, 1); p.R("#9aa4b0", cx + 3, hub - 2, 3, 5);
+        p.add("blink", x + 3, hub - 4, { w: 2, h: 2, gl: 1, s: i });
+        p.add("blades", x, hub, { r, s: i })
+    };
 
     /* ===== Level 0: Die Vergangenheit (1899) ===== */
     const past = {
@@ -219,11 +227,25 @@
                 if (v == 0) {
                     for (let r = 0; r < 10; r++) R("#1a1512", x + r * 3.5, 147 - r * 3, 80 - r * 7, 3);
                     for (let g = 0; g < 4; g++) R("#5a5048", x + 14 + g * 12, 140 - g * 4, 2, 1)
-                } else if (v == 1) {
-                    R("#3a322c", x - 10, 147, 110, 2); R("#4a3a30", x, 132, 50, 14); R("#2a2018", x, 132, 50, 2);
-                    for (let l = 0; l < 6; l++) R("#14100d", x + 2 + l * 8, 127 - (l % 2) * 2, 8, 6);
-                    R("#222", x + 6, 143, 7, 7); R("#222", x + 36, 143, 7, 7);
-                    R("#6a5a48", x + 14, 124, 2, 8); R("#8a8a8a", x + 12, 122, 6, 3)
+                } else if (v == 1) { // Kohlenwagen (Lore): Schienen mit Schwellen, Bohlenkasten mit Eisenbändern, Kohlehaufen, Speichenräder, Puffer
+                    R("rgba(0,0,0,.25)", x - 4, 149, 66, 1);
+                    R("#2a241f", x - 14, 148, 126, 2); for (let t = 0; t < 12; t++) R("#4a3626", x - 12 + t * 10, 146, 6, 3);
+                    R("#8a8078", x - 14, 145, 126, 1); R("#3a322c", x - 14, 146, 126, 1);
+                    R("#2a2a2a", x - 6, 134, 6, 3); R("#4a4a4a", x - 8, 133, 3, 5); R("#2a2a2a", x + 50, 134, 6, 3); R("#4a4a4a", x + 55, 133, 3, 5);
+                    R("#241d18", x + 2, 140, 46, 4); R("#3a2e26", x + 2, 140, 46, 1);
+                    for (let r = 0; r < 16; r++) R(r % 4 == 3 ? "#2e2018" : (r % 8 < 4 ? "#6a4e38" : "#5e4430"), x + 3 - r * .32, 139 - r, 44 + r * .64, 1);
+                    R("rgba(0,0,0,.25)", x + 40, 124, 8, 16); R("rgba(255,255,255,.08)", x + 3, 124, 10, 16);
+                    for (const bx of [8, 24, 40]) { R("#1c1815", x + bx, 124, 3, 16); R("#8a8078", x + bx + 1, 127, 1, 1); R("#8a8078", x + bx + 1, 134, 1, 1) }
+                    R("#2a2018", x - 3, 123, 56, 2); R("#4a3a2c", x - 3, 123, 56, 1);
+                    for (let c = 0; c < 52; c += 2) { const h = 5 + Math.round(Math.sin(c / 52 * Math.PI) * 6) + (c % 6 == 2 ? 1 : 0); R(c % 4 ? "#15110e" : "#1e1814", x - 1 + c, 123 - h, 2, h + 1) }
+                    for (let l = 0; l < 7; l++) R("#5a5048", x + 3 + l * 7, 117 - Math.round(Math.sin((3 + l * 7) / 52 * Math.PI) * 5), 2, 1);
+                    R("#c9b78a", x + 16, 130, 14, 6); R("#3a2e22", x + 17, 131, 12, 4); p.T("Nr. 7", x + 18, 135, "#e6d3a3", 4);
+                    for (const wx of [x + 10, x + 40]) {
+                        p.D("#1c1815", wx, 143, 6); p.D("#4a4440", wx, 143, 5); p.D("#1c1815", wx, 143, 4);
+                        R("#6a6058", wx - 4, 143, 8, 1); R("#6a6058", wx, 139, 1, 8); R("#6a6058", wx - 3, 140, 1, 1); R("#6a6058", wx + 3, 140, 1, 1); R("#6a6058", wx - 3, 146, 1, 1); R("#6a6058", wx + 3, 146, 1, 1);
+                        R("#8a8078", wx - 1, 142, 3, 3); R("#c9c0b4", wx, 142, 1, 1)
+                    }
+                    R("#6a5a48", x + 30, 112, 1, 12); R("#8a8a8a", x + 28, 122, 5, 3); R("#b0b0b0", x + 28, 122, 5, 1)
                 } else {
                     R("#2a2420", x + 10, 104, 2, 46); R("#2a2420", x + 7, 98, 8, 7); R("#ffd77a", x + 9, 100, 4, 4);
                     R("rgba(255,210,120,.10)", x - 4, 90, 30, 26); R("rgba(255,210,120,.12)", x + 2, 95, 18, 16);
@@ -248,15 +270,37 @@
             { f: .3, paint: p => p.each(210, (i, x) => turbine(p, x, 56, 17, i)) },
             { f: .6, paint: p => p.each(190, (index, x) => {
                 const R = p.R, v = index % 3;
-                if (v == 0) { R("#dfe6ee", x, 66, 54, 84); R("#c8d2de", x + 2, 62, 50, 4); R("#4b5262", x, 100, 54, 6); R("#d52b2b", x, 108, 54, 2) }
-                else if (v == 1) {
-                    R("#8a96a4", x, 88, 96, 62); R("#6c7888", x, 84, 96, 4);
-                    for (let w = 0; w < 5; w++) R("#bfe0ff", x + 6 + w * 18, 96, 10, 12);
-                    R("#aab", x + 100, 28, 10, 122); R("#d33", x + 100, 28, 10, 5); R("#d33", x + 100, 44, 10, 5);
+                if (v == 0) { // Kesselhaus: helle Fassade mit Lisenen, Fensterband, Dachlüftern, Rolltor, Rohrbrücke und Dampf
+                    R("#d8dfe8", x, 62, 56, 88); R("#e9eef5", x, 62, 18, 88); R("#b3bdca", x + 42, 62, 14, 88);
+                    for (let k = 1; k < 8; k++) R("rgba(80,90,110,.22)", x + k * 7, 66, 1, 84);
+                    R("#98a3b2", x - 2, 58, 60, 5); R("#7a8696", x - 2, 58, 60, 1); R("#6c7888", x + 6, 52, 9, 6); R("#6c7888", x + 30, 50, 12, 8); R("#aab4c2", x + 6, 52, 9, 1); R("#aab4c2", x + 30, 50, 12, 1);
+                    for (let w = 0; w < 4; w++) { R("#3b4a5e", x + 4 + w * 12, 74, 10, 14); R("#9fcbe8", x + 5 + w * 12, 75, 8, 12); R("#d8f0ff", x + 5 + w * 12, 75, 8, 2); R("#3b4a5e", x + 8 + w * 12, 75, 1, 12) }
+                    R("#d52b2b", x, 100, 56, 3); R("#ffffff", x, 103, 56, 1);
+                    R("#5a6676", x + 18, 120, 20, 30); for (let g = 0; g < 10; g++) R(g % 2 ? "#4a5666" : "#667284", x + 18, 120 + g * 3, 20, 2); R("#fdd835", x + 18, 118, 20, 2);
+                    R("#7d8896", x + 56, 92, 16, 3); R("#9aa4b2", x + 56, 92, 16, 1); R("#5a6676", x + 66, 95, 2, 55); R("#7d8896", x + 56, 98, 16, 2);
+                    p.add("puffs", x + 12, 51, { s: index })
+                } else if (v == 1) { // Maschinenhalle: Sheddach, Fensterband, Hallentor, Schornstein mit Warnringen und Flugwarnfeuer
+                    R("#a2adba", x, 88, 96, 62); R("#b4bfcb", x, 88, 96, 5); R("#7d8998", x, 144, 96, 6);
+                    for (let k = 0; k < 4; k++) for (let r = 0; r < 10; r++) R(r % 3 == 2 ? "#8a97a6" : "#76828f", x + k * 24, 87 - r, 24 - r * 1.2, 1);
+                    for (let w = 0; w < 5; w++) { R("#2f3e52", x + 5 + w * 18, 94, 13, 20); R("#bfe0ff", x + 6 + w * 18, 95, 11, 18); R("#e6f5ff", x + 6 + w * 18, 95, 11, 2); R("#2f3e52", x + 11 + w * 18, 95, 1, 18); R("#2f3e52", x + 6 + w * 18, 103, 11, 1) }
+                    R("#4a5565", x + 36, 122, 24, 28); R("#3a4555", x + 36, 122, 24, 2); R("#fdd835", x + 36, 120, 24, 2); for (let g = 0; g < 8; g++) R("#566275", x + 37, 125 + g * 3, 22, 1);
+                    R("#b9c0cc", x + 100, 28, 10, 122); R("#dde2ea", x + 100, 28, 3, 122); R("#8f98a6", x + 107, 28, 3, 122);
+                    for (const by of [28, 44, 60]) { R("#d33", x + 100, by, 10, 5); R("#ffffff", x + 100, by + 5, 10, 1) }
+                    R("#6a7280", x + 99, 26, 12, 3); p.add("blink", x + 104, 22, { w: 2, h: 2, gl: 1, s: index }); p.add("puffs", x + 102, 26, { s: index + 2 });
                     if (index % 6 == 1) cap(p, x + 105, 29)
-                } else {
-                    R("#7a8694", x, 96, 80, 54);
-                    for (let k = 0; k < 10; k++) { R("#556", x + 4 + k * 7, 78, 3, 18); R("#889", x + 4 + k * 7, 76, 3, 2) }
+                } else { // Umspannwerk: Transformatoren mit Kühlrippen und Porzellan-Durchführungen, Gittermast mit Leitungen
+                    R("#8d97a4", x, 140, 80, 10); R("#a3acb8", x, 140, 80, 1);
+                    for (const tx of [x + 4, x + 38]) {
+                        R("#5f6f80", tx, 104, 30, 36); R("#76879a", tx, 104, 30, 3); R("#4a5868", tx + 24, 104, 6, 36);
+                        for (let f = 0; f < 6; f++) R("#4f5f70", tx + 3 + f * 4, 108, 2, 28);
+                        R("#2f3a47", tx + 2, 138, 26, 3);
+                        for (let b = 0; b < 3; b++) { const bx = tx + 5 + b * 9; R("#a0643a", bx, 92, 4, 12); R("#c07c4a", bx, 92, 1, 12); R("#7a4a2a", bx, 96, 4, 1); R("#7a4a2a", bx, 100, 4, 1); R("#555", bx + 1, 89, 2, 3) }
+                    }
+                    R("#5b6573", x + 72, 46, 2, 94); R("#5b6573", x + 82, 46, 2, 94);
+                    for (let y = 66; y < 136; y += 14) for (let k = 0; k < 10; k++) { R("#5b6573", x + 74 + k, y + k, 1, 1); R("#5b6573", x + 82 - k, y + k, 1, 1) }
+                    R("#5b6573", x + 60, 52, 34, 2); R("#5b6573", x + 64, 62, 26, 2); for (const ix of [62, 78, 92]) R("#cfd8e0", x + ix, 54, 1, 4);
+                    p.g.strokeStyle = "#3a424e"; p.g.lineWidth = 1; p.g.beginPath(); p.g.moveTo(x + 62, 58); p.g.quadraticCurveTo(x + 40, 74, x + 10, 90); p.g.moveTo(x + 62, 58); p.g.quadraticCurveTo(x + 56, 78, x + 44, 90); p.g.stroke();
+                    R("#fdd835", x + 26, 118, 6, 5); R("#222", x + 28, 119, 1, 3); p.add("blink", x + 77, 42, { w: 2, h: 2, gl: 1, s: index })
                 }
             }) }
         ]
@@ -367,7 +411,19 @@
                 p.g.fillRect(0, 108, p.W, B - 108);
             } },
             { f: .5, paint: p => p.each(170, (i, x) => turbine(p, x, 38, 28, i)) },
-            { f: .8, paint: p => p.each(420, (i, x) => { p.R("#889", x, 118, 26, 32); p.R("#fd3", x + 10, 110, 6, 8); p.R("#556", x + 4, 124, 18, 4) }), anim: a => {
+            { f: .8, paint: p => p.each(420, (i, x) => { // Trafostation: Betonhaus mit Ziegeldach, Lamellentür, Warnschild und Zaun
+                const R = p.R;
+                R("rgba(0,0,0,.2)", x - 2, 149, 40, 1);
+                R("#c9ced3", x, 118, 30, 32); R("#aab1b8", x + 24, 118, 6, 32); R("#dfe3e7", x, 118, 4, 32);
+                R("#8a5a44", x - 2, 114, 34, 5); R("#a8705a", x - 2, 114, 34, 2); R("#6a4232", x - 2, 113, 34, 1);
+                for (let t = 0; t < 8; t++) R("#7a4a38", x - 2 + t * 4.4, 116, 1, 3);
+                R("#4a6b8a", x + 8, 124, 12, 26); R("#3b5870", x + 8, 124, 12, 1); for (let g = 0; g < 8; g++) R("#35516b", x + 9, 127 + g * 3, 10, 1); R("#e8e8e8", x + 17, 138, 1, 3);
+                R("#fdd835", x + 11, 120, 6, 4); R("#222", x + 14, 120, 1, 3);
+                R("#556", x + 2, 126, 4, 8); for (let g = 0; g < 4; g++) R("#444", x + 2, 127 + g * 2, 4, 1);
+                R("#8a9199", x - 1, 148, 32, 2);
+                R("#6c7888", x + 36, 138, 2, 12); R("#6c7888", x + 58, 138, 2, 12); R("#8c97a5", x + 36, 140, 24, 1); R("#8c97a5", x + 36, 145, 24, 1);
+                for (let g = 0; g < 4; g++) R("#6fa84a", x - 4 + g * 22, 148, 4, 2)
+            }), anim: a => {
                 for (let b = 0; b < 4; b++) { const x = (a.t * .4 + b * 110) % 380 - 30, y = 34 + b * 12 + Math.sin(a.t / 25 + b) * 3, fl = (a.t >> 3) + b & 1; a.R("rgba(30,40,40,.75)", x, y, 2, 1); a.R("rgba(30,40,40,.75)", x - 2, y - fl, 2, 1); a.R("rgba(30,40,40,.75)", x + 2, y - fl, 2, 1) }
             } }
         ]
@@ -378,16 +434,60 @@
         skyAnim: clouds(CLOUD_SOFT),
         layers: [
             { f: .12, blur: 1.5, paint: p => farSkyline(p, [[76, 12, 8, x => dom(p, x, B, 0, 0, 0, FLAT)]]) },
-            { f: .6, paint: p => p.each(260, (i, x) => {
-                for (let r = 0; r < 4; r++) p.R("#9aa0a8", x, 50 + r * 26, 120, 4);
-                for (let c = 0; c < 4; c++) p.R("#8a9098", x + c * 38, 50, 4, 100);
-                p.R("#4b5262", x + 10, 34, 74, 12); p.T("CAMPUS", x + 22, 43, "#fff", 8)
+            { f: .6, paint: p => p.each(260, (i, x) => { // Rohbau: Betonstützen und -decken, Bewehrungseisen, Schalung, Gerüst mit Schutznetz, Bauaufzug
+                const R = p.R;
+                for (let c = 0; c < 4; c++) { R("#a0a6ae", x + c * 38, 50, 5, 100); R("#b8bdc4", x + c * 38, 50, 2, 100); R("#8a9098", x + c * 38 + 3, 50, 2, 100) }
+                for (let r = 0; r < 4; r++) { R("#aab0b8", x - 2, 50 + r * 26, 124, 5); R("#c4c9cf", x - 2, 50 + r * 26, 124, 1); R("#80868e", x - 2, 54 + r * 26, 124, 1) }
+                for (let b = 0; b < 12; b++) R("#8a5a3a", x + 2 + b * 10, 40 + b % 3, 1, 10);
+                R("#b88a54", x + 40, 76, 38, 4); for (let k = 0; k < 8; k++) R("#8a6a3c", x + 41 + k * 5, 76, 1, 4);
+                R("#4b5262", x + 10, 26, 74, 12); R("#e8b020", x + 10, 26, 74, 1); p.T("CAMPUS", x + 22, 35, "#fff", 8);
+                for (const gx of [x + 2, x + 46, x + 86]) R("#6a7683", gx, 52, 2, 98);
+                for (let r = 0; r < 3; r++) {
+                    const gy = 54 + r * 26;
+                    R("rgba(70,150,100,.26)", x + 2, gy, 86, 24); for (let k = 0; k < 86; k += 4) R("rgba(40,110,70,.3)", x + 2 + k, gy, 1, 24);
+                    R("#b88a54", x, gy + 22, 90, 2); R("#8a6a3c", x, gy + 24, 90, 1); R("#6a7683", x, gy, 90, 1); R("#6a7683", x, gy + 11, 90, 1);
+                    for (let k = 0; k < 20; k++) { R("#6a7683", x + 4 + k * 2, gy + 1 + k, 1, 1); R("#6a7683", x + 48 + k * 2, gy + 20 - k, 1, 1) }
+                }
+                R("#e8b020", x + 106, 50, 3, 100); R("#e8b020", x + 114, 50, 3, 100); for (let y = 54; y < 148; y += 8) R("#e8b020", x + 106, y, 11, 1);
+                R("#8a9098", x + 105, 122, 13, 16); R("#bfe0ff", x + 107, 124, 9, 6); R("#3b4a5e", x + 105, 122, 13, 1);
+                if (i % 3 == 1) for (let w = 0; w < 3; w++) { R("#e8b020", x + 94 - w * 9, 44, 5, 5); R("#222", x + 94 - w * 9, 48, 5, 1) }
             }) },
-            { f: .7, paint: p => p.each(520, (i, x) => { p.R("#e8b020", x + 130, 10, 5, 140); p.R("#e8b020", x + 60, 10, 110, 4); p.add("cable", x + 90, 14, { s: i }) }) },
-            { f: .9, paint: p => p.each(300, (i, x) => {
-                p.R("#3a86ff", x + 20, 138, 34, 12); p.R("#e84a5f", x + 60, 138, 34, 12); p.R("#2ec4b6", x + 40, 126, 34, 12);
-                if (i % 4 == 0) p.sign("VORAUSS. 2029", x + 22, 114, "#2a3846", "#fff");
-                if (i % 4 == 2) { p.R("#c9bfa8", x + 104, 118, 4, 32); p.R("#e0d6bd", x + 102, 116, 8, 3); for (let s = 0; s < 22; s += 6) { p.R("#e8b020", x + 94 + s, 146, 3, 2); p.R("#222", x + 97 + s, 146, 3, 2) } }
+            { f: .7, paint: p => p.each(520, (i, x) => { // Turmdrehkran: Gittermast, Fachwerk-Ausleger, Gegenausleger mit Betongewichten, Kabine, Laufkatze
+                const R = p.R, mx = x + 130;
+                R("#7a8088", mx - 8, 142, 26, 8); R("#9aa0a8", mx - 8, 142, 26, 1); R("#5a6068", mx - 8, 148, 26, 2);
+                R("#e8b020", mx, 14, 2, 128); R("#e8b020", mx + 8, 14, 2, 128); R("#c99510", mx + 1, 14, 1, 128);
+                for (let y = 18; y < 140; y += 8) { R("#e8b020", mx, y, 10, 1); for (let k = 0; k < 8; k++) { R("#e8b020", mx + 1 + k, y + k, 1, 1); R("#c99510", mx + 9 - k, y + k, 1, 1) } }
+                R("#555d68", mx - 2, 12, 14, 3); R("#e8b020", mx + 11, 3, 10, 9); R("#8ec8e8", mx + 13, 5, 6, 4); R("#3b4a5e", mx + 11, 3, 10, 1);
+                R("#e8b020", x + 60, 7, 112, 1); R("#e8b020", x + 60, 13, 112, 2);
+                for (let k = 0; k < 108; k += 6) for (let d = 0; d < 6; d++) R("#c99510", x + 60 + k + d, (k / 6 % 2 ? 7 + d : 12 - d), 1, 1);
+                R("#8a9098", x + 56, 8, 12, 10); R("#a0a6ae", x + 56, 8, 12, 1); for (let g = 0; g < 3; g++) R("#6a7076", x + 58 + g * 4, 9, 1, 8);
+                R("#e8b020", mx + 3, 2, 4, 5); R("#e8b020", mx + 4, 0, 2, 3);
+                p.g.strokeStyle = "#444"; p.g.lineWidth = .8; p.g.beginPath(); p.g.moveTo(mx + 5, 2); p.g.lineTo(x + 170, 8); p.g.moveTo(mx + 5, 2); p.g.lineTo(x + 66, 8); p.g.stroke();
+                R("#444", x + 86, 15, 8, 3); R("#6a7076", x + 87, 15, 6, 1);
+                p.add("blink", mx + 4, 0, { w: 2, h: 2, gl: 1, s: i });
+                p.add("cable", x + 90, 14, { s: i })
+            }) },
+            { f: .9, paint: p => p.each(300, (i, x) => { // Vordergrund: Container, Ziegelpaletten, Warnbaken, Betonrohre, Bauschilder
+                const R = p.R,
+                    box = (bx, by, c, dk, lt, id) => { R(c, bx, by, 34, 12); for (let k = 2; k < 34; k += 3) R(dk, bx + k, by + 1, 1, 10); R(lt, bx, by, 34, 1); R("#2a2a2a", bx, by, 2, 12); R("#2a2a2a", bx + 32, by, 2, 12); R("#9a9a9a", bx + 26, by + 3, 1, 6); R("#9a9a9a", bx + 28, by + 3, 1, 6); p.T(id, bx + 5, by + 9, "rgba(255,255,255,.75)", 4) };
+                R("rgba(0,0,0,.22)", x + 16, 149, 84, 1);
+                box(x + 20, 138, "#3a86ff", "#2a64c0", "#7ab0ff", "KMW 1"); box(x + 60, 138, "#e84a5f", "#b83040", "#ff8090", "HOCH"); box(x + 40, 126, "#2ec4b6", "#1f9a8e", "#7ae6da", "TIEF");
+                const v = i % 4;
+                if (v == 0) { p.sign("VORAUSS. 2029", x + 22, 112, "#2a3846", "#fff"); R("#6a5a48", x + 24, 118, 2, 8); R("#6a5a48", x + 48, 118, 2, 8) }
+                if (v == 1) { // Ziegelpaletten, folienumwickelt
+                    for (let k = 0; k < 2; k++) { const bx = x + 102 + k * 26; R("#8a5a3a", bx, 146, 22, 3); R("#6a4428", bx, 148, 22, 1); R("#b5502d", bx + 1, 134, 20, 12); R("#c9653a", bx + 1, 134, 20, 2); for (let r = 0; r < 4; r++) R("#8a3a1e", bx + 1, 137 + r * 3, 20, 1); R("rgba(255,255,255,.22)", bx + 1, 134, 20, 12) }
+                    R("#c9a85a", x + 152, 142, 8, 8); R("#a8884a", x + 152, 142, 8, 2); R("#f4f1e6", x + 154, 145, 4, 2)
+                }
+                if (v == 2) { // Warnbake mit Blinkleuchte und Leitkegel
+                    R("#555", x + 96, 134, 2, 16); R("#555", x + 120, 134, 2, 16); R("#f4f1e6", x + 94, 134, 30, 6); for (let k = 0; k < 5; k++) R("#d52b2b", x + 94 + k * 6, 134, 3, 6); R("rgba(0,0,0,.22)", x + 94, 139, 30, 1);
+                    R("#222", x + 94, 128, 6, 6); p.add("tog", x + 95, 129, { c1: "#ffb020", c2: "#6a4a10", w: 4, h: 4, s: i });
+                    for (let r = 0; r < 8; r++) R(r < 2 ? "#f4f1e6" : "#ff7a1a", x + 134 + r * .4, 142 + r, 7 - r * .8, 1); R("#222", x + 133, 150, 9, 1);
+                    for (let s = 0; s < 22; s += 6) { R("#e8b020", x + 150 + s, 146, 3, 2); R("#222", x + 153 + s, 146, 3, 2) }
+                }
+                if (v == 3) { // Betonrohre und Sandhaufen
+                    for (const [px, py] of [[104, 144], [114, 144], [124, 144], [109, 135], [119, 135], [114, 126]]) { p.D("#9aa0a8", x + px, py + 5, 5); p.D("#3a3a44", x + px, py + 5, 3); p.D("#b8bdc4", x + px - 1, py + 3, 1) }
+                    for (let c = 0; c < 36; c += 2) R(c % 4 ? "#d8c08a" : "#c9ad74", x + 140 + c, 150 - Math.round(Math.sin(c / 36 * Math.PI) * 11), 2, Math.round(Math.sin(c / 36 * Math.PI) * 11))
+                }
             }) }
         ]
     };
@@ -484,12 +584,25 @@
                 p.g.fillStyle = haze;
                 p.g.fillRect(0, 96, p.W, B - 96);
             } },
-            { f: .5, paint: p => p.each(320, (index, x) => {
-                const R = p.R;
-                R("#1e2d4a", x, 86, 130, 64); R("#2c4268", x - 4, 82, 138, 4); R("#263859", x + 104, 44, 18, 106);
-                R("#00f0ff", x + 104, 52, 18, 2); R("#00f0ff", x + 104, 68, 18, 2); R("#0b1326", x + 16, 94, 72, 42);
+            { f: .5, paint: p => p.each(320, (index, x) => { // Reaktorhalle mit Containment-Kuppel, Fensterband zum Plasma, Kontrollturm, Rohrleitungen
+                const R = p.R, cx = x + 52;
+                p.D("rgba(0,240,255,.10)", cx, 88, 36);
+                p.D("#1b2a48", cx, 88, 31); p.D("#26385c", cx - 2, 86, 28);
+                for (let y = 62; y <= 82; y += 5) { const hw = Math.floor(Math.sqrt(30 * 30 - (y - 88) * (y - 88))); R("rgba(0,240,255,.35)", cx - hw, y, hw * 2, 1) }
+                for (const mx of [-18, -9, 0, 9, 18]) R("rgba(0,240,255,.22)", cx + mx, 62 + Math.abs(mx) * .4, 1, 22 - Math.abs(mx) * .4);
+                R("#9fb8d8", cx, 50, 1, 9); p.add("blink", cx - 1, 47, { w: 2, h: 2, gl: 1, s: index });
+                R("#1e2d4a", x, 86, 130, 64); R("#2c4268", x - 4, 82, 138, 4); R("#3a5a88", x - 4, 82, 138, 1); R("#00f0ff", x - 4, 86, 138, 1);
+                R("#273a5c", x, 86, 130, 3);
+                R("#263859", x + 104, 44, 18, 106); R("#34507c", x + 104, 44, 4, 106); R("#16233c", x + 118, 44, 4, 106); R("#00f0ff", x + 104, 44, 1, 106); R("#00f0ff", x + 121, 44, 1, 106);
+                R("#2c4268", x + 101, 40, 24, 5); R("#00f0ff", x + 101, 40, 24, 1); R("#9fb8d8", x + 113, 28, 1, 12); p.add("blink", x + 112, 25, { w: 2, h: 2, gl: 1, s: index + 3 });
+                for (let wy = 50; wy < 144; wy += 7) for (let wx = 0; wx < 3; wx++) R((wy / 7 + wx + index) % 5 == 0 ? "#ff2a85" : (wy / 7 + wx) % 3 == 0 ? "#00f0ff" : "#3a6ea5", x + 107 + wx * 4, wy, 2, 3);
+                R("#00f0ff", x + 104, 52, 18, 2); R("#00f0ff", x + 104, 68, 18, 2);
+                R("#0b1326", x + 14, 92, 76, 46); R("#00f0ff", x + 14, 92, 76, 1); R("#00f0ff", x + 14, 137, 76, 1); R("#16233c", x + 14, 92, 1, 46); R("#16233c", x + 89, 92, 1, 46);
                 p.add("plasma", x + 52, 115, { s: index });
-                p.T("KMW FUSION", x + 28, 90, "#00f0ff", 6)
+                p.T("KMW FUSION", x + 30, 90, "#00f0ff", 6);
+                R("#3a5a88", x + 130, 118, 24, 5); R("#5a7aa8", x + 130, 118, 24, 1); R("rgba(0,240,255,.5)", x + 130, 121, 24, 1); R("#3a5a88", x + 148, 118, 5, 32);
+                for (let c = 0; c < 6; c++) R("rgba(0,240,255,.45)", x + 4 + c * 22, 146, 10, 1);
+                R("#2c4268", x + 40, 140, 26, 10); R("#00f0ff", x + 40, 140, 26, 1); R("#0b1326", x + 46, 143, 14, 7)
             }), anim: a => {
                 for (let c = 0; c < 7; c++) {
                     const right = c % 2 === 0, sp = 1.1 + (c % 3) * .45, ly = 36 + (c * 15) % 68 + Math.round(Math.sin(a.t / 16 + c) * 2), rx = ((a.t * sp + c * 95) % 460) - 70, cx = right ? rx : 320 - rx,
@@ -499,7 +612,18 @@
                     a.R("#00f0ff", cx + 2, ly + 5, 3, 1); a.R("#00f0ff", cx + 9, ly + 5, 3, 1)
                 }
             } },
-            { f: .85, paint: p => p.each(280, (i, x) => { p.R("#1c2b45", x, 126, 6, 24); p.R("#00f0ff", x + 1, 128, 4, 4); p.R("rgba(0, 240, 255, 0.3)", x + 6, 130, 60, 1) }), anim: a => {
+            { f: .85, paint: p => p.each(280, (i, x) => { // Vordergrund: Energiemast mit Leuchtringen, Hologramm-Tafel und Leitungen
+                const R = p.R;
+                p.D("rgba(255,42,133,.12)", x + 3, 112, 8);
+                R("#1c2b45", x, 112, 6, 38); R("#2c4268", x, 112, 2, 38); R("#0e1830", x + 4, 112, 2, 38);
+                for (let y = 116; y < 146; y += 7) { R("#00f0ff", x, y, 6, 1); R("rgba(0,240,255,.25)", x - 1, y + 1, 8, 1) }
+                R("#ff2a85", x + 1, 109, 4, 3); R("#ffffff", x + 2, 109, 2, 1);
+                R("#142038", x - 3, 146, 12, 4); R("#00f0ff", x - 3, 146, 12, 1);
+                R("rgba(0,240,255,.18)", x + 9, 108, 28, 17); R("#00f0ff", x + 9, 108, 28, 1); R("#00f0ff", x + 9, 124, 28, 1); R("#00f0ff", x + 9, 108, 1, 17); R("#00f0ff", x + 36, 108, 1, 17);
+                for (let k = 0; k < 4; k++) R(k % 2 ? "rgba(255,42,133,.8)" : "rgba(0,240,255,.8)", x + 12, 111 + k * 3, 10 + (k * 7 + i * 3) % 12, 1);
+                R("rgba(0, 240, 255, 0.3)", x + 6, 130, 60, 1);
+                p.add("tog", x + 20, 129, { c1: "#ffffff", c2: "#00f0ff", w: 2, h: 2, s: i })
+            }), anim: a => {
                 const gx = 160 - a.cameraX * .04, gl = a.ctx.createRadialGradient(gx, 70, 4, gx, 70, 70 * (1 + Math.sin(a.t / 30) * .08));
                 gl.addColorStop(0, "rgba(0,240,255,.28)"); gl.addColorStop(.5, "rgba(255,42,133,.10)"); gl.addColorStop(1, "rgba(0,0,0,0)");
                 a.ctx.fillStyle = gl; a.ctx.fillRect(0, 0, 320, 150)
