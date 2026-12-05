@@ -57,7 +57,7 @@
         {   // Geheimlevel 3: Weihnachtsmarkt auf dem Gelände „East Side“ (startet automatisch vom 24.12. bis 31.12., sonst nur per Cheat-Code)
             title: "Weihnachtsmarkt East Side",
             summary: "Zwischen Weihnachten und Silvester wird das Gelände **East Side** zum Weihnachtsmarkt: Holzbuden, Lichterketten, Glühwein, gebrannte Mandeln und Schnee auf jedem Dach. Mit dem KMW-Wissen aus den anderen Leveln hat das nichts zu tun – außer dass jede Lichterkette Strom braucht und jeder Glühwein Wärme. Die Weihnachtswichtel verstehen das als Dienstanweisung und kontrollieren streng die Verlängerungskabel. Sammle die Stichpunkte der Wunschliste ein, weiche den Wichteln aus und stoppe den Nussknacker, bevor er die Lichterketten für sich allein beansprucht.",
-            bullets: 7,
+            bullets: 9,
         },
     ];
 
