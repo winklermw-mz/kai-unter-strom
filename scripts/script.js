@@ -70,7 +70,7 @@
             [PROTEST_LEVEL]: { types: ["chant", "heat"], first: 600, every: 800 },
             [CHRISTMAS_LEVEL]: { type: "hail", first: 800, every: 1100 }   // Eisregen: herabfallende Eiszapfen
         },
-        KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"],
+        KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "KeyK", "KeyM", "KeyW"],
         getSlowFactor = () => Math.min(powers.slow > 0 ? .5 : 1, events.nap > 0 ? .3 : 1);
     // Plattform-Level: In den späteren Leveln gibt es breite Abgründe, die nur über eine Plattform-Route überquert werden können (Anzahl je Level, 0 = keine).
     // Dazu kommen „Hochwege“ über dem Boden mit Items, Power-ups, Kaffee und Gegnern. Index = Level (0-basiert), Bonuslevel zuletzt.
