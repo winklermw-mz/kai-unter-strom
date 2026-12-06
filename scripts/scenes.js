@@ -927,11 +927,8 @@
                 for (let k = 0; k < 10; k++) { const t = k / 9, bx = x + 8 + t * 118, by = top + 8 + Math.sin(t * Math.PI) * 8 - 1; R(FN_COLORS[k % 4], bx, by, 5, 2); R(FN_COLORS[k % 4], bx + 1, by + 2, 3, 2); R(FN_COLORS[k % 4], bx + 2, by + 4, 1, 1) }
                 p.add("flag", x + 55, top - 40, { c: i % 2 ? "#d52b2b" : "#2a5fc0", h: 26, s: i })
             }) },
-            { f: .5, paint: p => { // Zuschauer hinter Absperrgittern
-                p.each(22, (i, x) => fan(p, x + i * 7 % 6, B - 6, i * 5 + i % 4));
-                p.each(24, (i, x) => { p.R("#8a929c", x, B - 14, 2, 14); p.R("#aab0b8", x, B - 12, 24, 1); p.R("#aab0b8", x, B - 7, 24, 1); for (let k = 3; k < 24; k += 4) p.R("#8a929c", x + k, B - 12, 1, 6) })
-            }, anim: a => { // Umzug: Motivwagen, Garde und Fanfarenzug ziehen vorbei
-                const L = 1100, at = (off, w) => { const x = ((a.t * .25 + off) % L) - 330; return x > -w - 10 && x < 340 ? x : null }, c = a.ctx;
+            { f: .25, paint: p => {}, anim: a => { // Umzug weit hinten: Motivwagen, Garde und Fanfarenzug ziehen langsam an der Straße vorbei (scrollt nur zu einem Viertel mit der Kamera)
+                const L = 1500, at = (off, w) => { const x = (((a.t * .12 + off - a.cameraX * .25) % L) + L) % L - 330; return x > -w - 10 && x < 340 ? x : null }, c = a.ctx;
                 const march = (x, kind, k) => { // Gardist oder Trompeter im Gleichschritt
                     const s = (a.t >> 3) + k & 1, y = 146;
                     a.R("rgba(0,0,0,.18)", x - 1, y, 9, 1);
@@ -952,23 +949,33 @@
                     a.R("#e8c07a", x + 112, 106, 30, 20); a.R("#f4d8a0", x + 112, 106, 30, 4); a.R("#c9954a", x + 112, 122, 30, 4); for (let k = 0; k < 4; k++) a.R("#c9954a", x + 118 + k * 6, 110, 1, 10);
                     a.R("#2a5fc0", x + 20, 82, 110, 12); a.R("#ffd84a", x + 20, 82, 110, 1); c.font = "bold 7px Arial"; c.fillStyle = "#ffffff"; c.fillText("WECK, WORSCHT UN WOI", x + 22, 91)
                 }
-                x = at(190, 40); if (x != null) for (let k = 0; k < 4; k++) march(x + k * 11, 0, k);
-                x = at(330, 150);
-                if (x != null) { // Wagen 2: Narrenschiff mit Riesenkopf
-                    a.R("#3a424e", x, 132, 150, 4); a.R("#1c3f86", x, 120, 150, 14); for (let k = 0; k < 150; k += 10) a.R(k % 20 ? "#ffffff" : "#d52b2b", x + k, 120, 10, 3);
-                    a.R("#ffffff", x + 4, 128, 142, 2); a.R("#1c3f86", x + 150, 118, 6, 8); a.R("#1c3f86", x - 6, 118, 6, 8);
-                    a.R("#2a2f38", x, 134, 150, 10); for (let k = 0; k < 150; k += 8) a.R(k % 16 ? "#ffd84a" : "#2a5fc0", x + k, 134, 8, 10);
+                x = at(200, 40); if (x != null) for (let k = 0; k < 4; k++) march(x + k * 11, 0, k);
+                x = at(360, 150);
+                if (x != null) { // Wagen 2: Fusionskraftwerk mit Narrenkappe, Plasma-Torus und Konfetti-Dampf
+                    a.R("#3a424e", x, 132, 150, 4); a.R("#0b1326", x, 134, 150, 10); for (let k = 0; k < 150; k += 6) a.R(k % 12 ? "#00f0ff" : "#ff2a85", x + k, 134, 3, 1); a.R("#00f0ff", x, 143, 150, 1);
                     for (const wx of [20, 124]) { a.disc("#1a1a1a", x + wx, 146, 5); a.disc("#555", x + wx, 146, 2) }
-                    a.R("#7a4a22", x + 70, 52, 4, 68); a.R("#4a2a14", x + 73, 52, 1, 68);
-                    for (let r = 0; r < 40; r++) { a.R(r % 2 ? "#ffffff" : "#f4f1e6", x + 76, 58 + r, 36 - r * .5, 1) } a.R("#d52b2b", x + 76, 58, 36, 4);
-                    a.R("#d52b2b", x + 74, 40, 20, 8); a.R("#ffd84a", x + 74, 40, 20, 1); a.R("#7a4a22", x + 74, 40, 1, 14);
-                    a.disc("#f3b99a", x + 36, 100, 15); a.disc("#ff9aa0", x + 26, 104, 3); a.disc("#ff9aa0", x + 46, 104, 3); a.disc("#e8708a", x + 36, 102, 4);
-                    a.R("#1a1a1a", x + 28, 96, 4, 1); a.R("#1a1a1a", x + 40, 96, 4, 1); a.disc("#ffffff", x + 29, 98, 2); a.disc("#ffffff", x + 43, 98, 2); a.R("#1a1a1a", x + 28, 98, 2, 2); a.R("#1a1a1a", x + 42, 98, 2, 2);
-                    a.R("#1a1a1a", x + 28, 109, 16, 3); a.R("#ffffff", x + 29, 109, 14, 1); a.R("#d52b2b", x + 20, 80, 16, 8); a.R("#2a5fc0", x + 36, 80, 16, 8); a.R("#d52b2b", x + 10, 86, 10, 6); a.R("#2a5fc0", x + 52, 86, 10, 6); a.disc("#ffd84a", x + 8, 94, 3); a.disc("#ffd84a", x + 64, 94, 3);
-                    for (let k = 0; k < 3; k++) { const by = 110 - (k * 3 + (a.t >> 3) % 3) % 9; a.R(["#d52b2b", "#ffd84a", "#2a5fc0"][k], x + 96 + k * 12, by, 8, 8) }
+                    a.disc("#1b2a48", x + 55, 106, 30); a.disc("#26385c", x + 53, 104, 27);
+                    for (let y = 80; y <= 100; y += 5) { const hw = Math.floor(Math.sqrt(900 - (y - 106) * (y - 106))); a.R("rgba(0,240,255,.35)", x + 55 - hw, y, hw * 2, 1) }
+                    a.R("#1e2d4a", x + 8, 106, 134, 28); a.R("#2c4268", x + 4, 102, 142, 4); a.R("#00f0ff", x + 4, 106, 142, 1);
+                    a.R("#0b1326", x + 22, 110, 66, 22); a.R("#00f0ff", x + 22, 110, 66, 1); a.R("#00f0ff", x + 22, 131, 66, 1);
+                    const pulse = Math.sin(a.t / 8) * 1.5, bob = Math.round(Math.sin(a.t / 10));
+                    a.disc("rgba(0,240,255,.2)", x + 55, 121, 12 + pulse);
+                    c.lineWidth = 3; c.strokeStyle = "rgba(255,42,133,.6)"; c.beginPath(); c.ellipse(x + 55, 121, 22, 8, 0, 0, 6.2832); c.stroke();
+                    c.lineWidth = 1; c.strokeStyle = "#ff8fc0"; c.beginPath(); c.ellipse(x + 55, 121, 22, 8, 0, 0, 6.2832); c.stroke();
+                    a.disc("#ffffff", x + 55, 121, 3);
+                    for (let k = 0; k < 4; k++) { const an = a.t / 14 + k * 1.571; a.R(k % 2 ? "#00f0ff" : "#ffffff", x + 55 + Math.cos(an) * 22, 121 + Math.sin(an) * 8, 2, 2) }
+                    for (const cx of [27, 83]) { a.R("#5c7cfa", x + cx, 110, 3, 22); a.R("#9db4ff", x + cx, 110, 1, 22) }
+                    a.R("#d52b2b", x + 41, 78, 14, 8); a.R("#2a5fc0", x + 55, 78, 14, 8); a.R("#ffffff", x + 41, 85, 28, 2); a.R("#ffd84a", x + 41, 86, 28, 1);
+                    a.R("#d52b2b", x + 33, 74 + bob, 9, 5); a.R("#d52b2b", x + 28, 72 + bob, 6, 4); a.disc("#ffd84a", x + 26, 72 + bob, 2);
+                    a.R("#2a5fc0", x + 68, 74 - bob, 9, 5); a.R("#2a5fc0", x + 76, 72 - bob, 6, 4); a.disc("#ffd84a", x + 84, 72 - bob, 2);
+                    a.R("#ffd84a", x + 53, 66, 4, 12); a.R("#ffffff", x + 53, 70, 4, 2); a.disc("#ffd84a", x + 55, 64 + bob, 2);
+                    a.R("#2c4268", x + 100, 84, 14, 22); a.R("#00f0ff", x + 100, 84, 14, 1); a.R("#16233c", x + 108, 84, 6, 22);
+                    for (let k = 0; k < 9; k++) a.R(FN_COLORS[k % 4], x + 104 + Math.sin(a.t / 12 + k) * 5, 80 - ((a.t >> 1) + k * 6) % 46, 2, 2);
+                    a.R("#0b1326", x + 96, 112, 48, 18); a.R("#00f0ff", x + 96, 112, 48, 1); a.R("#00f0ff", x + 96, 129, 48, 1);
+                    c.font = "bold 6px Arial"; c.fillStyle = "#00f0ff"; c.fillText("KMW FUSION", x + 99, 122); c.fillStyle = "#ffd84a"; c.fillText("HELAU!", x + 108, 128)
                 }
-                x = at(520, 60); if (x != null) for (let k = 0; k < 5; k++) march(x + k * 11, 1, k);
-                x = at(660, 150);
+                x = at(560, 60); if (x != null) for (let k = 0; k < 5; k++) march(x + k * 11, 1, k);
+                x = at(720, 150);
                 if (x != null) { // Wagen 3: Dom mit Fastnachtsfahnen und Konfettikanone
                     a.R("#3a424e", x, 132, 150, 4); a.R("#2a2f38", x, 134, 150, 10); for (let k = 0; k < 150; k += 8) a.R(k % 16 ? "#ffffff" : "#2a5fc0", x + k, 134, 8, 10);
                     for (const wx of [18, 126]) { a.disc("#1a1a1a", x + wx, 146, 5); a.disc("#555", x + wx, 146, 2) }
@@ -980,7 +987,12 @@
                     const fl = (a.t >> 3) % 4; a.R("#2a2f38", x + 130, 112, 18, 8); a.R("#555e68", x + 134, 106 - fl, 12, 6); a.R("#ffd84a", x + 146, 104 - fl, 4, 3);
                     for (let k = 0; k < 7; k++) a.R(FN_COLORS[(k + (a.t >> 2)) % 4], x + 140 + k * 3 + (a.t >> 1) % 4, 92 - k * 5 - fl * 2, 2, 2)
                 }
-                x = at(850, 60); if (x != null) for (let k = 0; k < 5; k++) march(x + k * 11, 0, k + 2)
+                x = at(920, 60); if (x != null) for (let k = 0; k < 5; k++) march(x + k * 11, 0, k + 2)
+                a.R("rgba(200,222,242,.2)", 0, 66, 320, 84)
+            } },
+            { f: .5, paint: p => { // Zuschauer hinter Absperrgittern
+                p.each(22, (i, x) => fan(p, x + i * 7 % 6, B - 6, i * 5 + i % 4));
+                p.each(24, (i, x) => { p.R("#8a929c", x, B - 14, 2, 14); p.R("#aab0b8", x, B - 12, 24, 1); p.R("#aab0b8", x, B - 7, 24, 1); for (let k = 3; k < 24; k += 4) p.R("#8a929c", x + k, B - 12, 1, 6) })
             } },
             { f: .85, paint: p => p.each(260, (i, x) => { // Vordergrund: Schwellkopp, Bütt, Weck-Worscht-un-Woi-Stand
                 const R = p.R, v = i % 3;

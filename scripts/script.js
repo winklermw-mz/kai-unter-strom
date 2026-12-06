@@ -39,7 +39,7 @@
     // Bonuslevel „Faultierhaus“: steht am Ende der Listen, ist nicht in der Levelübersicht und wird über das Ticket im Geheimraum von Level 2 freigeschaltet
     const secretKeys = {}, secretSeen = {}; // Schlüssel (Ticket/Transparent) und besuchte Geheimlevel, je Level-Index bzw. Theme-Schlüssel
     let fastnachtShown = 0, konamiIndex = 0, idleFrames = 0, idleHinted = 0,
-        events = { t: 0, strikes: [], fallers: [], chants: [], blackout: 0, lowGrav: 0, nap: 0, heat: 0 };
+        events = { t: 0, strikes: [], fallers: [], chants: [], blackout: 0, lowGrav: 0, nap: 0, heat: 0, sway: 0 };
     const isSecretLevel = levelIndex => !!LEVEL_THEMES[levelIndex].bonus,
         PROTEST_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.key == "protest"),
         FLUGBLATT = ENEMY_TYPES.findIndex(enemyType => enemyType.name == "Flugblatt"),
@@ -72,9 +72,8 @@
             7: { type: "lowgrav", first: 900, every: 1400 },
             8: { type: "nap", first: 800, every: 1500 },
             [PROTEST_LEVEL]: { types: ["chant", "heat"], first: 600, every: 800 },
-            [CHRISTMAS_LEVEL]: { type: "hail", first: 800, every: 1100 }   // Eisregen: herabfallende Eiszapfen
-            // Fastnachtslevel ohne Ereignis; zum Aktivieren der fliegenden Zurufe ("Helau-Salve") hier wieder eintragen:
-            // , [FASTNACHT_LEVEL]: { type: "chant", first: 700, every: 900 }
+            [CHRISTMAS_LEVEL]: { type: "hail", first: 800, every: 1100 },   // Eisregen: herabfallende Eiszapfen
+            [FASTNACHT_LEVEL]: { type: "schunkeln", first: 900, every: 1500 }   // Schunkeln: Die Menge schwankt im Takt, Kai wird hin und her geschoben
         },
         KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "KeyK", "KeyM", "KeyW"],
         getSlowFactor = () => Math.min(powers.slow > 0 ? .5 : 1, events.nap > 0 ? .3 : 1);
@@ -369,6 +368,7 @@
             }
             return total;
         },
+        getSwayPush = () => events.sway > 0 ? Math.sin(frameTick / 26) * .55 * Math.min(1, (420 - events.sway) / 45, events.sway / 45) : 0,
         ventState = vent => { const c = (frameTick + vent.phase) % 260; return c < 70 ? 0 : c < 130 ? 1 : 2 },
         hazardCycle = (x, length, off, warn) => {
             const mult = getDiff().hazardSpeedMult,
@@ -1162,7 +1162,7 @@
         if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - BOSS_SPRITES[levelIndex].frames[0].length, w: BOSS_SPRITES[levelIndex].frames[0][0].length - 4, h: BOSS_SPRITES[levelIndex].frames[0].length, hp: getBossMaxHp(levelIndex), maxHp: getBossMaxHp(levelIndex), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
         ambient = Array.from({ length: 40 }, () => ({ x: Math.random() * 320, y: Math.random() * 150, v: .5 + Math.random() }));
         powers = Object.fromEntries(Object.keys(POWER_INFO).map(key => [key, 0]));
-        events = { t: 0, strikes: [], fallers: [], chants: [], blackout: 0, lowGrav: 0, nap: 0, heat: 0 };
+        events = { t: 0, strikes: [], fallers: [], chants: [], blackout: 0, lowGrav: 0, nap: 0, heat: 0, sway: 0 };
         idleFrames = 0;
         idleHinted = 0;
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 };
@@ -1227,6 +1227,11 @@
                 });
                 sfx.play("npc");
                 spawnFloatingText(player.x - 20, player.y - 26, currentLevelIndex == FASTNACHT_LEVEL ? "Helau-Salve!" : "Sprechchor!")
+            } else if (type == "schunkeln") { // Schunkeln: Alle haken sich unter, Kai wird im Takt hin und her geschoben und die Welt schwankt mit
+                events.sway = 420;
+                sfx.play("npc");
+                burst(player.x + 5, player.y - 6, ["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff", "#2f9a4a"], 24, 2);
+                spawnFloatingText(player.x - 24, player.y - 26, "Alle schunkeln!")
             } else if (type == "heat") {
                 events.heat = 300;
                 sfx.play("gust");
@@ -1241,6 +1246,7 @@
     function updateEvents() {
         const cfg = LEVEL_EVENTS[currentLevelIndex];
         if (events.heat > 0) events.heat--;
+        if (events.sway > 0) { events.sway--; if (events.sway % 60 == 30) burst(player.x + 5 + (Math.random() - .5) * 120, player.y - 24, ["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff", "#2f9a4a"], 8, 1.2) }
         if (!cfg || (boss && boss.active && boss.isAlive)) return;
         events.t++;
         const phase = events.t - cfg.first, slow = getSlowFactor(), safe = isInSecretRoom();
@@ -1335,6 +1341,15 @@
             }
             context.fillStyle = "#fff";
             context.fillText("Mittagsschlaf", 126, 24)
+        }
+        if (events.sway > 0) { // Schunkeln: Taktanzeige mit Richtungspfeil, tanzende Konfetti-Bänder und warmer Schleier
+            const beat = Math.sin(frameTick / 26), strength = Math.min(1, (420 - events.sway) / 45, events.sway / 45), dir = beat >= 0 ? 1 : -1, mag = Math.abs(beat);
+            drawRect("rgba(255,216,80," + (.06 * strength).toFixed(3) + ")", 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+            for (let k = 0; k < 8; k++) drawRect(["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff"][k % 4], (k * 43 + frameTick * .6) % (VIEW_WIDTH + 20) - 10, 4 + Math.round(Math.sin(frameTick / 14 + k) * 3), 10, 1);
+            context.font = "bold 7px Arial";
+            context.fillStyle = "#ffffff";
+            context.fillText("Schunkeln", 134, 24);
+            for (let k = 0; k < 4; k++) drawRect(mag > .25 ? "#ffd84a" : "rgba(255,216,74,.35)", 160 + dir * (34 + k * 2), 30 + k, 2, 7 - k * 2)
         }
         if (events.blackout > 0) { // Stromausfall: nur ein kleiner Lichtkreis um Kai
             const fade = Math.min(1, events.blackout / 25, (330 - events.blackout) / 20),
@@ -1497,7 +1512,7 @@
         if (powers.glide > 0 && player.vy > 1.2) player.vy = 1.2; // Papierflieger: langsames Gleiten
         for (const vent of steamVents)
             if (ventState(vent) == 2 && player.x + 10 > vent.x && player.x < vent.x + 18 && player.y + PLAYER_HEIGHT > 68) { player.vy = Math.max(-2.6, player.vy - .55); player.usedDouble = 0 }
-        let push = getWindPush() * (wasOnGround ? .5 : 1);
+        let push = (getWindPush() + getSwayPush()) * (wasOnGround ? .5 : 1);
         for (const conveyor of conveyors) if (wasOnGround && player.x + 5 > conveyor.x && player.x + 5 < conveyor.x + conveyor.w) push += conveyor.dir * .9;
         for (const zone of windZones) if (player.x + 5 > zone.x && player.x + 5 < zone.x + zone.w) push += zone.dir * (wasOnGround ? .5 : 1);
         player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx + push));
@@ -2683,7 +2698,7 @@
         context.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
         context.save();
         if (fx.shake > 0) { fx.shake--; context.translate(Math.round(Math.random() * 4 - 2) / RENDER_SCALE, Math.round(Math.random() * 4 - 2) / RENDER_SCALE) }
-        const cameraX = Math.max(0, Math.min(levelWidth - VIEW_WIDTH, Math.round(player.x - CAMERA_OFFSET_X + cameraLook))),
+        const cameraX = Math.max(0, Math.min(levelWidth - VIEW_WIDTH, Math.round(player.x - CAMERA_OFFSET_X + cameraLook + (events.sway > 0 ? Math.sin(frameTick / 26 + 1.2) * 7 * Math.min(1, (420 - events.sway) / 45, events.sway / 45) : 0)))),
             theme = LEVEL_THEMES[currentLevelIndex],
             sceneIndex = currentLevelIndex - 1;
         context.fillStyle = "#0b0e12";
