@@ -61,7 +61,7 @@
         },
         {   // Bonuslevel 4: Fastnachtsumzug (startet automatisch am 11.11., sonst nur per Cheat-Code)
             title: "Fastnachtsumzug",
-            summary: "Am 11.11. um 11:11 Uhr beginnt die Fastnachtskampagne, und KAI steht mittendrin: Garde und Fanfarenzug marschieren, Motivwagen rollen vorbei, Konfetti rieselt in den Kragen und aus allen Richtungen schallt „Helau“. Die **Schwellköpp** mit ihren riesigen Köpfen versperren die Straße, und am Ende wartet der **Obernarr** mit dem Narrenzepter. Mit dem KMW-Wissen aus den anderen Leveln hat das nichts zu tun – außer dass jeder Motivwagen Strom für seine Lichterketten braucht. Sammle die Stichpunkte der Narrenliste, spring den Schwellköpp aufs Dach und stoppe den Obernarr, bevor er den Umzug in die Verlängerung schickt.",
+            summary: "Am 11.11. um 11:11 Uhr beginnt die Fastnachtskampagne, und KAI steht mittendrin: Garde und Fanfarenzug marschieren, Motivwagen rollen vorbei, Konfetti rieselt in den Kragen und aus allen Richtungen schallt „Helau“. Die **Schwellköpp** mit ihren riesigen Köpfen versperren die Straße, und am Ende wartet der **Obernarr** mit dem Narrenzepter.",
             bullets: 7,
         },
     ];
@@ -310,8 +310,8 @@
         liquidColor: "#3f7fb5",
         platformColor: "#2a4a9a",
         hazardType: 0,
-        introMessage: "Fastnachtslevel: Am 11.11. um 11:11 Uhr ist es so weit! Garde und Fanfarenzug marschieren, die Motivwagen rollen, Konfetti regnet in jeden Kragen und die Schwellköpp haben Vorfahrt. Leider hat der Obernarr beschlossen, den Umzug auf KAIs Arbeitsweg zu verlegen. Sammle die Stichpunkte, spring den Schwellköpp aufs Dach und stoppe den Obernarr, bevor der Zug in die Verlängerung geht. Helau!",
-        signs: ["FASTNACHTSUMZUG · HELAU", "WECK, WORSCHT UN WOI: GLEICH LINKS", "BITTE KEIN KONFETTI IN DIE STECKDOSE", "MAINZ BLEIBT MAINZ", "ACHTUNG: SCHWELLKÖPP HABEN VORFAHRT", "BÜTT FREI FÜR NEUE REDNER", "BITTE KEINE FLASCHEN AUF DIE STRASSE", "HELAU VON DEINEN KRAFTWERKEN"]
+        introMessage: "Fastnachtslevel: Am 11.11. um 11:11 Uhr ist es so weit! Garde und Fanfarenzug marschieren, die Motivwagen rollen, Konfetti regnet in jeden Kragen und die Schwellköpp haben Vorfahrt. Leider hat der Obernarr beschlossen, den Umzug auf KAIs Arbeitsweg zu verlegen. Spring den Schwellköpp aufs Dach und stoppe den Obernarr, bevor der Zug in die Verlängerung geht. Helau!",
+        signs: ["FASTNACHTSUMZUG · HELAU", "WECK, WORSCHT UN WOI", "BITTE KEIN KONFETTI IN DIE STECKDOSE", "MAINZ BLEIBT MAINZ", "ACHTUNG: SCHWELLKÖPP HABEN VORFAHRT", "BÜTT FREI FÜR NEUE REDNER", "BITTE KEINE FLASCHEN AUF DIE STRASSE", "HELAU VON DEINEN KRAFTWERKEN"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
