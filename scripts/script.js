@@ -49,8 +49,20 @@
         isChristmasSeason = (date = new Date()) => date.getMonth() == 11 && date.getDate() >= 24 && date.getDate() <= 31,
         FASTNACHT_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.key == "fastnacht"),
         SCHWELLKOPP = ENEMY_TYPES.findIndex(enemyType => enemyType.name == "Schwellkopp"),
-        // Fastnachtsumzug (Bonuslevel): Am 11.11. startet das Spiel automatisch dort, sonst ist es nur über den Cheat-Code erreichbar
-        isFastnachtDay = (date = new Date()) => date.getMonth() == 10 && date.getDate() == 11,
+        // Fastnachtsumzug (Bonuslevel): Am 11.11. sowie von Weiberfastnacht (Donnerstag vor Rosenmontag) bis Fastnachtsdienstag startet das Spiel automatisch dort, sonst ist es nur über den Cheat-Code erreichbar
+        getEasterSunday = year => { // Ostersonntag (gregorianisch, Algorithmus nach Meeus/Jones/Butcher)
+            const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+                h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+                month = Math.floor((h + l - 7 * m + 114) / 31), day = (h + l - 7 * m + 114) % 31 + 1;
+            return new Date(year, month - 1, day)
+        },
+        isFastnachtDay = (date = new Date()) => {
+            if (date.getMonth() == 10 && date.getDate() == 11) return true;
+            const today = new Date(date.getFullYear(), date.getMonth(), date.getDate()), easter = getEasterSunday(date.getFullYear()),
+                first = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 52),   // Weiberfastnacht: Donnerstag vor Rosenmontag (Ostern - 52 Tage)
+                last = new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() - 47);    // Fastnachtsdienstag (Ostern - 47 Tage)
+            return today >= first && today <= last
+        },
         getStartLevelIndex = () => CHRISTMAS_LEVEL >= 0 && isChristmasSeason() ? CHRISTMAS_LEVEL : FASTNACHT_LEVEL >= 0 && isFastnachtDay() ? FASTNACHT_LEVEL : 0,
         // Nach einem Geheimlevel geht es hinter dem Level weiter, in dem es freigeschaltet wurde; sonst führt ein gefundener Schlüssel dorthin
         getNextLevelIndex = levelIndex => {
@@ -1857,23 +1869,22 @@
         return { html: credits.join(""), count: credits.length };
     }
 
-    // Bosse im Abspann: erst die Mini-Bosse, dann der Endgegner
+    // Bosse im Abspann: erst die Mini-Bosse, dann der Endgegner (stehen gemeinsam mit den normalen Gegnern in einem zweispaltigen Raster)
     function buildBossCreditsHtml() {
         const bossCredit = levelIndex => {
             const sprite = BOSS_SPRITES[levelIndex], info = BOSSES[levelIndex];
             return "<div class=cr-actor>" +
                 "<img src='" + createSpritePreviewDataUrl(sprite.frames[0], sprite.palette, 3) + "' alt='" + info[0] + "'>" +
                 "<div class=cr-name>" + info[0] + "</div>" +
-                "<div class=cr-meta>" + LEVEL_THEMES[levelIndex].name + " · " + getBossMaxHp(levelIndex) + " ♡</div>" +
+                "<div class=cr-meta>" + getBossLabel(levelIndex) + " · " + LEVEL_THEMES[levelIndex].name + " · " + getBossMaxHp(levelIndex) + " ♡</div>" +
             "</div>";
         };
         const indices = BOSSES.map((info, levelIndex) => levelIndex).filter(levelIndex => !LEVEL_THEMES[levelIndex].bonus || secretSeen[LEVEL_THEMES[levelIndex].key]),
             finalIndices = indices.filter(levelIndex => getBossLabel(levelIndex) == "Endgegner"),
             miniIndices = indices.filter(levelIndex => getBossLabel(levelIndex) != "Endgegner");
         return {
-            html: "<div class=cr-section>Die Mini-Bosse</div>" + miniIndices.map(bossCredit).join("") +
-                (finalIndices.length ? "<div class=cr-section>Der Endgegner</div>" + finalIndices.map(bossCredit).join("") : ""),
-            count: BOSSES.length
+            html: miniIndices.map(bossCredit).join("") + finalIndices.map(bossCredit).join(""),
+            count: miniIndices.length + finalIndices.length
         };
     }
 
@@ -1882,7 +1893,7 @@
         sfx.play("gameComplete");
         const enemyCredits = buildEnemyCreditsHtml(),
             bossCredits = buildBossCreditsHtml(),
-            rollSeconds = Math.round(16 + (enemyCredits.count + bossCredits.count) * 4.2),
+            rollSeconds = Math.round(16 + Math.ceil((enemyCredits.count + bossCredits.count) / 2) * 4.8),
             openedAt = performance.now();
         showOverlay(
             "<div class=credits-stage>" +
@@ -1902,8 +1913,7 @@
                 "<h1><span class=kai>KAI</span> unter Strom ⚡</h1>" +
                 "<div class=cr-kicker>Ein Rundgang durch Geschichte und Zukunft</div>" +
                 "<div class=cr-section>In den Rollen der Widersacher</div>" +
-                enemyCredits.html +
-                bossCredits.html +
+                "<div class=cr-grid>" + enemyCredits.html + bossCredits.html + "</div>" +
                 "<div class=cr-section>Und in der Hauptrolle</div>" +
                 "<div class=cr-actor><img src='" + createPlayerPreviewDataUrl(8) + "' alt='KAI' class=cr-hero>" +
                     "<div class=cr-name>KAI</div>" +
@@ -2079,7 +2089,7 @@
                             difficultyPickerHtml +
                             getHighscoreHtml(getHighscore()) +
                             (CHRISTMAS_LEVEL >= 0 && isChristmasSeason() ? "<p class=tt-hint>🎄 <small>Frohe Festtage! Die Schicht beginnt auf dem Weihnachtsmarkt East Side.</small></p>" : "") +
-                            (FASTNACHT_LEVEL >= 0 && isFastnachtDay() && !(CHRISTMAS_LEVEL >= 0 && isChristmasSeason()) ? "<p class=tt-hint>🎭 <small>Helau! Heute ist der 11.11.: Die Schicht beginnt beim Fastnachtsumzug.</small></p>" : "") +
+                            (FASTNACHT_LEVEL >= 0 && isFastnachtDay() && !(CHRISTMAS_LEVEL >= 0 && isChristmasSeason()) ? "<p class=tt-hint>🎭 <small>Helau! Die Schicht beginnt heute beim Fastnachtsumzug.</small></p>" : "") +
                             "<p class=tt-start><button id=go>Schicht beginnen (Enter)</button></p>" +
                         "</div>" +
                     "</div>" +
@@ -3034,7 +3044,7 @@
                 levelNavContainer.style.display = "inline";
                 sfx.play("powerup");
                 burst(player.x + 5, player.y + 6, ["#ffd84a", "#ff4d6d", "#38bdf8", "#4ade80"], 30, 2.4);
-                showBanner("Chef-Modus: Dienstweg verkürzt! Alle Power-ups & Levelwahl aktiv, aber kein Highscore.", 3200);
+                showBanner("Chef-Modus: Dienstweg verkürzt! Alle Power-ups & Levelwahl aktiv.", 3200);
             }
         }
         if (keyCode == "Enter" && overlayCloseCallback) {

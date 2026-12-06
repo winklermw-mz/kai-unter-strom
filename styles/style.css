@@ -544,6 +544,42 @@ button:focus-visible {
     --e: var(--gelb)
 }
 
+/* Widersacher (normale Gegner, Mini-Bosse und Endgegner) stehen gemeinsam in zwei Spalten */
+.credits-roll .cr-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8vh 3vw;
+    max-width: 900px;
+    margin: 0 auto
+}
+
+.credits-roll .cr-grid .cr-actor {
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto
+}
+
+/* ungerade Anzahl: der letzte Eintrag (Endgegner) steht zentriert über beide Spalten */
+.credits-roll .cr-grid .cr-actor:last-child:nth-child(odd) {
+    grid-column: 1 / -1
+}
+
+.credits-roll .cr-grid .cr-actor img {
+    box-sizing: border-box;
+    max-width: 100%;
+    height: auto
+}
+
+.credits-roll .cr-grid .cr-name {
+    font-size: clamp(13px, 2.3vw, 22px);
+    overflow-wrap: anywhere
+}
+
+.credits-roll .cr-grid .cr-meta,
+.credits-roll .cr-grid .cr-quote {
+    font-size: clamp(10px, 1.5vw, 13px)
+}
+
 .credits-roll .cr-name {
     font: 900 clamp(18px, 3.2vw, 28px) Montserrat, Arial, sans-serif;
     letter-spacing: .06em;
