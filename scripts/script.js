@@ -47,7 +47,11 @@
         WICHTEL = ENEMY_TYPES.findIndex(enemyType => enemyType.name == "Weihnachtswichtel"),
         // Weihnachtsmarkt (Geheimlevel): Vom 24.12. bis 31.12. startet das Spiel automatisch dort, sonst ist es nur über den Cheat-Code (Levelwahl) erreichbar
         isChristmasSeason = (date = new Date()) => date.getMonth() == 11 && date.getDate() >= 24 && date.getDate() <= 31,
-        getStartLevelIndex = () => CHRISTMAS_LEVEL >= 0 && isChristmasSeason() ? CHRISTMAS_LEVEL : 0,
+        FASTNACHT_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.key == "fastnacht"),
+        SCHWELLKOPP = ENEMY_TYPES.findIndex(enemyType => enemyType.name == "Schwellkopp"),
+        // Fastnachtsumzug (Bonuslevel): Am 11.11. startet das Spiel automatisch dort, sonst ist es nur über den Cheat-Code erreichbar
+        isFastnachtDay = (date = new Date()) => date.getMonth() == 10 && date.getDate() == 11,
+        getStartLevelIndex = () => CHRISTMAS_LEVEL >= 0 && isChristmasSeason() ? CHRISTMAS_LEVEL : FASTNACHT_LEVEL >= 0 && isFastnachtDay() ? FASTNACHT_LEVEL : 0,
         // Nach einem Geheimlevel geht es hinter dem Level weiter, in dem es freigeschaltet wurde; sonst führt ein gefundener Schlüssel dorthin
         getNextLevelIndex = levelIndex => {
             if (isSecretLevel(levelIndex)) return LEVEL_THEMES[levelIndex].unlockedIn + 1;
@@ -69,13 +73,15 @@
             8: { type: "nap", first: 800, every: 1500 },
             [PROTEST_LEVEL]: { types: ["chant", "heat"], first: 600, every: 800 },
             [CHRISTMAS_LEVEL]: { type: "hail", first: 800, every: 1100 }   // Eisregen: herabfallende Eiszapfen
+            // Fastnachtslevel ohne Ereignis; zum Aktivieren der fliegenden Zurufe ("Helau-Salve") hier wieder eintragen:
+            // , [FASTNACHT_LEVEL]: { type: "chant", first: 700, every: 900 }
         },
         KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "KeyK", "KeyM", "KeyW"],
         getSlowFactor = () => Math.min(powers.slow > 0 ? .5 : 1, events.nap > 0 ? .3 : 1);
     // Plattform-Level: In den späteren Leveln gibt es breite Abgründe, die nur über eine Plattform-Route überquert werden können (Anzahl je Level, 0 = keine).
     // Dazu kommen „Hochwege“ über dem Boden mit Items, Power-ups, Kaffee und Gegnern. Index = Level (0-basiert), Bonuslevel zuletzt.
-    const ROUTE_COUNT = [0, 0, 2, 2, 2, 2, 3, 4, 2, 3, 2],
-        SKY_COUNT = [0, 0, 2, 2, 3, 3, 3, 4, 2, 3, 2],
+    const ROUTE_COUNT = [0, 0, 2, 2, 2, 2, 3, 4, 2, 3, 2, 2],
+        SKY_COUNT = [0, 0, 2, 2, 3, 3, 3, 4, 2, 3, 2, 2],
         // Sonderplattformen: 0 = sicher, 1 = Warnung (Glühen beginnt), 2 = heiß / unter Strom
         platformHeat = platform => { const t = (frameTick + platform[0] * 3) % 240; return t < 120 ? 0 : t < 170 ? 1 : 2 },
         PLATFORM_STYLES = {
@@ -87,7 +93,8 @@
             hex: { hang: "rgba(0,240,255,.35)", body: "#27346a", top: "#00f0ff", dark: "#141c3a", hot: "#ff2a85" },
             placard: { hang: "#e8e2d0", body: "#cdb98a", top: "#efe3bc", dark: "#8a7a52", hot: "#ff6a1a" },
             branch: { hang: "#2f6b3a", body: "#6a4a2a", top: "#4f9a3a", dark: "#43301c", hot: "#ff6a1a" },
-            market: { hang: "#2f7a4a", body: "#7a4a2a", top: "#d52b2b", dark: "#4a2a18", hot: "#ffd84a" }
+            market: { hang: "#2f7a4a", body: "#7a4a2a", top: "#d52b2b", dark: "#4a2a18", hot: "#ffd84a" },
+            parade: { hang: "#d52b2b", body: "#2a4a9a", top: "#d52b2b", dark: "#1a2c5a", hot: "#ffd84a" }
         },
         // Zeichnet eine schwebende, thematisch gestaltete Plattform (kind: "p" normal, "hot" glühend/elektrisch, "bounce" Sprungplattform)
         drawStyledPlatform = (screenX, y, w, kind, platform) => {
@@ -118,6 +125,10 @@
             else if (style == "hex") { drawRect("rgba(0,240,255,.25)", screenX + 2, y + 7, w - 4, 2); for (let i = 4; i < w - 4; i += 12) drawRect("#ff2a85", screenX + i, y + 3, 2, 2) }
             else if (style == "placard") { for (let i = 4; i < w - 6; i += 7) drawRect(["#d52b2b", "#2f9a4a", "#2a6aa8"][(i / 7 | 0) % 3], screenX + i, y + 3, 5, 2); drawRect("#a89868", screenX + w / 2 - 1, y + 5, 2, 2) }
             else if (style == "branch") { for (let i = 2; i < w - 2; i += 7) drawRect("#6fb04a", screenX + i, y - 2, 2, 2); drawRect(st.dark, screenX + 6, y + 3, 3, 2) }
+            else if (style == "parade") { // Wagendeck in Rot-Weiß-Blau mit Wimpeln und Schellen
+                for (let i = 0; i < w; i += 6) drawRect(["#d52b2b", "#ffffff", "#2a5fc0"][i / 6 % 3 | 0], screenX + i, y, Math.min(6, w - i), 2);
+                for (let i = 4; i < w - 3; i += 9) { drawRect(["#ffd84a", "#d52b2b", "#2a5fc0"][i / 9 % 3 | 0], screenX + i, y + 3, 3, 3); drawRect("#ffd84a", screenX + i + 1, y + 6, 1, 1) }
+            }
             else if (style == "market") { // Budendach: rot-weiß gestreift mit Schneehaube und Lichterkette
                 for (let i = 0; i < w; i += 6) drawRect(i / 6 % 2 ? "#f4f1e6" : "#d52b2b", screenX + i, y, Math.min(6, w - i), 2);
                 for (let i = 4; i < w - 3; i += 8) drawRect((frameTick >> 4) + i & 1 ? "#ffd84a" : "#ff8a3a", screenX + i, y + 3, 2, 2);
@@ -145,7 +156,7 @@
         getEnemyHeight = enemyType => enemyType.rows.length * enemyType.scale;
 
     // Level 1-7 haben einen Mini-Boss, Level 8 den Endgegner (mehr Leben). Die Tür öffnet erst, wenn der Boss besiegt ist.
-    const getBossMaxHp = levelIndex => levelIndex == PROTEST_LEVEL ? 9 : levelIndex == CHRISTMAS_LEVEL ? 6 : levelIndex == BONUS_LEVEL ? 5 : levelIndex == LEVEL_COUNT - 1 ? 10 : 4 + (levelIndex >> 1),
+    const getBossMaxHp = levelIndex => levelIndex == PROTEST_LEVEL ? 9 : levelIndex == CHRISTMAS_LEVEL || levelIndex == FASTNACHT_LEVEL ? 6 : levelIndex == BONUS_LEVEL ? 5 : levelIndex == LEVEL_COUNT - 1 ? 10 : 4 + (levelIndex >> 1),
         getBossLabel = levelIndex => levelIndex == LEVEL_COUNT - 1 || levelIndex == PROTEST_LEVEL ? "Endgegner" : "Mini-Boss";
 
     let currentDifficultyKey = "mittel";
@@ -716,7 +727,7 @@
             seededRandom = createSeededRng(levelIndex ? (levelIndex - 1) * 977 + 13 : 1899),
             isPastLevel = levelIndex == 0,
             isFinalLevel = levelIndex == LEVEL_COUNT - 1,
-            difficulty = levelIndex == PROTEST_LEVEL ? 3 : levelIndex == CHRISTMAS_LEVEL ? 2 : levelIndex == BONUS_LEVEL ? 1 : Math.max(0, levelIndex - 1);
+            difficulty = levelIndex == PROTEST_LEVEL ? 3 : levelIndex == CHRISTMAS_LEVEL || levelIndex == FASTNACHT_LEVEL ? 2 : levelIndex == BONUS_LEVEL ? 1 : Math.max(0, levelIndex - 1);
         let bulletCount = Math.floor(PILLARS[levelIndex].bullets * DIFFICULTIES[currentDifficultyKey].bulletMult);
         
         levelWidth = 1500 + bulletCount * 420;
@@ -910,6 +921,7 @@
             }
             if (levelIndex === PROTEST_LEVEL) return rngVal < .6 ? FLUGBLATT : 8;
             if (levelIndex === CHRISTMAS_LEVEL) return rngVal < .6 ? WICHTEL : (idx % 2 ? 8 : 11);
+            if (levelIndex === FASTNACHT_LEVEL) return rngVal < .6 ? SCHWELLKOPP : (idx % 2 ? 8 : 11);
             if (rngVal < .45) return 7;
             if (levelIndex === 1 || levelIndex === 2) return 8;
             if (levelIndex === 4 || levelIndex === 6) return 11;
@@ -923,7 +935,7 @@
             } else if (isFinalLevel) {
                 enemyTypeIndex = (index === bulletCount - 1) ? 5 : (index % 2 === 0 ? 9 : 7);
             } else {
-                enemyTypeIndex = levelIndex === PROTEST_LEVEL ? [3, 0, 1, 2, 6][index % 5] : levelIndex === CHRISTMAS_LEVEL ? [WICHTEL, 0, 1, WICHTEL, 2, 6][index % 6] : levelIndex === BONUS_LEVEL ? [0, 1, 2, 3, 4, 6][index % 6] : (levelIndex === 6) ? 6 : levelIndex - 1;
+                enemyTypeIndex = levelIndex === PROTEST_LEVEL ? [3, 0, 1, 2, 6][index % 5] : levelIndex === FASTNACHT_LEVEL ? [SCHWELLKOPP, 0, 1, SCHWELLKOPP, 3, 2][index % 6] : levelIndex === CHRISTMAS_LEVEL ? [WICHTEL, 0, 1, WICHTEL, 2, 6][index % 6] : levelIndex === BONUS_LEVEL ? [0, 1, 2, 3, 4, 6][index % 6] : (levelIndex === 6) ? 6 : levelIndex - 1;
             }
             const intensity = itemIntensity(index);
             if (intensity > 0) spawnEnemy(enemyTypeIndex, x, isFinalLevel && index === bulletCount - 1 ? 80 : 60);
@@ -1037,7 +1049,7 @@
         // Hochwege: Plattform-Routen über dem Boden mit Items, Power-up, Kaffee und Gegnern (nur spätere Level)
         const skyUsed = [], skyPickups = [], skyCount = SKY_COUNT[levelIndex] || 0,
             skyPowers = Object.keys(POWER_INFO),
-            platformEnemyType = k => levelIndex === PROTEST_LEVEL ? [3, 0, 1, 2][k % 4] : levelIndex === CHRISTMAS_LEVEL ? [WICHTEL, 0, WICHTEL, 1][k % 4] : levelIndex === BONUS_LEVEL ? [0, 1, 2, 3][k % 4] : levelIndex === LEVEL_COUNT - 1 ? 9 : levelIndex === 6 ? 6 : ENEMY_TYPES[levelIndex - 1].canFly ? 8 : levelIndex - 1,
+            platformEnemyType = k => levelIndex === PROTEST_LEVEL ? [3, 0, 1, 2][k % 4] : levelIndex === FASTNACHT_LEVEL ? [SCHWELLKOPP, 0, SCHWELLKOPP, 1][k % 4] : levelIndex === CHRISTMAS_LEVEL ? [WICHTEL, 0, WICHTEL, 1][k % 4] : levelIndex === BONUS_LEVEL ? [0, 1, 2, 3][k % 4] : levelIndex === LEVEL_COUNT - 1 ? 9 : levelIndex === 6 ? 6 : ENEMY_TYPES[levelIndex - 1].canFly ? 8 : levelIndex - 1,
             skyEnemyPlatforms = [];
         let cupMoved = 0;
         // Freiraum für einen Hochweg: durchgehender Boden darunter, keine Aufzüge/Federn/bröckelnden Plattformen/Items in der Nähe (Schilder, Hindernisse und Kaffee am Boden stören nicht)
@@ -1129,7 +1141,7 @@
             },
             mover = (x, y, w, axis, min, max, speed, style) => movingPlatforms.push({ x, y, w, axis, min, max, speed, dir: 1, dx: 0, dy: 0, style });
         skyUsed.forEach(range => used.push(range));
-        place([0, 1, 2, 0, 1, 2, 1, 1, 2, 1, 1][levelIndex], 190, x => {
+        place([0, 1, 2, 0, 1, 2, 1, 1, 2, 1, 1, 1][levelIndex], 190, x => {
             for (let k = 0; k < 3; k++) {
                 steamVents.push({ x: x + 20 + k * 70, phase: k * 70 });
                 platforms.push([x + 10 + k * 70, 64, 40]);
@@ -1208,13 +1220,13 @@
                 sfx.play("spring");
                 spawnFloatingText(player.x - 30, player.y - 26, "Gravitationswelle!")
             } else if (type == "chant") { // Sprechchor: Parolen fliegen von rechts heran (bodennah zum Überspringen, eine in Sprunghöhe)
-                const words = ["NEIN!", "STOPP!", "HALT!", "DIALOG!", "FRAGEN!", "HEISS!"];
+                const words = currentLevelIndex == FASTNACHT_LEVEL ? ["HELAU!", "HELAU!", "NARRHALLA!", "KONFETTI!", "SCHUNKELN!", "TÄTÄRÄ!"] : ["NEIN!", "STOPP!", "HALT!", "DIALOG!", "FRAGEN!", "HEISS!"];
                 [GROUND_Y - 12, GROUND_Y - 12, GROUND_Y - 46].forEach((y, index) => {
                     const word = words[Math.random() * words.length | 0];
                     events.chants.push({ x: player.x + 300 + index * 85, y, word, w: word.length * 5 + 8, h: 11 })
                 });
                 sfx.play("npc");
-                spawnFloatingText(player.x - 20, player.y - 26, "Sprechchor!")
+                spawnFloatingText(player.x - 20, player.y - 26, currentLevelIndex == FASTNACHT_LEVEL ? "Helau-Salve!" : "Sprechchor!")
             } else if (type == "heat") {
                 events.heat = 300;
                 sfx.play("gust");
@@ -2052,6 +2064,7 @@
                             difficultyPickerHtml +
                             getHighscoreHtml(getHighscore()) +
                             (CHRISTMAS_LEVEL >= 0 && isChristmasSeason() ? "<p class=tt-hint>🎄 <small>Frohe Festtage! Die Schicht beginnt auf dem Weihnachtsmarkt East Side.</small></p>" : "") +
+                            (FASTNACHT_LEVEL >= 0 && isFastnachtDay() && !(CHRISTMAS_LEVEL >= 0 && isChristmasSeason()) ? "<p class=tt-hint>🎭 <small>Helau! Heute ist der 11.11.: Die Schicht beginnt beim Fastnachtsumzug.</small></p>" : "") +
                             "<p class=tt-start><button id=go>Schicht beginnen (Enter)</button></p>" +
                         "</div>" +
                     "</div>" +
@@ -2231,6 +2244,12 @@
             if (mover.style == "vine") {
                 drawRect("#7a5632", x, y, mover.w, 8); drawRect("#9a7446", x, y, mover.w, 2); drawRect("#5a3e22", x, y + 6, mover.w, 2);
                 drawRect("#2f6b3a", x + mover.w / 2, 0, 1, y); drawRect("#3f9a52", x + mover.w / 2 - 3, y - 3, 7, 2); drawRect("#6aad58", x + mover.w / 2 - 5, y - 2, 3, 2); drawRect("#6aad58", x + mover.w / 2 + 3, y - 2, 3, 2)
+            }
+            if (mover.style == "floatcart") { // Motivwagen-Plattform: Rot-Weiß-Deck mit Wimpeln; Fähren rollen auf Rädern, Lifte hängen an einer Luftschlange
+                drawRect("#1c3f86", x, y, mover.w, 6); for (let k = 0; k < mover.w; k += 6) drawRect(k / 6 % 2 ? "#ffffff" : "#d52b2b", x + k, y, Math.min(6, mover.w - k), 2); drawRect("#ffd84a", x, y + 5, mover.w, 1);
+                for (let k = 3; k < mover.w - 2; k += 8) drawRect(["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff"][k / 8 % 4 | 0], x + k, y - 3 - (k / 8 % 2 | 0), 2, 3);
+                if (mover.axis == "x") { drawRect("#1a1a1a", x + 4, y + 6, 6, 5); drawRect("#1a1a1a", x + mover.w - 10, y + 6, 6, 5); drawRect("#666666", x + 6, y + 8, 2, 2); drawRect("#666666", x + mover.w - 8, y + 8, 2, 2) }
+                else { drawRect("#d52b2b", x + mover.w / 2, 0, 1, y); drawRect("#ffd84a", x + mover.w / 2 - 1, y - 2, 3, 2) }
             }
             if (mover.style == "sleigh") { // Schlitten-Lift: roter Schlitten an einer Seilwinde, Geschenk und Glöckchen
                 drawRect("#a8231f", x, y, mover.w, 6); drawRect("#d8433a", x, y, mover.w, 2); drawRect("#6a1410", x, y + 5, mover.w, 1);
@@ -2601,6 +2620,20 @@
             D("#8a6238", 6, 84, 18, 7); D("#a87a4a", 6, 84, 18, 1);
             D("#3f8a3a", 12, 86, 6, 3); D("#6bbf4a", 13, 85, 4, 2); D("#3f8a3a", 15, 88, 1, 2)
         },
+        // Fastnachtslevel – Fastnachtsumzug: Narrenpforte mit gestreiftem Baldachin, Samtvorhang mit Quasten und Schellenkappe
+        fastnacht: (D, open, t) => {
+            D("#5a3a22", -3, 98, 36, 52); D("#7a4a2a", -2, 98, 34, 2);
+            for (let k = 0; k < 6; k++) { D(k % 2 ? "#ffffff" : "#d52b2b", -3 + k * 6, 92, 6, 7); D(k % 2 ? "#ffffff" : "#d52b2b", -3 + k * 6, 99, 6, 2) }
+            D("#c9a02a", -3, 91, 36, 1);
+            D(open ? "#ffd37a" : "#1a1030", 2, 101, 26, 49);
+            if (open) {
+                D("rgba(255,255,255,.25)", 7, 101, 16, 49);
+                for (let i = 0; i < 6; i++) D(["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff", "#2f9a4a", "#e8708a"][i], 7 + (i * 5 + (t >> 2)) % 15, 102 + ((t >> 1) + i * 11) % 44, 2, 2);
+                D("#2a5fc0", 2, 101, 5, 49); D("#d52b2b", 23, 101, 5, 49)
+            } else { D("#2a5fc0", 2, 101, 13, 49); D("#d52b2b", 15, 101, 13, 49); for (let k = 0; k < 6; k++) { D("rgba(0,0,0,.2)", 4 + k * 2 + (k > 2 ? 2 : 0), 101, 1, 49); D("rgba(255,255,255,.14)", 5 + k * 2 + (k > 2 ? 2 : 0), 101, 1, 49) } D("#ffd84a", 13, 126, 4, 2); D("#c9a02a", 14, 128, 2, 5) }
+            D("#d52b2b", 8, 84, 7, 6); D("#2a5fc0", 15, 84, 7, 6); D("#ffffff", 8, 89, 14, 1); D("#d52b2b", 6, 82, 3, 4); D("#2a5fc0", 21, 82, 3, 4);
+            D("#ffd84a", 5, 85, 3, 3); D(t >> 3 & 1 ? "#ffd84a" : "#fff2c0", 22, 85, 3, 3); D("#ffd84a", 13, 81, 3, 3)
+        },
         // Weihnachtslevel – Weihnachtsmarkt East Side: Lebkuchenhaus-Tür mit Zuckerstangen, Kranz und Schneehaube
         christmas: (D, open, t) => {
             D("#f2f6fb", -3, 92, 36, 6);
@@ -2638,7 +2671,7 @@
     // Zeichnet die Ausgangstür des aktuellen Levels bei Bildschirm-x; unbekannte Level erhalten die schlichte Standardtür
     function drawExitDoor(x, isOpen) {
         const D = (color, dx, y, width, height) => drawRect(color, x + dx, y, width, height),
-            design = EXIT_DOOR_DESIGNS[currentLevelIndex == BONUS_LEVEL ? "bonus" : currentLevelIndex == PROTEST_LEVEL ? "protest" : currentLevelIndex == CHRISTMAS_LEVEL ? "christmas" : currentLevelIndex];
+            design = EXIT_DOOR_DESIGNS[currentLevelIndex == BONUS_LEVEL ? "bonus" : currentLevelIndex == PROTEST_LEVEL ? "protest" : currentLevelIndex == CHRISTMAS_LEVEL ? "christmas" : currentLevelIndex == FASTNACHT_LEVEL ? "fastnacht" : currentLevelIndex];
         if (design) design(D, isOpen, frameTick);
         else { D("#445", 0, 98, 30, 52); D("#223", 3, 102, 24, 48) }
         D("#111", 9, 105, 12, 8);
@@ -2719,6 +2752,12 @@
                     drawRect("#4a3a24", screenX, GROUND_Y + 3, 1, 27);
                     for (let blade = 0; blade < 3; blade++) drawRect(blade % 2 ? "#9fe06a" : "#58a83e", screenX + 2 + (worldX / TILE_SIZE * 7 + blade * 6) % 16, GROUND_Y - 3, 1, 3);
                     if ((worldX / TILE_SIZE | 0) % 5 == 2) drawRect(["#fff", "#ffd84a", "#d52b2b"][(worldX / TILE_SIZE | 0) % 3], screenX + 6, GROUND_Y - 1, 3, 1)
+                }
+                if (currentLevelIndex == FASTNACHT_LEVEL) { // Umzugsstraße: Pflaster mit Konfetti und Luftschlangen-Resten
+                    drawRect(isAlternateTile ? "#6a665e" : "#7a766e", screenX, GROUND_Y + 3, TILE_SIZE, 2);
+                    drawRect("#4a4640", screenX, GROUND_Y + 3, 1, 27);
+                    for (let k = 0; k < 3; k++) drawRect(["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff", "#2f9a4a"][((worldX / TILE_SIZE | 0) * 3 + k) % 5], screenX + 2 + (k * 7 + (worldX / TILE_SIZE | 0) * 5) % 16, GROUND_Y - 1 + k % 2, 2, 1);
+                    if ((worldX / TILE_SIZE | 0) % 5 == 2) { drawRect("#d52b2b", screenX + 3, GROUND_Y - 2, 8, 1); drawRect("#ffd84a", screenX + 8, GROUND_Y - 3, 5, 1) }
                 }
                 if (currentLevelIndex == CHRISTMAS_LEVEL) { // verschneites Kopfsteinpflaster
                     drawRect(isAlternateTile ? "#4a3d36" : "#5a4b42", screenX, GROUND_Y + 3, TILE_SIZE, 2);

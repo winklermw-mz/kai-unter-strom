@@ -59,6 +59,11 @@
             summary: "Zwischen Weihnachten und Silvester wird das Gelände **East Side** zum Weihnachtsmarkt: Holzbuden, Lichterketten, Glühwein, gebrannte Mandeln und Schnee auf jedem Dach. Mit dem KMW-Wissen aus den anderen Leveln hat das nichts zu tun – außer dass jede Lichterkette Strom braucht und jeder Glühwein Wärme. Die Weihnachtswichtel verstehen das als Dienstanweisung und kontrollieren streng die Verlängerungskabel. Sammle die Stichpunkte der Wunschliste ein, weiche den Wichteln aus und stoppe den Nussknacker, bevor er die Lichterketten für sich allein beansprucht.",
             bullets: 9,
         },
+        {   // Bonuslevel 4: Fastnachtsumzug (startet automatisch am 11.11., sonst nur per Cheat-Code)
+            title: "Fastnachtsumzug",
+            summary: "Am 11.11. um 11:11 Uhr beginnt die Fastnachtskampagne, und KAI steht mittendrin: Garde und Fanfarenzug marschieren, Motivwagen rollen vorbei, Konfetti rieselt in den Kragen und aus allen Richtungen schallt „Helau“. Die **Schwellköpp** mit ihren riesigen Köpfen versperren die Straße, und am Ende wartet der **Obernarr** mit dem Narrenzepter. Mit dem KMW-Wissen aus den anderen Leveln hat das nichts zu tun – außer dass jeder Motivwagen Strom für seine Lichterketten braucht. Sammle die Stichpunkte der Narrenliste, spring den Schwellköpp aufs Dach und stoppe den Obernarr, bevor er den Umzug in die Verlängerung schickt.",
+            bullets: 7,
+        },
     ];
 
     // Name des Geheimraums auf einer erhöhten Plattform je Level
@@ -73,7 +78,8 @@
         "Verstecktes Plasma-Labor",
         "Geheime Futterkammer",
         "Verstecktes Pappschilder-Lager",
-        "Geheime Wichtelwerkstatt"
+        "Geheime Wichtelwerkstatt",
+        "Geheimer Fastnachtsfundus"
     ];
 
     // Wählbare Schwierigkeitsgrade
@@ -282,7 +288,30 @@
         platformColor: "#7a4a2a",
         hazardType: 0,
         introMessage: "Weihnachtslevel: Auf dem Gelände East Side blinken die Lichterketten, der Glühwein dampft und irgendwo läuft zum 400. Mal dasselbe Lied. Leider haben die Weihnachtswichtel gehört, dass hier Strom verbraucht wird, und prüfen jetzt jedes Verlängerungskabel. Sammle die Stichpunkte, hüpf über Wichtel und Schneeverwehungen und stoppe den Nussknacker, bevor er die Lichterketten ausknipst. Frohe Festtage!",
-        signs: ["WEIHNACHTSMARKT EAST SIDE", "GLÜHWEIN NUR FÜR ERWACHSENE", "LICHTERKETTEN EINGESCHALTET LASSEN", "BITTE KEINE ECHTEN KERZEN AM TANNENBAUM", "STOLLEN NEBEN DER KANTINE", "WICHTELWERKSTATT: NUR FÜR PERSONAL", "SCHNEEALARM: BITTE ABSTAND HALTEN", "FROHE FESTTAGE VON DEINEN KRAFTWERKEN"]
+        signs: ["WEIHNACHTSMARKT EAST SIDE", "GLÜHWEIN · NUR FÜR ERWACHSENE", "LICHTERKETTE: BITTE NICHT STAPELN", "BITTE KEINE ECHTEN KERZEN AM TANNENBAUM", "STOLLEN-STAND: GLEICH LINKS", "WICHTELWERKSTATT: NUR FÜR PERSONAL", "SCHNEEALARM: BITTE ABSTAND HALTEN", "FROHE FESTTAGE VON DEINEN KRAFTWERKEN"]
+    }, {
+        name: "Fastnachtsumzug",
+        key: "fastnacht",
+        platStyle: "parade",
+        platSpecial: ["crumble"],
+        platBounce: 1,
+        bonus: 1,
+        unlockedIn: -1,   // kein Schlüsselfund in einem Level: automatisch am 11.11. als Startlevel, sonst nur über den Cheat-Code
+        hudLabel: "Fastnachtslevel",
+        bonusLabel: "Fastnachtslevel · Geheimer Fund",
+        enterLabel: "Zum Fastnachtsumzug",
+        keyArt: "ticket",
+        keyBanner: "Narrenkappe gefunden! Der Umzug wartet …",
+        moverStyle: "floatcart",
+        startSign: "FASTNACHTSUMZUG · HELAU",
+        skyColors: ["#4f9fe6", "#8ec8f0", "#e4f2fc"],
+        groundColor: "#74706a",
+        groundTopColor: "#a8a398",
+        liquidColor: "#3f7fb5",
+        platformColor: "#2a4a9a",
+        hazardType: 0,
+        introMessage: "Fastnachtslevel: Am 11.11. um 11:11 Uhr ist es so weit! Garde und Fanfarenzug marschieren, die Motivwagen rollen, Konfetti regnet in jeden Kragen und die Schwellköpp haben Vorfahrt. Leider hat der Obernarr beschlossen, den Umzug auf KAIs Arbeitsweg zu verlegen. Sammle die Stichpunkte, spring den Schwellköpp aufs Dach und stoppe den Obernarr, bevor der Zug in die Verlängerung geht. Helau!",
+        signs: ["FASTNACHTSUMZUG · HELAU", "WECK, WORSCHT UN WOI: GLEICH LINKS", "BITTE KEIN KONFETTI IN DIE STECKDOSE", "MAINZ BLEIBT MAINZ", "ACHTUNG: SCHWELLKÖPP HABEN VORFAHRT", "BÜTT FREI FÜR NEUE REDNER", "BITTE KEINE FLASCHEN AUF DIE STRASSE", "HELAU VON DEINEN KRAFTWERKEN"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
@@ -724,6 +753,38 @@
             "........GGGGGGGGwwwB",
             "......n..rr..ww.bwbB",
             ".......nnnn.nnnnnwbB"
+        ]
+    }, {
+        // Gegner Fastnachtslevel: Schwellkopp (Pappmaché-Riesenkopf auf kleinem Körper)
+        name: "Schwellkopp",
+        bonus: "fastnacht",
+        speed: .8,
+        maxHp: 1,
+        points: 200,
+        defeatMessage: "Narrenfreiheit beendet!",
+        tauntMessage: "Helau! Mach Platz für den Zug!",
+        palette: { r: "#d52b2b", R: "#8e1b1b", b: "#2a5fc0", B: "#1c3f86", w: "#ffffff", W: "#d8dde6", s: "#f3b99a", S: "#c98a6e", k: "#1a1a1a", y: "#ffd84a", Y: "#c9a02a", p: "#e8708a", c: "#ff9aa0", n: "#5a3a1e", g: "#2f9a4a" },
+        rows: [
+            "....................",
+            ".....rrrrrbbbbb.....",
+            "...rrrrrrrbbbbbbb...",
+            "..rrrrrwwwwwwbbbbb..",
+            "..rr..ssssssss..bb..",
+            ".y..sskksssskkss..y.",
+            ".Y..nsssksskssSn..Y.",
+            "....nswwwsswwwSn....",
+            "....sswwksskwwSS....",
+            "....sccsswppsccS....",
+            "....sccsspppsccS....",
+            "....skssspppsskS....",
+            ".....skwwwwwwkS.....",
+            ".......ssssss.......",
+            ".....bbrrwwbbbb.....",
+            ".....bbrrwwbbbb.....",
+            ".....sskkyykkss.....",
+            "........BB.rr.......",
+            ".....y..BB.rr..y....",
+            "......yyyy.yyyy....."
         ]
     }];
 
@@ -1911,6 +1972,95 @@
                     "......................kkkkkkkk.....nN..."
                 ]
             ]
+        },
+        {   // Obernarr (Fastnachtsumzug)
+            palette: { r: "#d52b2b", R: "#8e1b1b", b: "#2a5fc0", B: "#1c3f86", w: "#ffffff", W: "#d8dde6", s: "#f3b99a", S: "#c98a6e", k: "#1a1a1a", y: "#ffd84a", Y: "#c9a02a", p: "#e8708a", c: "#ff9aa0", g: "#2f9a4a", n: "#7a4a22", N: "#4a2a14", v: "#7a1f8a" },
+            frames: [
+                [
+                    "...yyy.............yyy............yyy...",
+                    "..yyyyy.............y............yyyyy..",
+                    "..yyyyy...........yyyy...........yyyyy..",
+                    "..yyYyyrrr........wwww........bbbyyYyy..",
+                    "...yyyrrrrr.......yyyy.......bbbbbyyy...",
+                    "......rrrrrr......wwww......bbbbbb......",
+                    ".......rrrrrr.....yyyy.....bbbbbb.......",
+                    "........rrrrrr....wwww....bbbbbb........",
+                    ".........rrrrrr...yyyy...bbbbbb..rrrbbbb",
+                    "..........rrrrrrrrrrbbbbbbbbbb...rrrbbbb",
+                    "...........rrrrrrrrrbbbbbbbbb....ysssssy",
+                    "............rrrrrrrrbbbbbbbb.....sskskss",
+                    "............rrrrrwwwwwwbbbbb.....sssssss",
+                    "............rrrrrwwwwwwbbbbb......srrrs.",
+                    "............yyyyyyyyyyyyyyyy.......sss..",
+                    "............YYYYYYYYYYYYYYYY........nN..",
+                    ".............SsssskssksssSS.........nN..",
+                    ".............SskkkkssskkkkS.........nN..",
+                    ".............SswwkwssswkwwS.........nN..",
+                    ".............SswwkwssswkwwS.........nN..",
+                    ".............SswwkwwppwkwwS.........nN..",
+                    ".............SbbssspppsssSS.........nN..",
+                    ".............SbccsspppssccS.........nN..",
+                    ".............SbkcsssssssckS.........nN..",
+                    ".............SsskwwwwwwwkSS.........nN..",
+                    ".............SsssssssssssSS.........nN..",
+                    "....................................nN..",
+                    "........wwwwwwwwwwwwwwwwwwwwwwww....nN..",
+                    "........wWWWWWWWWWWWWWWWWWWWWWWw....nN..",
+                    "......BbbbbbrrrrbbbbrrrrbbbRRRrrrrR.nN..",
+                    "......BbbbrrbbyyrrrrbbbbyyrRRRrrrrR.nN..",
+                    "......BbbbrrbbYyrrrrbbbbyyrRRRrrrrR.nN..",
+                    "......BbbbrrbbwwrrrrbbbbrrrRRRrrrrR.nN..",
+                    "......BbbbbbrrwwbbbbrrrrrrbRRRrrrrR.nN..",
+                    "......BbbbbbrrrrbbbbrrrrbbbRRRrrrrR.nN..",
+                    "......wwwwbbrrrrbbbbrrrrbbbRRRwwwww.nN..",
+                    "......YwwwyyyyyyyyyyyyyyyyyyyywwwYw.nN..",
+                    "......ysss..rrrrrrr..bbbbbbb.....y.ssss.",
+                    "......syys..rrrrrrr..bbbbbbb...yy..ssss.",
+                    "........yyyyyyyyyyy..yyyyyyyyyyy....nN.."
+                ],
+                [
+                    "...yyy.............yyy............yyy...",
+                    "..yyyyy.............y............yyyyy..",
+                    "..yyyyy...........yyyy...........yyyyy..",
+                    "..yyYyyrrr........wwww........bbbyyYyy..",
+                    "...yyyrrrrr.......yyyy.......bbbbbyyy...",
+                    "......rrrrrr......wwww......bbbbbbrrbbbb",
+                    ".......rrrrrr.....yyyy.....bbbbbbrrrbbbb",
+                    "........rrrrrr....wwww....bbbbbb.ysssssy",
+                    ".........rrrrrr...yyyy...bbbbbb..sskskss",
+                    "..........rrrrrrrrrrbbbbbbbbbb...sssssss",
+                    "...........rrrrrrrrrbbbbbbbbb.....srrrs.",
+                    "............rrrrrrrrbbbbbbbb.......sss..",
+                    "............rrrrrwwwwwwbbbbb........nN..",
+                    "............rrrrrwwwwwwbbbbb........nN..",
+                    "............yyyyyyyyyyyyyyyy........nN..",
+                    "............YYYYYYYYYYYYYYYY........nN..",
+                    ".............SsssskssksssSS.........nN..",
+                    ".............SskkkkssskkkkS.........nN..",
+                    ".............SswwkwssswkwwS.........nN..",
+                    ".............SswwkwssswkwwS.........nN..",
+                    ".............SswwkwwppwkwwS.........nN..",
+                    ".............SbbssspppsssSS.........nN..",
+                    ".............SbccsspppssccS.........nN..",
+                    ".............SbcRwwwwwwwRcS.........nN..",
+                    ".............SssRRRRRRRRRSS...rrrrR.nN..",
+                    ".............SssRRrrrrrRRSS...rrrrR.nN..",
+                    "................RwwwwwwwR.....rrrrR.nN..",
+                    "..............................rrrrR.nN..",
+                    "........wwwwwwwwwwwwwwwwwwwwwwrrrrR.nN..",
+                    "......BbbbWWWWWWWWWWWWWWWWWWWWrrrrR.nN..",
+                    "......BbbbrrbbbbrrrrbbbbrrrRRRrrrrR.nN..",
+                    "......BbbbrrbbyyrrrrbbbbyyrRRRwwwww.nN..",
+                    "......BbbbrrbbYyrrrrbbbbyyrRRRwwwwwssss.",
+                    "......BbbbbbrrwwbbbbrrrrrrbRRR.....ssss.",
+                    "......BbbbbbrrwwbbbbrrrrrrbRRR.....ssss.",
+                    "......wwwwbbrrrrbbbbrrrrbbbRRR......nN..",
+                    "......Ywwwyyyyyyyyyyyyyyyyyyyy...Y..nN..",
+                    "......ysss..rrrrrrr..bbbbbbb.....y..nN..",
+                    "......syys..rrrrrrr..bbbbbbb...yy...nN..",
+                    "........yyyyyyyyyyy..yyyyyyyyyyy....nN.."
+                ]
+            ]
         }
     ];
 
@@ -1925,7 +2075,8 @@
             ["Status-quo", "2050", "#35608f", "#00f0ff"],
             ["Chef-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"],
             ["Klimawandel", "KLIMA", "#e8641c", "#ffd84a"],
-            ["Nussknacker", "NUSS", "#c62828", "#e8c27a"]
+            ["Nussknacker", "NUSS", "#c62828", "#e8c27a"],
+            ["Obernarr", "HELAU", "#d52b2b", "#ffd84a"]
         ],
         NPCS = [
             [
@@ -1969,8 +2120,12 @@
                 ["Finn", ["Unser Megafon hat nur zwei Lautstärken: Laut und Lauter.", "Bei der Hitze: Trinken nicht vergessen. Der Boss ist heißer als wir."]]
             ],
             [
-                ["Glühwein-Gerda", ["Der Becher bleibt hier!", "God jul!"]],
-                ["Stollen-Stefan", ["Mir lassen die Wichtel keine Ruhe", "Vorsicht vor den Nüssen des Nussknackers"]]
+                ["Glühwein-Gerda", ["Der Becher bleibt hier. Pfand ist Pfand, auch bei Weihnachtswundern.", "Heiß, rot, süß: wie die Stromrechnung einer Lichterkette – aber wir haben die gute Laune."]],
+                ["Stollen-Stefan", ["Auf dem Eis rutschen die Wichtel. Spring von oben drauf, dann ist Ruhe!", "Der Nussknacker knackt gern zu. Weich seinen Nüssen aus und spring ihm auf den Hut."]]
+            ],
+            [
+                ["Garde-Gerd", ["Mit der Garde zu marschieren ist leichter als sich durch dieses Gedränge zu schieben.", "Weck, Worscht un Woi halten dich im Zug. Das Konfetti bleibt trotzdem im Kragen."]],
+                ["Narr-Nadine", ["Spring den Schwellköpp aufs Dach, dann ist unter der Pappe Ruhe!", "Der Obernarr wirft mit Orden um sich. Weich ihnen aus und spring ihm auf die Schellenkappe."]]
             ]
         ],
         AMBIENT = [
@@ -1984,7 +2139,8 @@
             ["mote", "rgba(0,200,255,.07)"], 
             ["leaf", "rgba(40,110,50,.10)"],
             ["confetti", "rgba(255,230,150,.05)"],
-            ["snow", "rgba(170,200,255,.08)"]
+            ["snow", "rgba(170,200,255,.08)"],
+            ["confetti", "rgba(255,230,150,.04)"]
         ],
         POWER_INFO = { 
             // Kürzel, Farbe, Name, Dauer in Frames (helm: hält einen Treffer ab)

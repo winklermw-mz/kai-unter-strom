@@ -267,6 +267,14 @@
                 schedule(.9, 2.4, () => { const f = pick([2093, 2637, 3136]); tone("sine", f, f, .25, .03, 0, ambienceGain) });
                 schedule(2.5, 4.5, () => { for (let k = 0; k < 4; k++) tone("sine", 2800 + k * 120, 2800 + k * 120, .08, .02, k * .09, ambienceGain) });
                 schedule(14, 24, () => arpeggio("triangle", [784, 880, 988, 784, 1047, 988, 880, 784], .26, .3, .04, 0, ambienceGain))
+            },
+            // 11 Fastnachtsumzug: Stimmengewirr, Tuba-Marsch, Trommelwirbel, Fanfare und Schellen
+            () => {
+                loopNoise("bandpass", 520, .05, .12, 140);
+                schedule(.45, .6, () => tone("square", 98, 98, .12, .03, 0, ambienceGain));
+                schedule(.9, 1.2, () => noise(.05, .03, "highpass", 3000, 2500, 0, ambienceGain));
+                schedule(2, 4, () => { for (let k = 0; k < 3; k++) tone("sine", 2600 + k * 140, 2600 + k * 140, .06, .02, k * .07, ambienceGain) });
+                schedule(9, 15, () => arpeggio("square", [523, 659, 784, 1047, 784, 1047], .12, .16, .03, 0, ambienceGain))
             }
         ];
         const startAmbience = () => {
