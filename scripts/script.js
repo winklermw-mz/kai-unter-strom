@@ -3034,7 +3034,7 @@
                 levelNavContainer.style.display = "inline";
                 sfx.play("powerup");
                 burst(player.x + 5, player.y + 6, ["#ffd84a", "#ff4d6d", "#38bdf8", "#4ade80"], 30, 2.4);
-                showBanner("Chef-Modus: Dienstweg verkürzt! Alle Power-ups & Levelwahl aktiv.", 3200);
+                showBanner("Chef-Modus: Dienstweg verkürzt! Alle Power-ups & Levelwahl aktiv, aber kein Highscore.", 3200);
             }
         }
         if (keyCode == "Enter" && overlayCloseCallback) {
