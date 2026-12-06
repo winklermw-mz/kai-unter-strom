@@ -311,7 +311,7 @@
         platformColor: "#2a4a9a",
         hazardType: 0,
         introMessage: "Fastnachtslevel: Am 11.11. um 11:11 Uhr ist es so weit! Garde und Fanfarenzug marschieren, die Motivwagen rollen, Konfetti regnet in jeden Kragen und die Schwellköpp haben Vorfahrt. Leider hat der Obernarr beschlossen, den Umzug auf KAIs Arbeitsweg zu verlegen. Spring den Schwellköpp aufs Dach und stoppe den Obernarr, bevor der Zug in die Verlängerung geht. Helau!",
-        signs: ["FASTNACHTSUMZUG · HELAU", "WECK, WORSCHT UN WOI", "BITTE KEIN KONFETTI IN DIE STECKDOSE", "MAINZ BLEIBT MAINZ", "ACHTUNG: SCHWELLKÖPP HABEN VORFAHRT", "BÜTT FREI FÜR NEUE REDNER", "BITTE KEINE FLASCHEN AUF DIE STRASSE", "HELAU VON DEINEN KRAFTWERKEN"]
+        signs: ["FASTNACHTSUMZUG · HELAU", "WECK, WORSCHT UN WOI", "ZUGPLAKETTCHEN!", "MAINZ BLEIBT MAINZ", "SCHWELLKÖPP HABEN VORFAHRT", "BÜTT FREI FÜR NEUE REDNER", "BITTE KEINE FLASCHEN AUF DIE STRASSE", "HELAU VON DEINEN KRAFTWERKEN"]
     }];
     const LEVEL_COUNT = LEVEL_THEMES.filter(levelTheme => !levelTheme.bonus).length,   // reguläre Level (Bonuslevel steht immer am Ende der Listen)
         BONUS_LEVEL = LEVEL_THEMES.findIndex(levelTheme => levelTheme.bonus);
@@ -2124,8 +2124,8 @@
                 ["Stollen-Stefan", ["Auf dem Eis rutschen die Wichtel. Spring von oben drauf, dann ist Ruhe!", "Der Nussknacker knackt gern zu. Weich seinen Nüssen aus und spring ihm auf den Hut."]]
             ],
             [
-                ["Garde-Gerd", ["Mit der Garde zu marschieren ist leichter als sich durch dieses Gedränge zu schieben.", "Weck, Worscht un Woi halten dich im Zug. Das Konfetti bleibt trotzdem im Kragen."]],
-                ["Narr-Nadine", ["Spring den Schwellköpp aufs Dach, dann ist unter der Pappe Ruhe!", "Der Obernarr wirft mit Orden um sich. Weich ihnen aus und spring ihm auf die Schellenkappe."]]
+                ["Garde-Gerd", ["Mit der Garde zu marschieren ist leichter als sich durch dieses Gedränge zu schieben.", "Weck, Worscht un Woi halten dich im Zug."]],
+                ["Narr-Nadine", ["Spring den Schwellköpp aufs Dach, dann ist unter der Pappe Ruhe!", "Achtung, der Obernarr wirft mit Orden um sich."]]
             ]
         ],
         AMBIENT = [
