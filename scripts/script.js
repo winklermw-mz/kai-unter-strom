@@ -436,6 +436,21 @@
     }) : null;
     const usesSections = levelIndex => !!sections && sections.hasKit(levelIndex);
 
+    // Entzerrt Gegnerballungen: Höchstens CAP Gegner je Bildschirmbreite und Mindestabstand zwischen Bodengegnern.
+    // Gegner aus handgebauten Abschnitten bleiben (sie sind Teil des Designs), gekürzt wird das Füllmaterial.
+    function thinOutEnemies() {
+        const cap = { einfach: 3, mittel: 4, schwer: 5 }[currentDifficultyKey] || 4, window = 320, minGap = 56,
+            sorted = enemies.slice().sort((a, b) => a.x - b.x), kept = [];
+        for (const e of sorted) if (e.fromModule) kept.push(e);
+        for (const e of sorted) {
+            if (e.fromModule || !e.isAlive) continue;
+            const crowd = kept.filter(k => k.x > e.x - window && k.x <= e.x + window).length,
+                tooClose = kept.some(k => !k.type.canFly && !e.type.canFly && Math.abs(k.x - e.x) < minGap && Math.abs(k.y - e.y) < 20);
+            if (crowd < cap && !tooClose) kept.push(e)
+        }
+        enemies = enemies.filter(e => kept.includes(e))
+    }
+
     // Fügt die Bausteine in das prozedural erzeugte Level ein: An sauberen Schnittstellen (kein Abgrund, keine schwebende Plattform,
     // kein Mechanik-Objekt in der Nähe) wird das Level aufgetrennt, alles Rechte um die Bausteinbreite verschoben und der Baustein eingesetzt.
     function spliceSections(levelIndex, bulletCount) {
@@ -1325,6 +1340,7 @@
         bot = { x: 40, y: 100 };
 
         if (usesSections(levelIndex)) spliceSections(levelIndex, bulletCount);
+        thinOutEnemies();
         buildSecretRooms(levelIndex, seededRandom);
 
         collectedCount = 0;
