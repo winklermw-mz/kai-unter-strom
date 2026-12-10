@@ -112,9 +112,12 @@
         } });
         def("ante", { act: "ante", w: 360, build: (B, z) => {
             B.decor("ante", 0);
-            B.checkpoint(30); B.cup(110, 138);
+            B.checkpoint(30);
             B.sign(150, "ACHTUNG: " + api.bossName().toUpperCase() + " VORAUS");
-            B.toks(200, 120, 4, 16);
+            const form = z.level % 3;
+            if (form == 0) { B.cup(110, 138); B.toks(200, 120, 4, 16) }
+            else if (form == 1) { B.block(90, 134, 50); B.block(140, 118, 60); B.block(200, 134, 50); B.cup(160, 106); B.toks(208, 118, 3, 14) }
+            else { B.plat(96, 108, 50); B.plat(170, 82, 50); B.cup(186, 70); B.toks(104, 94, 3, 14); B.toks(240, 126, 4, 14) }
             const gate = B.block(z.w - 12, 0, 8, GY, "bossgate"); gate.open = 1;
             B.mech({ kind: "bossgate", block: gate })
         } });
@@ -476,6 +479,25 @@
 
         // Mechanik-Wendung: Die Gefahr des Levels wird zur Sprunghilfe (Booster im Takt)
         const TWIST = [["DAMPFSTOSS TRÄGT DICH!", "steam"], ["DRUCKVENTIL ALS SPRUNGHILFE!", "steam"], ["FEUERSTOSS = AUFTRIEB!", "flame"], ["KALTLUFT VON UNTEN!", "cold"], ["BÖE NUTZEN!", "gust"], ["PRESSLUFT-RAMPE!", "air"], ["ÜBERSPANNUNG KATAPULTIERT!", "spark"], ["PLASMA-SPRUNGFELD!", "plasma"], ["WASSERDÜSE HEBT DICH!", "water"], ["MEGAFON-DRUCKWELLE!", "sound"], ["GLÜHWEIN-DAMPF!", "steam"], ["KONFETTI-KATAPULT!", "confetti"]];
+        // Drei Bauformen der Wendung, reihum über die Level verteilt (twist, twist2, twist3)
+        def("twist2", { act: "combo", w: 400, pits: [[70, 180], [260, 360]], build: (B, z) => { // Kaskade: Booster → Sims → Insel-Booster → Hochsitz
+            const t = TWIST[z.level] || TWIST[0];
+            B.sign(-10, t[0]);
+            B.boost(30, GY, 26, t[1], 0);
+            B.plat(86, 56, 60); B.toks(96, 42, 3, 16);
+            B.boost(206, GY, 26, t[1], 80); B.toks(196, 120, 3, 14);
+            B.plat(266, 70, 70); B.toks(276, 56, 3, 16); B.arc(222, 30, 4, 14, 12);
+            B.enemy("ground", 380, 20, GY)
+        } });
+        def("twist3", { act: "combo", w: 380, build: (B, z) => { // Weggabelung: unten Gegner und Takt-Gefahr, oben per Booster auf den Münz-Laufsteg
+            const t = TWIST[z.level] || TWIST[0];
+            B.sign(-10, t[0] + " · ODER UNTEN DURCH");
+            B.boost(40, GY, 26, t[1], 40);
+            B.plat(84, 58, 136); B.toks(96, 44, 7, 16); B.pickup(206, 40);
+            B.enemy("ground", 150, 40, GY); B.enemy("hop", 270, 40, GY);
+            B.pulse(Object.assign({ x: 214, y: 104, w: 14, h: 46, period: 200, warn: 40, on: 50, phase: 0 }, B.lookFor("ground")));
+            B.plat(250, 100, 40)
+        } });
         def("twist", { act: "combo", w: 420, pits: [[70, 330]], build: (B, z) => {
             const t = TWIST[z.level] || TWIST[0];
             B.sign(-10, t[0]);
@@ -532,9 +554,12 @@
         const HEIGHT_PAIRS = [["stairs", "climb"], ["lift", "ramparts"], ["valley", "pillars"], ["overhang", "crumble"], ["bridge", "split"], ["ramparts", "lift"],
             ["overhang", "climb"], ["crumble", "bridge"], ["split", "pillars"], ["stairs", "lift"], ["valley", "crumble"], ["bridge", "climb"]];
         const sequence = (lvl, rng, bullets) => {
-            const kit = LEVEL_KITS[lvl], pool = HEIGHT_PAIRS[lvl] || ["stairs", "climb"];
+            const kit = LEVEL_KITS[lvl], pool = HEIGHT_PAIRS[lvl] || ["stairs", "climb"], tw = ["twist", "twist2", "twist3"][lvl % 3];
             vSeed = rng;
-            return [kit[0], pool[0], kit[1], "twist", kit[2], "rest", pool[1], "ante"]
+            // Drei Dramaturgien, damit die Level nicht im gleichen Rhythmus ablaufen
+            return [[kit[0], pool[0], kit[1], tw, kit[2], "rest", pool[1], "ante"],
+                [kit[0], kit[1], pool[0], kit[2], "rest", tw, pool[1], "ante"],
+                [kit[0], pool[0], tw, kit[1], kit[2], "rest", pool[1], "ante"]][(lvl + 1) % 3]
         };
         let vSeed = Math.random;
         const width = id => MODULES[id].w;

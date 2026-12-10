@@ -1028,9 +1028,15 @@
         collectibles = collectibleXPositions.map((x, index) => {
             const isHigh = index > 0 && index < bulletCount - 1 && highPattern[index % highPattern.length] == 1;
             if (isHigh) {
-                platforms.push([x - 30, 116, 40]);
-                if (difficulty >= 2) crumblers.push({ x: x - 10, y: 84, w: 44, state: 0, timer: 0 });
-                else platforms.push([x - 10, 84, 44])
+                // Fünf Aufgänge zum hohen Stichpunkt, wechselnd je Level und Position (statt immer derselben Zweierstufe)
+                const top = (px, w) => difficulty >= 2 ? crumblers.push({ x: px, y: 84, w, state: 0, timer: 0 }) : platforms.push([px, 84, w]);
+                switch ((index * 3 + levelIndex) % 5) {
+                    case 0: platforms.push([x - 30, 116, 40]); top(x - 10, 44); break;                                   // Zweierstufe
+                    case 1: platforms.push([x + 18, 116, 44]); top(x - 26, 48); break;                                   // gespiegelt: erst rechts hoch, dann zurück
+                    case 2: platforms.push([x - 70, 126, 28], [x - 38, 106, 28]); top(x - 6, 34); break;                 // dreistufige Treppe
+                    case 3: movingPlatforms.push({ x: x - 56, y: 138, w: 34, axis: "y", min: 80, max: 138, speed: .55, dir: -1, dx: 0, dy: 0 }); top(x - 14, 34); break; // Hebebühne
+                    default: springs.push({ x: x - 48, cooldown: 0, anim: 0 }); top(x - 12, 40); tokens.push({ x: x - 40, y: 60, collected: 0 }, { x: x - 26, y: 52, collected: 0 }) // Sprungfeder
+                }
             }
             return {
                 x,
@@ -1273,7 +1279,7 @@
             const centerX = Math.round((collectibleXPositions[index] + collectibleXPositions[index + 1]) / 40) * 20,
                 minX = collectibleXPositions[index] + 90,
                 maxX = collectibleXPositions[index + 1] - 190,
-                structure = (index + levelIndex) % 3;
+                structure = (index * 2 + levelIndex + (seededRandom() * 3 | 0)) % 5;
             let placedX;
             if (structure == 0 && (placedX = findFreeX(centerX, minX, maxX, x => !skyUsed.some(r => r[0] < x + 140 && r[1] > x - 70) && hasGroundBetween(x - 10, x + 130) && !hasHazardBetween(x - 10, x + 46) && !hasSignBetween(x - 10, x + 130) && !hasCupBetween(x - 10, x + 130))) !== undefined) {
                 movingPlatforms.push({ x: placedX, y: 138, w: 36, axis: "y", min: 92, max: 138, speed: .6, dir: -1, dx: 0, dy: 0 });
@@ -1288,6 +1294,15 @@
                     crumblers.push({ x: placedX + step[0], y: step[1], w: 30, state: 0, timer: 0 });
                     tokens.push({ x: placedX + step[0] + 15, y: step[1] - 14, collected: 0 })
                 })
+            } else if (structure == 3 && (placedX = findFreeX(centerX, minX, maxX, x => !skyUsed.some(r => r[0] < x + 150 && r[1] > x - 70) && hasGroundBetween(x - 10, x + 130) && !hasHazardBetween(x - 10, x + 130) && !hasSignBetween(x - 10, x + 130) && !hasCupBetween(x - 10, x + 130))) !== undefined) {
+                // Aussichtsstufen: drei feste Sockel steigen an, oben ein Münzbogen
+                [[0, 124, 30], [38, 102, 30], [76, 80, 50]].forEach(step => { platforms.push([placedX + step[0], step[1], step[2]]); tokens.push({ x: placedX + step[0] + 15, y: step[1] - 14, collected: 0 }) });
+                for (let k = 0; k < 3; k++) tokens.push({ x: placedX + 140 + k * 14, y: 70 + Math.abs(k - 1) * 8, collected: 0 })
+            } else if (structure == 4 && (placedX = findFreeX(centerX, minX, maxX, x => !skyUsed.some(r => r[0] < x + 220 && r[1] > x - 70) && hasGroundBetween(x - 10, x + 200) && !hasHazardBetween(x - 10, x + 200) && !hasSignBetween(x - 10, x + 200) && !hasCupBetween(x - 10, x + 200))) !== undefined) {
+                // Pendelfähre: zwei hohe Sockel, dazwischen eine waagrecht pendelnde Plattform
+                platforms.push([placedX, 110, 34], [placedX + 166, 96, 34]);
+                movingPlatforms.push({ x: placedX + 44, y: 96, w: 32, axis: "x", min: placedX + 40, max: placedX + 130, speed: .7, dir: 1, dx: 0, dy: 0 });
+                for (let k = 0; k < 4; k++) tokens.push({ x: placedX + 60 + k * 22, y: 76, collected: 0 })
             }
         }
 
