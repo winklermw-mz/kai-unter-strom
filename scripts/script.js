@@ -394,6 +394,12 @@
     // Liefert einen Gegner für Bausteine und Arena-Wellen. role: ground | special | fly | hop
     const enemyTypeForRole = (role, k) => {
         const L = currentLevelIndex;
+        if (L >= LEVEL_COUNT) { // Geheimlevel: eigene Gegnerbesetzung
+            if (role == "fly") return L == PROTEST_LEVEL ? FLUGBLATT : 4;
+            if (role == "hop") return 2;
+            const own = L == PROTEST_LEVEL ? 3 : L == CHRISTMAS_LEVEL ? WICHTEL : L == FASTNACHT_LEVEL ? SCHWELLKOPP : 0;
+            return role == "special" ? [1, 0, 6][k % 3] : k % 2 && L == BONUS_LEVEL ? 1 : own
+        }
         if (role == "fly") return L == 0 ? 11 : 7;
         if (role == "hop") return L == 7 ? 10 : 2;
         if (role == "special") return L == 0 ? (k % 2 ? 11 : 8) : L == 7 ? (k % 2 ? 7 : 8) : L == 1 || L == 2 ? 8 : L == 4 || L == 6 ? (k % 2 ? 8 : 11) : (k % 2 ? 11 : 8);
@@ -421,7 +427,7 @@
         state: () => ({ blocks, movingPlatforms, enemies, levelWidth }),
         rect: (...a) => drawRect(...a), circle: (...a) => drawCircle(...a), get ctx() { return context }
     }) : null;
-    const usesSections = levelIndex => !!sections && levelIndex < LEVEL_COUNT;
+    const usesSections = levelIndex => !!sections && sections.hasKit(levelIndex);
 
     // Fügt die Bausteine in das prozedural erzeugte Level ein: An sauberen Schnittstellen (kein Abgrund, keine schwebende Plattform,
     // kein Mechanik-Objekt in der Nähe) wird das Level aufgetrennt, alles Rechte um die Bausteinbreite verschoben und der Baustein eingesetzt.

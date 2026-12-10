@@ -278,6 +278,106 @@
             B.sign(772, "LANDEZONE")
         } });
 
+
+        /* ---------- Bonuslevel Faultierhaus – Lianen, Wasserdüsen, Seilbahn durchs Blätterdach ---------- */
+        def("zoo_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "LIANE: AUFSPRINGEN, MITSCHWINGEN");
+            B.vine(120, 18, 104, .5, .028, 0);
+            B.toks(96, 96, 4, 16);
+            B.pulse({ x: 250, y: 96, w: 12, h: 54, period: 200, warn: 40, on: 55, phase: 0, look: "waterjet" });
+            B.pulse({ x: 320, y: 96, w: 12, h: 54, period: 200, warn: 40, on: 55, phase: 100, look: "waterjet" });
+            B.toks(270, 132, 3, 18)
+        } });
+        def("zoo_combo", { act: "combo", w: 480, pits: [[80, 330]], build: B => {
+            B.vine(150, 16, 104, .55, .03, 0); B.vine(262, 16, 104, .55, .03, 1.6);
+            B.toks(134, 60, 2, 30); B.toks(246, 60, 2, 30);
+            B.pulse({ x: 370, y: 96, w: 12, h: 54, period: 190, warn: 40, on: 50, phase: 40, look: "waterjet" });
+            B.enemy("ground", 430, 40, GY)
+        } });
+        def("zoo_set", { act: "setpiece", w: 840, pits: [[96, 770]], build: B => {
+            B.checkpoint(16); B.sign(40, "SEILBAHN · ÄSTE ÜBERSPRINGEN");
+            const ride = B.mover({ x: 52, y: 128, w: 40, axis: "ride", min: 52, max: 748, speed: 1.3, style: "ride", carry: 1, look: "gondola" });
+            B.mech({ kind: "rail", from: 52, to: 788, y: 70, look: "cable", ride });
+            for (const dx of [250, 430, 640]) B.pulse({ x: dx, y: 98, w: 10, h: 13, period: 0, look: "branch" });
+            B.enemy("fly", 340, 50);
+            for (let k = 0; k < 10; k++) B.tok(150 + k * 60, 94 - (k % 3) * 10);
+            B.sign(772, "AUSSTIEG")
+        } });
+
+        /* ---------- Geheimlevel Demo – Megafon-Schallwellen, Ballon-Plattformen, Transparente, Demozug ---------- */
+        def("demo_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "MEGAFON: DIE WELLE ÜBERSPRINGEN");
+            B.pulse({ x: 70, y: 132, w: 90, h: 18, period: 170, warn: 40, on: 45, phase: 0, look: "sound" });
+            B.toks(80, 112, 5, 18);
+            B.mover({ x: 250, y: 138, w: 34, axis: "y", min: 72, max: 138, speed: .55, style: "balloon" });
+            B.plat(296, 72, 70); B.toks(306, 58, 3, 18)
+        } });
+        def("demo_combo", { act: "combo", w: 500, pits: [[90, 330]], build: B => {
+            B.mover({ x: 104, y: 130, w: 34, axis: "y", min: 92, max: 140, speed: .5, style: "balloon" });
+            B.mover({ x: 186, y: 100, w: 34, axis: "y", min: 92, max: 140, speed: .5, style: "balloon", dir: -1 });
+            B.mover({ x: 266, y: 136, w: 44, axis: "sink", min: 136, max: 232, speed: .4, style: "sinker", look: "banner" });
+            B.toks(114, 80, 2, 82); B.toks(276, 120, 2, 16);
+            B.pulse({ x: 360, y: 132, w: 70, h: 18, period: 170, warn: 40, on: 45, phase: 60, look: "sound" });
+            B.enemy("ground", 460, 30, GY)
+        } });
+        def("demo_set", { act: "setpiece", w: 940, pits: [[220, 262], [440, 488], [660, 702]], build: B => {
+            B.checkpoint(16); B.sign(54, "DER DEMOZUG KOMMT! LAUF!");
+            B.mech({ kind: "chase", x0: B.X(70), x1: B.X(880), look: "crowd" });
+            B.plat(424, 116, 80);
+            B.enemy("ground", 340, 40, GY); B.enemy("ground", 580, 30, GY);
+            for (let k = 0; k < 12; k++) B.tok(110 + k * 62, k % 2 ? 120 : 132);
+            B.plat(800, 100, 76); B.sign(800, "KUNDGEBUNG ENDE")
+        } });
+
+        /* ---------- Weihnachtsmarkt – Karussell, Glühweindampf, Eiszapfen, Schlittenfahrt ---------- */
+        def("xmas_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "KARUSSELL: AUFSITZEN · EISZAPFEN!");
+            B.rotor(130, 94, 36, .012, 0, "carousel");
+            B.toks(116, 42, 3, 14);
+            B.dropper(260, 170, 0, "icicle"); B.dropper(320, 170, 85, "icicle");
+            B.toks(250, 132, 5, 20)
+        } });
+        def("xmas_combo", { act: "combo", w: 480, pits: [[100, 340]], build: B => {
+            B.rotor(162, 98, 36, .013, 0, "carousel"); B.rotor(282, 98, 36, .013, Math.PI, "carousel");
+            B.toks(150, 50, 2, 24); B.toks(270, 50, 2, 24);
+            B.pulse({ x: 380, y: 100, w: 14, h: 50, period: 200, warn: 40, on: 55, phase: 0, look: "steamjet" });
+            B.dropper(430, 180, 40, "icicle");
+            B.enemy("ground", 450, 24, GY)
+        } });
+        def("xmas_set", { act: "setpiece", w: 840, pits: [[96, 770]], build: B => {
+            B.checkpoint(16); B.sign(40, "SCHLITTENFAHRT · GIRLANDEN!");
+            const ride = B.mover({ x: 52, y: 138, w: 40, axis: "ride", min: 52, max: 748, speed: 1.4, style: "ride", carry: 1, look: "sled" });
+            B.mech({ kind: "rail", from: 52, to: 788, y: 146, look: "snow", ride });
+            for (const dx of [230, 410, 630]) B.pulse({ x: dx, y: 112, w: 10, h: 13, period: 0, look: "garland" });
+            B.enemy("fly", 330, 50);
+            for (let k = 0; k < 10; k++) B.tok(150 + k * 60, 104 - (k % 3) * 10);
+            B.sign(772, "SCHLITTEN-STOPP")
+        } });
+
+        /* ---------- Fastnachtsumzug – Konfettikanonen, Motivwagen, Kamelle, Narrhalla-Arena ---------- */
+        def("fasnet_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "KONFETTIKANONE: TAKT ABWARTEN");
+            B.cannon(60, 0); B.cannon(170, 60);
+            B.toks(80, 110, 4, 20);
+            B.dropper(290, 170, 0, "kamelle"); B.dropper(350, 170, 85, "kamelle");
+            B.toks(280, 132, 4, 20)
+        } });
+        def("fasnet_combo", { act: "combo", w: 500, pits: [[80, 304]], build: B => {
+            B.mover({ x: 60, y: 126, w: 46, axis: "x", min: 60, max: 258, speed: .75, style: "float", carry: 1 });
+            B.toks(90, 110, 6, 30);
+            B.dropper(180, 180, 0, "kamelle");
+            B.cannon(340, 30);
+            B.enemy("ground", 450, 30, GY)
+        } });
+        def("fasnet_set", { act: "setpiece", w: 460, build: (B, z) => {
+            B.checkpoint(16); B.sign(70, "NARRHALLA · HELAU!");
+            const gl = B.block(48, 0, 8, GY, "gate"), gr = B.block(z.w - 20, 0, 8, GY, "gate");
+            gl.open = gr.open = 1;
+            B.plat(120, 112, 56); B.plat(286, 112, 56); B.plat(196, 82, 56);
+            B.cannon(212, 0, 1);
+            B.mech({ kind: "arena", x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["ground", "special", "hop"], ["ground", "ground", "special", "hop"]] })
+        } });
+
         // Akte je Level: intro, combo und setpiece sind levelspezifisch; „H“ = Höhenbaustein aus dem Pool
         const LEVEL_KITS = {
             0: ["past_intro", "past_combo", "past_set"],
@@ -287,7 +387,11 @@
             4: ["wind_intro", "wind_combo", "wind_set"],
             5: ["campus_intro", "campus_combo", "campus_set"],
             6: ["akku_intro", "akku_combo", "akku_set"],
-            7: ["fusion_intro", "fusion_combo", "fusion_set"]
+            7: ["fusion_intro", "fusion_combo", "fusion_set"],
+            8: ["zoo_intro", "zoo_combo", "zoo_set"],
+            9: ["demo_intro", "demo_combo", "demo_set"],
+            10: ["xmas_intro", "xmas_combo", "xmas_set"],
+            11: ["fasnet_intro", "fasnet_combo", "fasnet_set"]
         };
         const CLIMB_LEVELS = [1, 3, 5];
 
@@ -322,7 +426,7 @@
             const B = {
                 X,
                 block: (dx, y, w, h, look) => { const b = { x: X(dx), y, w, h: h == null ? GY - y : h, look: look || "terrain", open: 0 }; S.blocks.push(b); return b },
-                plat: (dx, y, w) => { const p = [X(dx), y, w, "p"]; S.platforms.push(p); return p },
+                plat: (dx, y, w, kind) => { const p = [X(dx), y, w, kind || "p"]; S.platforms.push(p); return p },
                 custom: (dx, y, w, look) => { const p = [X(dx), y, w, "x"]; S.platforms.push(p); customPlatforms.push({ p, look }); return p },
                 crumb: (dx, y, w) => S.crumblers.push({ x: X(dx), y, w, state: 0, timer: 0, styled: 1 }),
                 tok: (dx, y) => S.tokens.push({ x: X(dx), y, collected: 0 }),
@@ -332,20 +436,22 @@
                 mover: o => { const m = Object.assign({ dir: 1, dx: 0, dy: 0, custom: 1 }, o, { x: X(o.x) }); if (m.axis == "x" || m.axis == "ride") { m.min = X(o.min); m.max = X(o.max) } attachMover(m); S.movingPlatforms.push(m); return m },
                 mech: o => { mechs.push(o); return o },
                 pulse: o => B.mech(Object.assign({ kind: "pulse", off: 0 }, o, { x: X(o.x) })),
-                lookFor: () => ({ look: ["valve", "valve", "flame", "heat", "gust", "flame", "efence", "plasmaV", "flame", "flame", "flame", "flame"][z.level] == "valve" ? "steamjet" : ["valve", "valve", "flame", "heat", "flame", "flame", "spark", "plasmaV", "steamjet", "steamjet", "steamjet", "steamjet"][z.level] }),
+                lookFor: () => ({ look: ["steamjet", "steamjet", "flame", "heat", "flame", "flame", "spark", "plasmaV", "waterjet", "waterjet", "steamjet", "flame"][z.level] }),
                 lever: (dx, floor, fn, toggle, sw) => B.mech({ kind: "lever", x: X(dx), y: floor, on: 0, fn, toggle: !!toggle, sw, touching: 0, look: "lever" }),
                 fuse: (dx, fn) => B.mech({ kind: "lever", x: X(dx), y: GY, on: 0, fn, toggle: false, touching: 0, look: "fuse" }),
                 updraft: (dx, w, top, look) => B.mech({ kind: "updraft", x: X(dx), w, top, look }),
-                dropper: (dx, period, phase) => B.mech({ kind: "dropper", x: X(dx), period, phase, w: 14 }),
+                dropper: (dx, period, phase, look) => B.mech({ kind: "dropper", x: X(dx), period, phase, w: 14, look }),
+                vine: (dx, ay, len, amp, speed, phase) => B.mover({ x: dx, y: ay + len, w: 30, axis: "custom", style: "vine", ax: X(dx), ay, len, amp, speed, phase, step: vineStep }),
+                cannon: (dx, phase, up) => up ? B.pulse({ x: dx - 5, y: 0, w: 14, h: GY - 6, period: 210, warn: 45, on: 50, phase, look: "confettiUp" }) : B.pulse({ x: dx, y: 126, w: 80, h: 24, period: 180, warn: 40, on: 45, phase, look: "confetti" }),
                 pendulum: (dx, len, speed, phase) => S.pendulums.push({ x: X(dx), len, speed, phase }),
                 tele: (dx, y, tdx, ty) => B.mech({ kind: "tele", x: X(dx), y, tx: X(tdx), ty, cd: 0 }),
                 maglev: (dx, y, w, dir, power) => { B.custom(dx, y, w, "maglev"); S.conveyors.push({ x: X(dx), w, y, dir, power, look: "maglev" }) },
                 rack: (dx, y, group) => B.mover({ x: dx, y, w: 36, axis: "custom", style: "rack", group, step: rackStep }),
                 charge: (dx, y, phase) => B.mover({ x: dx, y, w: 40, axis: "custom", style: "charge", phase, charge: 1, step: chargeStep }),
                 group: (dx, y, w, g, sw) => B.mover({ x: dx, y, w, axis: "custom", style: "group", group: g, sw, step: groupStep }),
-                rotor: (dx, cy, r, speed, phase) => {
-                    const hub = { kind: "rotor", x: X(dx), y: cy, r }; B.mech(hub);
-                    for (let k = 0; k < 3; k++) B.mover({ x: dx, y: cy, w: 30, axis: "custom", style: "blade", cx: X(dx), cy, r, speed, phase: phase + k * 2.0944, step: rotorStep });
+                rotor: (dx, cy, r, speed, phase, look) => {
+                    const hub = { kind: "rotor", x: X(dx), y: cy, r, look }; B.mech(hub);
+                    for (let k = 0; k < 3; k++) B.mover({ x: dx, y: cy, w: 30, axis: "custom", style: "blade", look, seat: k, cx: X(dx), cy, r, speed, phase: phase + k * 2.0944, step: rotorStep });
                 },
                 pickup: (dx, y) => S.pickups.push({ x: X(dx), y, type: ctx.powerType(), collected: 0 }),
                 checkpoint: dx => { moduleCheckpoints.push(X(dx)); ctx.checkpoint(X(dx)) },
@@ -361,6 +467,7 @@
         const rackStep = m => { const c = (tick + m.group * 120) % 240; m.off = c >= 120 ? 1 : 0; m.warn = !m.off && c > 88 };
         const chargeStep = m => { const c = (tick + m.phase) % 300; m.charge = c < 150 ? 1 - c / 150 * .2 : c < 230 ? .8 - (c - 150) / 80 * .8 : (c - 230) / 70; m.off = m.charge < .1 ? 1 : 0; m.warn = !m.off && m.charge < .35 };
         const groupStep = m => { m.off = m.sw.s == m.group ? 0 : 1 };
+        const vineStep = m => { const a = Math.sin(tick * m.speed + m.phase) * m.amp; m.x = m.ax + Math.sin(a) * m.len - m.w / 2; m.y = m.ay + Math.cos(a) * m.len };
         const rotorStep = m => { const a = tick * m.speed + m.phase; m.x = m.cx + Math.cos(a) * m.r - m.w / 2; m.y = m.cy + Math.sin(a) * m.r };
         const attachMover = m => {
             if (m.axis == "sink") m.step = mm => {
@@ -427,7 +534,7 @@
                     if (!flashlight && P.x > m.x - 4) { flashlight = 1; api.sfx("powerup", m.x); api.banner("Taschenlampe eingeschaltet – der Lichtkegel zeigt in Blickrichtung.", 2600) }
                 } else if (m.kind == "chase") {
                     if (m.x == null) m.x = m.x0 - 60;
-                    if (!m.on && !m.done && P.x > m.x0 + 40) { m.on = 1; m.x = m.x0 - 20; api.sfx(m.look == "surge" ? "thunder" : "gust"); api.banner(m.look == "surge" ? "Überspannungswelle! Lauf!" : "Dampfwand! Lauf!", 2000) }
+                    if (!m.on && !m.done && P.x > m.x0 + 40) { m.on = 1; m.x = m.x0 - 20; api.sfx(m.look == "surge" ? "thunder" : "gust"); api.banner(m.look == "surge" ? "Überspannungswelle! Lauf!" : m.look == "crowd" ? "Der Demozug rollt an! Lauf!" : "Dampfwand! Lauf!", 2000) }
                     if (m.on) {
                         m.x += (1.25 + .2 * api.hazardMult()) * api.slow(); // knapp unter Kais Laufgeschwindigkeit (1,7)
                         if (P.x < m.x + 6) { api.damage(); P.x = m.x + 10; P.vx = Math.max(P.vx, 1.5) }
@@ -535,8 +642,11 @@
                     const a = sx(m.from), b = sx(m.to);
                     if (b < -10 || a > 330) continue;
                     if (m.look == "lore") { R("#2a241f", a, m.y, b - a, 2); R("#8a8078", a, m.y - 1, b - a, 1); for (let k = Math.max(0, -a - 20); k < b - a; k += 12) R("#4a3626", a + k, m.y + 2, 6, 2); for (let k = 0; k < b - a; k += 90) R("#3a2e26", a + k, m.y + 2, 4, GY + 30 - m.y) }
+                    else if (m.look == "cable") { R("#3a2a1c", a, m.y, b - a, 1); R("rgba(255,255,255,.15)", a, m.y - 1, b - a, 1); for (let k = 0; k < b - a; k += 160) { R("#5a3a22", a + k, m.y, 5, GY + 30 - m.y); R("#2f6b3a", a + k - 4, m.y - 3, 13, 3) } }
+                    else if (m.look == "snow") { R("#f2f6fb", a, m.y - 1, b - a, 3); R("#c9d8e8", a, m.y + 2, b - a, 1); for (let k = 0; k < b - a; k += 70) { R("#7a5434", a + k, m.y + 2, 3, GY + 30 - m.y); C("#f2f6fb", a + k + 1, m.y, 3) } }
                     else { for (let k = 0; k < b - a; k += 6) R((k / 6 + (f >> 3)) % 4 ? "rgba(0,240,255,.35)" : "#00f0ff", a + k, m.y, 3, 1) }
                 }
+                if (m.kind == "rotor" && m.look == "carousel") { const x = sx(m.x); if (x < -60 || x > 380) continue; for (let yy = m.y; yy < GY; yy += 6) R((yy / 6 | 0) & 1 ? "#d52b2b" : "#f4f2e8", x - 2, yy, 4, 6); api.ctx.fillStyle = "#d52b2b"; api.ctx.beginPath(); api.ctx.moveTo(x - 20, m.y - 40); api.ctx.lineTo(x, m.y - 54); api.ctx.lineTo(x + 20, m.y - 40); api.ctx.fill(); for (let k = -18; k < 18; k += 6) R(k / 6 & 1 ? "#ffd84a" : "#fff", x + k, m.y - 41, 4, 3); C("#ffd84a", x, m.y - 55, 2); C("#ffd84a", x, m.y, 4); continue }
                 if (m.kind == "rotor") { const x = sx(m.x); if (x < -60 || x > 380) continue; R("#e9edf1", x - 2, m.y, 4, GY - m.y); R("#c9d0d8", x + 1, m.y, 1, GY - m.y); C("#f4f6f8", x, m.y, 5); C("#9aa4b0", x, m.y, 2) }
             }
             for (const cp of customPlatforms) {
@@ -598,6 +708,30 @@
                     R("#3a2e22", x + 2, 0, 3, y); R("#5a4030", x - 2, y, w + 4, h); R("#7a5a40", x - 2, y, w + 4, 2); R("#2a2018", x - 2, y + h - 2, w + 4, 2);
                     R("#e8b020", x - 2, y + 5, w + 4, 2);
                     break;
+                case "waterjet":
+                    R("#5a4a3a", x - 2, GY - 4, w + 4, 4); R("#3f8a4a", x - 3, GY - 6, 5, 3);
+                    if (s == 1) for (let k = 0; k < 3; k++) R("#bfe8ff", x + 2 + k * 4, GY - 6 - ((f >> 2) + k) % 5, 2, 2);
+                    if (s == 2) { R("rgba(120,200,255,.55)", x, y, w, h); R("#e8f8ff", x + 3, y, 3, h); for (let k = 0; k < 6; k++) R("#ffffff", x + (k * 5) % w, y + (f * 3 + k * 11) % h, 2, 2); C("rgba(200,240,255,.7)", x + w / 2, y, 6) }
+                    break;
+                case "sound": {
+                    R("#2a2a2e", x - 12, y + 4, 8, 10); R("#d52b2b", x - 8, y + 2, 8, 14); R("#f4f2e8", x - 4, y, 4, 18); // Megafon
+                    if (s >= 1) for (let k = 0; k < (s == 2 ? 6 : 2); k++) { const ox = s == 2 ? ((f * 2 + k * 16) % w) : k * 4 + 2; api.ctx.strokeStyle = s == 2 ? "rgba(255,216,74,.85)" : "rgba(255,216,74,.4)"; api.ctx.lineWidth = 1.5; api.ctx.beginPath(); api.ctx.arc(x + ox - 6, y + h / 2, 7, -1, 1); api.ctx.stroke() }
+                    break
+                }
+                case "confetti": case "confettiUp": {
+                    const up = m.look == "confettiUp", cols = ["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff", "#2f9a4a"];
+                    if (up) { R("#2a4a9a", x + 1, GY - 10, w - 2, 10); R("#d52b2b", x + 1, GY - 10, w - 2, 2); R("#ffd84a", x + 4, GY - 14, w - 8, 4) }
+                    else { R("#2a4a9a", x - 14, y + 6, 14, 12); R("#ffd84a", x - 4, y + 8, 6, 8); C("#d52b2b", x - 9, y + 18, 4) }
+                    if (s == 1) for (let k = 0; k < 4; k++) R(cols[k], up ? x + 3 + k * 2 : x + 2, up ? GY - 16 - k * 2 : y + 9 + k * 2, 2, 2);
+                    if (s == 2) for (let k = 0; k < 30; k++) { const t = (f * 3 + k * 13) % (up ? h : w); R(cols[k % 5], up ? x + (k * 7) % w : x + t, up ? GY - 10 - t : y + (k * 7) % h, 2, k % 3 ? 2 : 1) }
+                    break
+                }
+                case "branch":
+                    R("#3a2a1c", x + 4, 0, 2, y); R("#6a4a2a", x - 4, y, w + 8, h); R("#8a6a3a", x - 4, y, w + 8, 2); C("#2f7a42", x - 4, y + 2, 5); C("#3f8a4a", x + w + 4, y + 4, 5); C("#5fb060", x + w / 2, y - 2, 4); R("#4a3020", x - 4, y + h - 2, w + 8, 2);
+                    break;
+                case "garland":
+                    R("#c9d0d8", x + 4, 0, 1, y); C("#1f5a2a", x + w / 2, y + h / 2, 8); C("#2f7a42", x + 2, y + 4, 5); C("#2f7a42", x + w - 2, y + 9, 5); C("#d52b2b", x + 1, y + 10, 2); C("#ffd84a", x + w, y + 3, 2); C(f >> 3 & 1 ? "#fff" : "#ffd84a", x + w / 2, y + h - 1, 2);
+                    break;
                 case "steamwall":
                     R("#5a6676", x - 3, 0, w + 6, 8); R("#5a6676", x - 3, GY - 8, w + 6, 8); R("#c33", x - 3, 3, w + 6, 2);
                     if (!m.off) { R("rgba(235,240,245,.45)", x, 8, w, GY - 16); for (let k = 0; k < 12; k++) { const a = (f * 2.4 + k * 13) % (GY - 16); R("rgba(255,255,255,.7)", x + (k * 3) % (w - 4), GY - 8 - a, 5, 5) } }
@@ -616,6 +750,15 @@
         };
         const drawDropper = (m, x) => {
             const s = dropState(m);
+            if (m.look == "icicle" || m.look == "kamelle") { // Eiszapfen an der Budendach-Kante bzw. Kamelle vom Motivwagen
+                const ice = m.look == "icicle", obj = (yy, wob) => ice ? (api.ctx.fillStyle = "#e8f6ff", api.ctx.beginPath(), api.ctx.moveTo(x - 5 + wob, yy - 14), api.ctx.lineTo(x + 5 + wob, yy - 14), api.ctx.lineTo(x + wob, yy), api.ctx.fill(), R("#ffffff", x - 3 + wob, yy - 14, 2, 8)) : (C("#d52b2b", x + wob - 3, yy - 6, 4), C("#ffd84a", x + wob + 3, yy - 5, 4), C("#2a5fc0", x + wob, yy - 10, 4), R("#fff", x + wob - 4, yy - 8, 2, 1));
+                if (ice) { R("#7a2a1a", x - 10, 0, 20, 4); R("#f2f6fb", x - 10, 4, 20, 3) } else { R("#2a4a9a", x - 10, 0, 20, 4); R("#ffd84a", x - 10, 4, 20, 2) }
+                if (s[0] == 0) obj(20, 0);
+                if (s[0] == 1) { const k = s[2]; api.ctx.fillStyle = "rgba(0,0,0," + (.15 + k * .35).toFixed(2) + ")"; api.ctx.beginPath(); api.ctx.ellipse(x, GY, 3 + k * 6, 1.6, 0, 0, 6.28); api.ctx.fill(); obj(20, Math.round(Math.sin(api.frame() / 2) * k * 2)) }
+                if (s[0] == 2) { api.ctx.fillStyle = "rgba(0,0,0,.45)"; api.ctx.beginPath(); api.ctx.ellipse(x, GY, 9, 1.8, 0, 0, 6.28); api.ctx.fill(); obj(s[1], 0) }
+                if (s[0] == 3) { if (ice) { R("#e8f6ff", x - 7, GY - 2, 5, 2); R("#ffffff", x + 1, GY - 3, 4, 3); R("#c9e4f4", x + 5, GY - 2, 3, 2) } else { C("#d52b2b", x - 4, GY - 2, 2); C("#ffd84a", x + 3, GY - 2, 2); C("#2a5fc0", x, GY - 3, 2) } }
+                return
+            }
             R("#444", x - 1, 0, 2, 6); R("#e8b020", x - 6, 4, 12, 3);
             if (s[0] == 1) { const k = s[2]; api.ctx.fillStyle = "rgba(0,0,0," + (.15 + k * .35).toFixed(2) + ")"; api.ctx.beginPath(); api.ctx.ellipse(x, GY, 3 + k * 6, 1.6, 0, 0, 6.28); api.ctx.fill(); if (api.frame() >> 3 & 1) R("rgba(255,70,70,.6)", x - 1, GY - 8, 2, 4); const sw = Math.round(Math.sin(api.frame() / 3) * k * 2); R("#8a9098", x - 7 + sw, 8, 14, 12); R("#b8bdc4", x - 7 + sw, 8, 14, 2) }
             if (s[0] == 2) { const y = s[1]; api.ctx.fillStyle = "rgba(0,0,0,.45)"; api.ctx.beginPath(); api.ctx.ellipse(x, GY, 9, 1.8, 0, 0, 6.28); api.ctx.fill(); R("#8a9098", x - 7, y - 12, 14, 12); R("#b8bdc4", x - 7, y - 12, 14, 2); R("#5a6068", x - 5, y - 2, 10, 2); R("#444", x - 6, y - 16, 12, 1) }
@@ -769,6 +912,60 @@
                     R("rgba(255,42,133,.6)", x, 66, 230, 1); R("rgba(0,240,255,.6)", x, 119, 230, 1);
                     break
                 }
+                case 8: { // Faultierhaus: Tierpflegerhütte aus Bambus – Futterplan, Faultier-Poster, Blattwerk, Bananen
+                    room(x, "#a8844a", "#5a6a2a", "#3a4a1a", 70);
+                    for (let xx = 0; xx < 230; xx += 7) { R(sh("#a8844a", xx / 7 & 1 ? .9 : 1.05), x + xx, 70, 6, 50); for (let yy = 78; yy < 120; yy += 14) R("rgba(60,40,10,.4)", x + xx, yy, 6, 1) }
+                    for (let k = 0; k < 230; k += 9) C(k / 9 & 1 ? "#2f7a42" : "#3f8a4a", x + k, 64, 5); for (let k = 0; k < 6; k++) R("#3f6a2a", x + 12 + k * 40, 66, 2, 10 + (k * 7) % 14); // Blätterdach mit Lianen
+                    box(x + 14, 80, 42, 32, "#e8e2d0"); R("#7ac06a", x + 16, 82, 38, 28); C("#8a6a4a", x + 35, 96, 9); C("#c8a882", x + 35, 97, 6); R("#2a1a10", x + 31, 95, 2, 2); R("#2a1a10", x + 37, 95, 2, 2); R("#5a3a22", x + 33, 99, 4, 1); R("#5a3a22", x + 16, 86, 38, 2); // Faultier-Poster
+                    api.ctx.fillStyle = "#2a1a10"; api.ctx.font = "bold 5px Arial"; api.ctx.fillText("LANGSAM IST", x + 18, 109); 
+                    box(x + 66, 80, 40, 30, "#f4f2e8"); api.ctx.fillStyle = "#2f6b3a"; api.ctx.font = "bold 5px Arial"; api.ctx.fillText("FUTTERPLAN", x + 69, 88); for (let k = 0; k < 4; k++) { R("#c9c2b0", x + 69, 92 + k * 4, 34, 1); R(["#ffd84a", "#7ac06a", "#ff8a1f", "#7ac06a"][k], x + 70 + (k * 9) % 26, 90 + k * 4, 5, 2) }
+                    box(x + 118, 126, 60, 4, "#8a6a3a"); R("#5a4020", x + 122, 130, 3, 20); R("#5a4020", x + 171, 130, 3, 20);
+                    for (let k = 0; k < 4; k++) { api.ctx.fillStyle = "#ffd84a"; api.ctx.beginPath(); api.ctx.ellipse(x + 128 + k * 3, 122, 5, 2, -.6 + k * .3, 0, 6.28); api.ctx.fill() } R("#5a4020", x + 131, 118, 2, 2); // Bananenbund
+                    mug(x + 150, 121, "#7ac06a"); steam(x + 152, 119, f); box(x + 160, 116, 10, 10, "#6a8aa0"); R("#2f6b3a", x + 162, 114, 6, 2); // Tee & Gießkanne
+                    box(x + 186, 76, 4, 72, "#7a5a2a"); box(x + 214, 76, 4, 72, "#7a5a2a"); for (let yy = 84; yy < 148; yy += 12) box(x + 186, yy, 32, 3, "#9a7a3a"); C("#8a6a4a", x + 202 + Math.round(Math.sin(f / 60) * 2), 93, 5); C("#c8a882", x + 202 + Math.round(Math.sin(f / 60) * 2), 94, 3); // Kletterleiter mit dösendem Faultier
+                    plant(x + 96, 139, "#a8583a"); for (let k = 0; k < 4; k++) R("rgba(255,255,220,.25)", x + 30 + k * 50, 70, 2, 50); // Lichtstrahlen
+                    break
+                }
+                case 9: { // Demo: Zelt der Bürgerinitiative – Plakate, Thermoskanne, Flugblätter, Lautsprecher
+                    room(x, "#e8e2d0", "#6a5a3a", "#d52b2b", 72);
+                    for (let xx = 0; xx < 230; xx += 20) R("rgba(213,43,43,.18)", x + xx, 72, 10, 48); // Zeltbahn rot-weiß
+                    for (let k = 0; k < 238; k += 10) { api.ctx.fillStyle = k / 10 & 1 ? "#ffffff" : "#d52b2b"; api.ctx.beginPath(); api.ctx.moveTo(x - 4 + k, 72); api.ctx.lineTo(x + 6 + k, 72); api.ctx.lineTo(x + 1 + k, 78); api.ctx.fill() } // Volant
+                    [["#ffd84a", "KEIN BAU", 14], ["#7ac06a", "AUE BLEIBT", 70], ["#9ec8e8", "FRAGEN?", 126]].forEach(([c, t, dx], k) => { box(x + dx, 84 + (k & 1) * 4, 46, 22, c); R("#7a5a3a", x + dx + 22, 106 + (k & 1) * 4, 2, 14); api.ctx.fillStyle = "#2a1a10"; api.ctx.font = "bold 6px Arial"; api.ctx.fillText(t, x + dx + 4, 97 + (k & 1) * 4) });
+                    box(x + 20, 126, 80, 4, "#e9edf1"); R("#9aa4b0", x + 24, 130, 2, 20); R("#9aa4b0", x + 94, 130, 2, 20); for (let k = 0; k < 5; k++) box(x + 26 + k * 7, 121 - k, 8, 5, k & 1 ? "#ffffff" : "#efe3bc"); // Flugblatt-Stapel
+                    box(x + 70, 112, 7, 14, "#d52b2b"); R("#c9d0d8", x + 70, 110, 7, 2); mug(x + 82, 121, "#ffffff"); steam(x + 84, 119, f);
+                    box(x + 186, 82, 22, 30, "#2a2a2e"); C("#56606b", x + 197, 92, 6); C("#1a1a1c", x + 197, 92, 3); C("#56606b", x + 197, 105, 4); R("#2a2a2e", x + 196, 112, 2, 36); // Lautsprecher
+                    if (f >> 3 & 1) for (let k = 0; k < 3; k++) { api.ctx.strokeStyle = "rgba(255,216,74,.5)"; api.ctx.lineWidth = 1; api.ctx.beginPath(); api.ctx.arc(x + 197, 92, 9 + k * 4, -.8, .8); api.ctx.stroke() }
+                    for (let k = 0; k < 4; k++) { const by = 70 + Math.round(Math.sin(f / 25 + k) * 2); R("rgba(60,60,60,.6)", x + 220 + (k % 2) * 5, by + 4, 1, 26); C(["#d52b2b", "#ffd84a", "#2a5fc0", "#2f9a4a"][k], x + 220 + (k % 2) * 5, by - k * 3, 4) } // Ballons
+                    break
+                }
+                case 10: { // Weihnachtsmarkt: Glühweinbude – Budendach mit Schnee, Lichterkette, Lebkuchenherzen, Tannengrün
+                    room(x, "#7a4a2a", "#5a3420", "#b02a2a", 72);
+                    for (let xx = 0; xx < 230; xx += 10) R(sh("#7a4a2a", xx / 10 & 1 ? .88 : 1.05), x + xx, 72, 10, 48);
+                    R("#f2f6fb", x - 4, 63, 238, 4); for (let k = 0; k < 238; k += 7) C("#f2f6fb", x - 2 + k, 63, 3 + (k % 3)); // Schneehaube
+                    for (let k = 0; k < 238; k += 6) R("#2f7a42", x - 4 + k, 72, 6, 3 + (k / 6 & 1)); for (let k = 0; k < 22; k++) { const c = ["#ffd84a", "#d52b2b", "#9ec8e8", "#2f9a4a"][(k + (f >> 4)) % 4]; C(c, x + 5 + k * 10.5, 76 + (k & 1) * 2, 1.5); C("rgba(255,240,180,.25)", x + 5 + k * 10.5, 76, 4) } // Girlande & Lichterkette
+                    box(x + 14, 84, 70, 36, "#3a2010"); R("#2a1408", x + 16, 86, 66, 32); for (let k = 0; k < 4; k++) { const hx = x + 22 + k * 16; C("#a0522d", hx, 96, 4); C("#a0522d", hx + 5, 96, 4); api.ctx.fillStyle = "#a0522d"; api.ctx.beginPath(); api.ctx.moveTo(hx - 4, 97); api.ctx.lineTo(hx + 9, 97); api.ctx.lineTo(hx + 2.5, 105); api.ctx.fill(); R("#fff", hx, 96, 5, 1); R(["#d52b2b", "#2f9a4a"][k & 1], hx + 1, 98, 3, 1); R("#c9a040", hx + 2, 86, 1, 8) } // Lebkuchenherzen
+                    box(x + 96, 86, 50, 20, "#f4f2e8"); api.ctx.fillStyle = "#b02a2a"; api.ctx.font = "bold 7px serif"; api.ctx.fillText("GLÜHWEIN", x + 100, 99);
+                    box(x + 90, 120, 120, 6, "#5a3420"); R("#7a4a2a", x + 90, 120, 120, 2); // Tresen
+                    box(x + 106, 106, 18, 14, "#8a8a90"); R("#b02a2a", x + 108, 108, 14, 3); steam(x + 114, 104, f); steam(x + 110, 104, f + 30); // Glühweintopf
+                    for (let k = 0; k < 4; k++) { const mx = x + 134 + k * 9; box(mx, 113, 6, 7, k & 1 ? "#2a5fc0" : "#b02a2a"); R("#fff", mx + 1, 115, 4, 1) } // Weihnachtstassen
+                    for (let t = 0; t < 2; t++) { const tx = x + 184 + t * 26; api.ctx.fillStyle = "#1f5a2a"; for (let k = 0; k < 3; k++) { api.ctx.beginPath(); api.ctx.moveTo(tx - 10 + k * 2, 112 - k * 10); api.ctx.lineTo(tx + 10 - k * 2, 112 - k * 10); api.ctx.lineTo(tx, 98 - k * 10); api.ctx.fill() } R("#5a3420", tx - 1, 112, 3, 8); C(f >> 4 & 1 ? "#ffd84a" : "#fff", tx, 78, 2) }
+                    for (let k = 0; k < 9; k++) R("rgba(255,255,255,.8)", x + (k * 37 + f / 3) % 230, 70 + (k * 23 + f / 2) % 80, 1, 1); // Schneeflocken
+                    break
+                }
+                case 11: { // Fastnacht: Garderobe der Narrhalla – Rot-Weiß-Blau-Gelb, Narrenkappen, Kreppel, Orden, Spiegel
+                    room(x, "#2a4a9a", "#d52b2b", "#ffd84a", 70);
+                    for (let xx = 0; xx < 230; xx += 24) { R("rgba(255,255,255,.12)", x + xx, 70, 12, 50); R("rgba(255,216,74,.25)", x + xx + 11, 70, 1, 50) }
+                    for (let k = 0; k < 24; k++) { const c = ["#d52b2b", "#ffffff", "#2a5fc0", "#ffd84a"][k % 4]; api.ctx.fillStyle = c; api.ctx.beginPath(); api.ctx.moveTo(x + k * 9.6, 71); api.ctx.lineTo(x + k * 9.6 + 9, 71); api.ctx.lineTo(x + k * 9.6 + 4.5, 79); api.ctx.fill() } // Wimpelkette
+                    box(x + 14, 82, 44, 36, "#c9a040"); R("#cfe4f4", x + 17, 85, 38, 30); R("rgba(255,255,255,.5)", x + 20, 87, 10, 3); for (let k = 0; k < 6; k++) C("#fff6c0", x + 15 + k * 8, 82, 1.5); // Schminkspiegel mit Lampen
+                    [["#d52b2b", 76], ["#2a5fc0", 98], ["#ffd84a", 120]].forEach(([c, dx], k) => { R("#5a4030", x + dx + 6, 84, 2, 4); api.ctx.fillStyle = c; api.ctx.beginPath(); api.ctx.moveTo(x + dx, 100); api.ctx.lineTo(x + dx + 14, 100); api.ctx.lineTo(x + dx + 7 + (k - 1) * 4, 88); api.ctx.fill(); C("#ffd84a", x + dx + 7 + (k - 1) * 4, 88, 2); R("#ffffff", x + dx, 99, 14, 2) }); // Narrenkappen am Haken
+                    box(x + 144, 80, 30, 34, "#f4f2e8"); C("#c9a040", x + 159, 94, 8); C("#ffd84a", x + 159, 94, 6); api.ctx.fillStyle = "#d52b2b"; api.ctx.font = "bold 6px Arial"; api.ctx.fillText("11.11.", x + 149, 110); R("#d52b2b", x + 156, 80, 2, 8); R("#2a5fc0", x + 160, 80, 2, 8); // Orden
+                    box(x + 70, 126, 96, 4, "#7a4a2a"); R("#5a3420", x + 74, 130, 3, 20); R("#5a3420", x + 159, 130, 3, 20);
+                    for (let k = 0; k < 4; k++) { C("#c8843a", x + 82 + k * 9, 122, 4); C("#f4f2e8", x + 82 + k * 9, 120, 2); C("#b02a2a", x + 83 + k * 9, 122, 1) } // Kreppel mit Puderzucker
+                    mug(x + 124, 121, "#2a5fc0"); steam(x + 126, 119, f); box(x + 136, 114, 6, 12, "#2f7a42"); R("#c9a040", x + 136, 112, 6, 2); // Kaffee & Sekt
+                    for (let k = 0; k < 14; k++) { const t = (f * .6 + k * 17) % 80; R(["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff", "#2f9a4a"][k % 5], x + 180 + (k * 13) % 48 + Math.round(Math.sin((f + k * 9) / 10) * 2), 70 + t, 2, 1) } // rieselndes Konfetti
+                    box(x + 188, 116, 30, 32, "#d52b2b"); R("#ffd84a", x + 188, 116, 30, 3); api.ctx.fillStyle = "#ffffff"; api.ctx.font = "bold 7px Arial"; api.ctx.fillText("HELAU", x + 190, 134); // Kiste mit Wurfmaterial
+                    break
+                }
             }
         };
         const context2 = () => api.ctx;
@@ -792,10 +989,11 @@
                     continue
                 }
                 ctx.globalAlpha = alpha;
-                R(surge ? "rgba(40,40,10,.55)" : "rgba(225,230,235,.75)", 0, 0, x, 180);
+                R(m.look == "crowd" ? "rgba(60,40,50,.35)" : surge ? "rgba(40,40,10,.55)" : "rgba(225,230,235,.75)", 0, m.look == "crowd" ? 86 : 0, x, m.look == "crowd" ? 94 : 180);
                 for (let yy = 0; yy < 180; yy += 6) {
                     const edge = x + Math.round(Math.sin(f / 6 + yy / 9) * 4);
-                    if (surge) { R((yy / 6 + (f >> 1)) % 3 ? "#ffe14a" : "#fff", edge - 3, yy, 4, 6); if ((yy + f) % 18 < 6) R("#7df", edge - 10 - (f + yy) % 14, yy, 6, 1) }
+                    if (m.look == "crowd") { if (yy >= 96) { const k = yy / 6 | 0, bob = Math.round(Math.sin(f / 5 + k) * 2); C(["#f0c8a0", "#c89068", "#8a5a3a"][k % 3], edge - 8 - (k % 3) * 9, 120 + bob, 4); R(["#d52b2b", "#2a6aa8", "#2f9a4a", "#e8b020"][k % 4], edge - 12 - (k % 3) * 9, 124 + bob, 8, 26); if (k % 4 == 0) { R("#7a5a3a", edge - 6, 96 + bob, 1, 24); box(edge - 16, 88 + bob, 22, 10, "#efe3bc"); R("#d52b2b", edge - 13, 92 + bob, 16, 2) } } }
+                    else if (surge) { R((yy / 6 + (f >> 1)) % 3 ? "#ffe14a" : "#fff", edge - 3, yy, 4, 6); if ((yy + f) % 18 < 6) R("#7df", edge - 10 - (f + yy) % 14, yy, 6, 1) }
                     else { C("rgba(255,255,255,.85)", edge - 2, yy + 3, 4); C("rgba(200,208,216,.7)", edge - 9, yy + ((f >> 2) % 3), 5) }
                 }
                 ctx.globalAlpha = 1
@@ -842,10 +1040,28 @@
                     else R("rgba(255,255,255,.08)", x, y + 2, m.w, 5);
                     return;
                 case "blade":
+                    if (m.look == "carousel") { // Karussell-Sitz an Stange
+                        api.ctx.strokeStyle = "#ffd84a"; api.ctx.lineWidth = 1; api.ctx.beginPath(); api.ctx.moveTo(x + m.w / 2, y); api.ctx.lineTo(Math.round(m.cx - (m.x - x)), m.cy); api.ctx.stroke();
+                        const c = ["#d52b2b", "#2a5fc0", "#2f9a4a"][m.seat % 3]; R(c, x, y, m.w, 5); R(sh(c, 1.3), x, y, m.w, 1); R("#ffd84a", x, y + 4, m.w, 1);
+                        R("#f4f2e8", x + 8, y - 8, 12, 6); R("#f4f2e8", x + 18, y - 11, 4, 5); R("#2a2420", x + 20, y - 10, 1, 1); R(c, x + 6, y - 8, 3, 3); // Holzpferd
+                        return
+                    }
                     R("#f4f6f8", x, y, m.w, 5); R("#c9d0d8", x, y + 4, m.w, 2); R("#d52b2b", x, y, 3, 5); R("#d52b2b", x + m.w - 3, y, 3, 5);
                     api.ctx.strokeStyle = "rgba(220,226,232,.9)"; api.ctx.lineWidth = 2; api.ctx.beginPath(); api.ctx.moveTo(x + m.w / 2, y + 3); api.ctx.lineTo(Math.round(m.cx - (m.x - x)), m.cy); api.ctx.stroke();
                     return;
                 case "cart": case "ride":
+                    if (m.look == "gondola") {
+                        R("#3a2a1c", x + m.w / 2 - 6, 70, 1, y - 82); R("#3a2a1c", x + m.w / 2 + 6, 70, 1, y - 82); box(x + m.w / 2 - 8, 66, 16, 5, "#5a3a22");
+                        box(x, y - 12, m.w, 12, "#8a5a32"); R("#6a4a2a", x, y - 12, m.w, 2); for (let k = 4; k < m.w; k += 8) R("#5a3a22", x + k, y - 10, 1, 9); C("#3f8a4a", x + 3, y - 12, 3); C("#5fb060", x + m.w - 4, y - 12, 3); R("#4a3020", x, y, m.w, 2);
+                        if (m.state == 0 && f >> 4 & 1) R("#ffd84a", x + m.w / 2 - 6, y - 18, 12, 2);
+                        return
+                    }
+                    if (m.look == "sled") {
+                        R("#c9a040", x - 2, y + 6, m.w + 4, 2); R("#c9a040", x + m.w + 1, y + 2, 2, 5); R("#7a5434", x + 6, y + 2, 2, 4); R("#7a5434", x + m.w - 8, y + 2, 2, 4);
+                        box(x, y - 4, m.w, 7, "#b02a2a"); R("#ffd84a", x, y - 4, m.w, 1); R("#f2f6fb", x + 2, y - 2, m.w - 4, 1); C("#2f7a42", x + m.w - 5, y - 6, 3); C("#d52b2b", x + m.w - 5, y - 6, 1);
+                        if (m.state == 0 && f >> 4 & 1) R("#ffd84a", x + m.w / 2 - 6, y - 12, 12, 2);
+                        return
+                    }
                     if (m.look != "hover") {
                         R("#241d18", x, y, m.w, 4); R("#5e4430", x + 1, y - 6, m.w - 2, 6); R("#6a4e38", x + 1, y - 6, m.w - 2, 1); R("#1c1815", x + 6, y - 6, 2, 6); R("#1c1815", x + m.w - 8, y - 6, 2, 6);
                         C("#1c1815", x + 8, y + 6, 3); C("#1c1815", x + m.w - 8, y + 6, 3); C("#8a8078", x + 8, y + 6, 1); C("#8a8078", x + m.w - 8, y + 6, 1);
@@ -865,7 +1081,29 @@
                     R("#e8b020", x, y, m.w, 4); R("#ffd84a", x, y, m.w, 1); R("#6a7683", x, y - 18, 1, 18); R("#6a7683", x + m.w - 1, y - 18, 1, 18); R("#6a7683", x, y - 18, m.w, 1);
                     R("#444", x + m.w / 2, 0, 1, y - 18);
                     return;
+                case "vine": { // Liane mit Blattpolster
+                    api.ctx.strokeStyle = "#3f6a2a"; api.ctx.lineWidth = 2; api.ctx.beginPath(); api.ctx.moveTo(Math.round(m.ax - (m.x - x)), m.ay); api.ctx.lineTo(x + m.w / 2, y); api.ctx.stroke();
+                    R("#4f7a2a", Math.round(m.ax - (m.x - x)) - 6, m.ay - 3, 12, 4); R("#2f5a1a", Math.round(m.ax - (m.x - x)) - 6, m.ay - 3, 12, 1);
+                    box(x, y, m.w, 6, "#6a4a2a"); C("#2f7a42", x + 3, y + 1, 4); C("#3f8a4a", x + m.w - 4, y + 1, 4); C("#5fb060", x + m.w / 2, y - 1, 3);
+                    return
+                }
+                case "balloon": { // Plakat-Planke an Luftballons
+                    const cols = ["#d52b2b", "#ffd84a", "#2a5fc0", "#2f9a4a", "#ffffff"];
+                    for (let k = 0; k < 5; k++) { const bx = x + 4 + k * 6.5, by = y - 22 - (k % 2) * 6 + Math.round(Math.sin(f / 20 + k) * 1); R("rgba(60,60,60,.6)", bx, by + 5, 1, y - by - 5); C(cols[k], bx, by, 4); C(sh(cols[k] == "#ffffff" ? "#e0e0e0" : cols[k], 1.35), bx - 1, by - 2, 1) }
+                    box(x, y, m.w, 5, "#cdb98a"); R("#d52b2b", x + 4, y + 2, m.w - 8, 1);
+                    return
+                }
+                case "float": { // Motivwagen
+                    box(x, y, m.w, 12, "#2a4a9a"); R("#d52b2b", x, y, m.w, 2); for (let k = 0; k < m.w; k += 8) R(k / 8 & 1 ? "#ffd84a" : "#fff", x + k, y + 4, 4, 3);
+                    C("#1a1a1c", x + 8, y + 14, 4); C("#1a1a1c", x + m.w - 8, y + 14, 4); C("#8a8078", x + 8, y + 14, 1); C("#8a8078", x + m.w - 8, y + 14, 1);
+                    for (let k = 0; k < 4; k++) R(["#d52b2b", "#ffd84a", "#2a5fc0", "#fff"][k], x + 4 + k * 11, y - 3 - (k & 1) * 2, 3, 3); // Wimpel
+                    return
+                }
                 case "sinker": {
+                    if (m.look == "banner") { // Transparent zwischen zwei Stangen, gibt unter Last nach
+                        R("#7a5a3a", x + 1, y - 12, 2, 20); R("#7a5a3a", x + m.w - 3, y - 12, 2, 20); box(x, y, m.w, 7, "#efe3bc"); R("#d52b2b", x + 3, y + 2, m.w - 6, 1); R("#2a6aa8", x + 3, y + 4, m.w - 10, 1); R("#222", x + 4, 0, 1, y - 12); R("#222", x + m.w - 5, 0, 1, y - 12);
+                        return
+                    }
                     const sunk = Math.max(0, (y - m.min) / (m.max - m.min));
                     R("rgba(0,0,0,.4)", x - 1, y, m.w + 2, 9); R("#4a4038", x, y, m.w, 8); R(sunk > .3 && f >> 2 & 1 ? "#ff6a1a" : "#9a6a44", x, y, m.w, 2); R("#2a241e", x, y + 6, m.w, 2);
                     for (let k = 3; k < m.w - 3; k += 5) R("#2a241e", x + k, y + 3, 2, 2);
@@ -878,6 +1116,7 @@
         return {
             sequence, width, setZones, checkpoints: () => moduleCheckpoints, cups: () => moduleCups, signs: () => moduleSigns, build, update, onRespawn, camera, calm, isReserved, drawBlocks, drawBack, drawFront, drawMover,
             hasZones: () => zones.length > 0,
+            hasKit: lvl => !!LEVEL_KITS[lvl],
             reset: () => { zones = []; mechs = []; customPlatforms = [] },
             zones: () => zones,
             debugMechs: () => mechs
