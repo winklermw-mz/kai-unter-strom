@@ -72,6 +72,11 @@
             doubleJump: () => { tone("square", 440, 900, .1, .09); tone("square", 700, 1300, .1, .09, .07) },
             land: () => noise(.07, .1, "lowpass", 700, 200),
             spring: () => { tone("square", 160, 900, .22, .1); tone("triangle", 320, 1200, .22, .1) },
+            // Kombo: mit jeder Stufe eine Terz höher, ab x5 mit Glitzer
+            combo2: () => arpeggio("square", [523, 659], .05, .08, .09),
+            combo3: () => arpeggio("square", [587, 740, 880], .045, .08, .09),
+            combo4: () => arpeggio("square", [659, 831, 988, 1319], .04, .08, .1),
+            combo5: () => { arpeggio("square", [784, 988, 1175, 1568, 1976], .035, .09, .1); noise(.25, .05, "highpass", 6000, 6000, .12) },
             stomp: () => { tone("square", 320, 70, .12, .14); noise(.05, .08, "highpass", 2200, 2200) },
             enemyDie: () => arpeggio("square", [523, 392, 262, 196], .06, .09, .1),
             hit: () => { tone("sawtooth", 240, 50, .32, .13); noise(.22, .1, "lowpass", 1600, 300) },

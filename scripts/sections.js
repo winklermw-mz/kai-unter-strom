@@ -52,6 +52,58 @@
             B.sign(-6, z.level == 1 ? "KESSELHAUS" : z.level == 3 ? "SERVER-BALKON" : "GERÜST")
         } });
 
+
+        /* ---------- Weitere Höhenbausteine: jedes Level bekommt ein eigenes Paar (siehe HEIGHT_PAIRS) ---------- */
+        const SHAFT = ["SCHORNSTEIN", "KESSELHAUS", "BUNKERTURM", "SERVER-BALKON", "MESSMAST", "GERÜST", "KABELSCHACHT", "KÜHLTURM", "BAUMKRONE", "BAUGERÜST", "TANNENTURM", "NARRENTURM"];
+        // Aufzugsschacht: eine Hebebühne fährt auf und ab, an den Wänden hängen Münz-Simse; oben rechts geht's raus
+        def("lift", { act: "height", w: 300, build: (B, z) => {
+            B.block(40, -96, 120, 10, "wall"); B.block(40, -86, 10, 212, "wall"); B.block(150, -30, 10, 180, "wall");
+            B.mover({ x: 74, y: 138, w: 40, axis: "y", min: -52, max: 138, speed: .75, dir: -1, style: "scaffold" });
+            [100, 56, 12].forEach((y, k) => { B.plat(k % 2 ? 50 : 120, y, 30); B.toks(k % 2 ? 58 : 128, y - 14, 2, 12) });
+            B.plat(116, -30, 94); B.toks(150, -44, 3, 14); B.pickup(186, -48);
+            B.plat(214, 20, 36); B.plat(246, 80, 40); B.toks(222, 6, 2, 14);
+            B.sign(-6, SHAFT[z.level] + " · AUFZUG")
+        } });
+        // Säulenfeld: frei stehende Säulen steigen an und fallen wieder ab, darunter Abgrund
+        def("pillars", { act: "height", w: 380, pits: [[44, 336]], build: (B, z) => {
+            const tops = [128, 104, 80, 54, 30, 60, 92, 120];
+            tops.forEach((y, k) => { B.block(42 + k * 36, y, 24, GY + 30 - y, "terrain"); B.toks(54 + k * 36, y - 14, 1, 0) });
+            B.toks(170, 0, 3, 16); B.enemy("fly", 200, 60);
+            B.sign(-6, z.level == 8 ? "BAUMSTÄMME" : "PFEILERFELD")
+        } });
+        // Bröckelturm: offene Zickzack-Kletterei, jede zweite Stufe zerfällt
+        def("crumble", { act: "height", w: 300, build: (B, z) => {
+            [[40, 128, 0], [92, 108, 1], [40, 86, 0], [92, 64, 1], [40, 42, 0], [92, 20, 1]].forEach(([x, y, c]) => { c ? B.crumb(x, y, 44) : B.plat(x, y, 40); B.toks(x + 12, y - 14, 2, 14) });
+            B.block(150, 4, 20, GY - 4, "wall");
+            B.plat(170, 4, 50); B.plat(222, 50, 40); B.plat(256, 100, 40); B.pickup(196, -12);
+            B.sign(-6, SHAFT[z.level] + " · BRÖCKELT!")
+        } });
+        // Zinnen: Treppenstufen mit Lücken über dem Abgrund, mal hoch, mal tief
+        def("ramparts", { act: "height", w: 380, pits: [[70, 100], [150, 180], [230, 262], [316, 344]], build: (B, z) => {
+            [[20, 132, 50], [100, 112, 50], [180, 88, 50], [262, 118, 54], [344, 136, 36]].forEach(([x, y, w]) => B.block(x, y, w));
+            B.toks(110, 96, 3, 14); B.toks(190, 72, 3, 14); B.arc(150, 70, 4, 20, 14);
+            B.enemy("ground", 200, 20, 88); if (z.level >= 3) B.enemy("hop", 280, 20, 118);
+            B.sign(-6, "ACHTUNG STUFEN")
+        } });
+        // Hochbrücke: über eine Rampe auf einen langen Steg über dem Abgrund, in der Mitte bröckelnd, mit Flug-Gegner
+        def("bridge", { act: "height", w: 400, pits: [[100, 330]], build: (B, z) => {
+            B.block(20, 132, 40); B.block(60, 114, 40); B.block(100, 96, 14, GY + 30 - 96, "wall");
+            B.plat(100, 86, 80); B.crumb(180, 86, 50); B.plat(230, 86, 100); B.block(316, 96, 14, GY + 30 - 96, "wall");
+            B.block(330, 114, 40); B.toks(110, 72, 4, 16); B.toks(186, 64, 3, 14); B.toks(240, 72, 5, 16);
+            B.enemy("fly", 210, 50); B.enemy("ground", 270, 50, 86);
+            B.sign(-6, "HOCHSTEG")
+        } });
+        // Unterführung: unten enge Passage mit Gegnern, oben auf dem Dach Münzen und eine taktende Gefahr
+        def("overhang", { act: "height", w: 380, build: (B, z) => {
+            B.block(20, 132, 30); B.block(50, 116, 30);
+            B.block(80, 104, 230, 12, "wall");
+            B.toks(100, 90, 6, 20); B.toks(120, 136, 4, 24);
+            B.enemy("ground", 180, 60, GY); B.enemy("ground", 120, 40, 104);
+            B.pulse(Object.assign({ x: 220, y: 66, w: 14, h: 38, period: 200, warn: 40, on: 50, phase: 20 }, B.lookFor("ground")));
+            B.block(310, 120, 40);
+            B.sign(-6, "OBEN ODER UNTEN?")
+        } });
+
         /* ---------- Ruhepunkt und Boss-Vorraum ---------- */
         def("rest", { act: "rest", w: 300, build: (B, z) => {
             B.decor("rest", 40);
@@ -378,6 +430,85 @@
             B.mech({ kind: "arena", x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["ground", "special", "hop"], ["ground", "ground", "special", "hop"]] })
         } });
 
+
+        /* ===================== Überarbeitete Bausteine (Spielgefühl, Höhe) ===================== */
+        // Höhenprofil der Fahrten (relativ zum Start der Fahrt): Anstieg, Senke, Tempo-Abschnitt
+        const RIDE_PROFILE = [[0, 0], [170, 0], [230, -16], [330, -16], [390, 10], [480, 10], [540, 0], [800, 0]], RIDE_FAST = [400, 580];
+        const profAt = (prof, d) => { for (let i = 1; i < prof.length; i++) if (d <= prof[i][0]) { const a = prof[i - 1], b = prof[i], t = (d - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, t)) } return prof[prof.length - 1][1] };
+        const rideSet = (B, o) => {
+            B.checkpoint(16); B.sign(40, o.sign);
+            const ride = B.mover({ x: 52, y: o.y, w: 40, axis: "ride", min: 52, max: 748, speed: o.speed, style: "ride", carry: 1, look: o.look, prof: RIDE_PROFILE, fast: RIDE_FAST, baseY: o.y });
+            B.mech({ kind: "rail", from: 52, to: 788, y: o.railY, look: o.rail, ride });
+            for (const dx of o.obs) B.pulse({ x: dx, y: o.obsY + Math.round(profAt(RIDE_PROFILE, dx - 52)), w: o.obsW || 8, h: o.obsH || 13, period: 0, look: o.obsLook });
+            for (let k = 0; k < 10; k++) B.tok(150 + k * 60, o.y - 34 - (k % 3) * 10 + Math.round(profAt(RIDE_PROFILE, 150 + k * 60 - 52)));
+            (o.enemies || []).forEach(e => B.enemy(e[0], e[1], e[2]));
+            B.sign(772, o.end)
+        };
+        def("past_set", { act: "setpiece", w: 840, pits: [[96, 770]], build: B => rideSet(B, { sign: "LORENFAHRT · BALKEN ÜBERSPRINGEN", y: 138, speed: 1.3, look: "lore", railY: 146, rail: "lore", obs: [250, 440, 650], obsY: 112, obsLook: "beam", enemies: [["fly", 330, 50]], end: "ENDSTATION" }) });
+        def("fusion_set", { act: "setpiece", w: 840, pits: [[96, 770]], build: B => rideSet(B, { sign: "HOVERBOARD · PLASMA ÜBERSPRINGEN", y: 132, speed: 1.5, look: "hover", railY: 140, rail: "hover", obs: [230, 410, 630], obsY: 106, obsH: 14, obsLook: "plasmaBar", enemies: [["fly", 300, 50]], end: "LANDEZONE" }) });
+        def("zoo_set", { act: "setpiece", w: 840, pits: [[96, 770]], build: B => rideSet(B, { sign: "SEILBAHN · ÄSTE ÜBERSPRINGEN", y: 128, speed: 1.3, look: "gondola", railY: 70, rail: "cable", obs: [250, 440, 650], obsY: 98, obsW: 10, obsLook: "branch", enemies: [["fly", 340, 50]], end: "AUSSTIEG" }) });
+        def("xmas_set", { act: "setpiece", w: 840, pits: [[96, 770]], build: B => rideSet(B, { sign: "SCHLITTENFAHRT · GIRLANDEN!", y: 138, speed: 1.4, look: "sled", railY: 146, rail: "snow", obs: [240, 430, 640], obsY: 112, obsW: 10, obsLook: "garland", enemies: [["fly", 330, 50]], end: "SCHLITTEN-STOPP" }) });
+
+        // Hoher Kletterschacht: reicht weit über den Bildrand, die Kamera folgt nach oben
+        def("climb", { act: "height", w: 330, build: (B, z) => {
+            B.block(40, -112, 150, 10, "wall");      // Decke
+            B.block(40, -102, 10, 228, "wall");      // linke Wand, unten offen (Eingang)
+            B.block(180, -50, 10, 200, "wall");      // rechte Wand bis zum Boden, oben offen (Ausgang)
+            [126, 104, 82, 60, 38, 16, -6, -28].forEach((y, k) => { const left = k % 2 == 0; B.plat(left ? 52 : 130, y, left ? 40 : 48); B.toks(left ? 64 : 142, y - 14, 2, 14) });
+            B.plat(118, -50, 62); B.plat(190, -50, 46); B.toks(126, -64, 4, 14);
+            B.pickup(212, -66);
+            B.plat(246, -10, 40); B.plat(276, 34, 40); B.plat(246, 80, 40); B.toks(256, -24, 2, 14); B.toks(286, 20, 2, 14);
+            B.enemy("ground", 151, 24, 60);
+            B.sign(-6, ["SCHORNSTEIN", "KESSELHAUS", "BUNKERTURM", "SERVER-BALKON", "MESSMAST", "GERÜST", "KABELSCHACHT", "KÜHLTURM", "BAUMKRONE", "BAUGERÜST", "TANNENTURM", "NARRENTURM"][z.level] || "SCHACHT")
+        } });
+        def("wind_set", { act: "setpiece", w: 560, pits: [[310, 456]], build: B => {
+            B.checkpoint(16); B.sign(40, "WINDRAD-TURM · AUFSTIEG");
+            B.block(140, -110, 120, 10, "tower");          // Gondel (Decke)
+            B.block(140, -100, 10, 226, "tower");          // linke Wand, unten Eingang
+            B.block(250, -64, 10, 214, "tower");           // rechte Wand bis zum Boden, oben Ausgang
+            [126, 102, 78, 54, 30, 6, -18, -42].forEach((y, k) => { const left = k % 2 == 0; B.plat(left ? 150 : 205, y, left ? 40 : 45); B.toks(left ? 162 : 214, y - 14, 2, 14) });
+            B.plat(232, -64, 74); B.toks(250, -78, 3, 14);
+            B.updraft(152, 36, -40, "gust");
+            B.plat(300, -20, 36); B.plat(330, 30, 36);
+            B.rotor(392, 96, 36, .013, Math.PI * .75);
+            B.toks(380, 46, 2, 24)
+        } });
+
+        // Mechanik-Wendung: Die Gefahr des Levels wird zur Sprunghilfe (Booster im Takt)
+        const TWIST = [["DAMPFSTOSS TRÄGT DICH!", "steam"], ["DRUCKVENTIL ALS SPRUNGHILFE!", "steam"], ["FEUERSTOSS = AUFTRIEB!", "flame"], ["KALTLUFT VON UNTEN!", "cold"], ["BÖE NUTZEN!", "gust"], ["PRESSLUFT-RAMPE!", "air"], ["ÜBERSPANNUNG KATAPULTIERT!", "spark"], ["PLASMA-SPRUNGFELD!", "plasma"], ["WASSERDÜSE HEBT DICH!", "water"], ["MEGAFON-DRUCKWELLE!", "sound"], ["GLÜHWEIN-DAMPF!", "steam"], ["KONFETTI-KATAPULT!", "confetti"]];
+        def("twist", { act: "combo", w: 420, pits: [[70, 330]], build: (B, z) => {
+            const t = TWIST[z.level] || TWIST[0];
+            B.sign(-10, t[0]);
+            B.boost(34, GY, 26, t[1], 0);
+            B.plat(88, 62, 64); B.toks(98, 48, 3, 16);
+            B.plat(160, 84, 64); B.boost(184, 84, 24, t[1], 80);
+            B.toks(204, -8, 4, 16);
+            B.plat(270, 110, 60);
+            B.enemy("ground", 380, 30, GY)
+        } });
+
+        // Arenen mit Umgebung: Ein Hebel auf der Mittelplattform zündet eine Bodenwelle, die Gegner erwischt (und Kai, wenn er unten steht)
+        const arenaTrap = (B, z, look, label) => {
+            const wave = B.pulse({ x: 60, y: 136, w: z.w - 84, h: 14, period: 0, look, hurtEnemies: 1 }); wave.off = 1;
+            B.lever(222, 82, () => { wave.off = 0; wave.timer = 50; api.sfx("thunder"); api.text(B.X(190), 60, label) }, 1).cdMax = 360
+        };
+        def("muell_set", { act: "setpiece", w: 460, build: (B, z) => {
+            B.checkpoint(16); B.sign(70, "MÜLLBUNKER · ROST-ZÜNDUNG OBEN");
+            const gl = B.block(48, 0, 8, GY, "gate"), gr = B.block(z.w - 20, 0, 8, GY, "gate");
+            gl.open = gr.open = 1;
+            B.plat(120, 112, 56); B.plat(286, 112, 56); B.plat(196, 82, 56);
+            arenaTrap(B, z, "flamefloor", "Rost gezündet!");
+            B.mech({ kind: "arena", x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["special", "ground", "hop"], z.level >= 2 ? ["special", "special", "ground", "hop"] : ["special", "ground", "ground"]] })
+        } });
+        def("fasnet_set", { act: "setpiece", w: 460, build: (B, z) => {
+            B.checkpoint(16); B.sign(70, "NARRHALLA · KANONE OBEN!");
+            const gl = B.block(48, 0, 8, GY, "gate"), gr = B.block(z.w - 20, 0, 8, GY, "gate");
+            gl.open = gr.open = 1;
+            B.plat(120, 112, 56); B.plat(286, 112, 56); B.plat(196, 82, 56);
+            arenaTrap(B, z, "confettifloor", "Konfetti-Breitseite!");
+            B.mech({ kind: "arena", x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["ground", "special", "hop"], ["ground", "ground", "special", "hop"]] })
+        } });
+
         // Akte je Level: intro, combo und setpiece sind levelspezifisch; „H“ = Höhenbaustein aus dem Pool
         const LEVEL_KITS = {
             0: ["past_intro", "past_combo", "past_set"],
@@ -397,12 +528,13 @@
 
         /* ===================== Planung ===================== */
         // Reihenfolge der Bausteine je Level; die Lage im Level bestimmt script.js (saubere Schnittstellen im Füllmaterial)
+        // Je Level ein eigenes Paar Höhenbausteine: ein vertikaler (Schacht, Aufzug, Säulen, Bröckelturm) und ein horizontaler; kein Paar wiederholt sich
+        const HEIGHT_PAIRS = [["stairs", "climb"], ["lift", "ramparts"], ["valley", "pillars"], ["overhang", "crumble"], ["bridge", "split"], ["ramparts", "lift"],
+            ["overhang", "climb"], ["crumble", "bridge"], ["split", "pillars"], ["stairs", "lift"], ["valley", "crumble"], ["bridge", "climb"]];
         const sequence = (lvl, rng, bullets) => {
-            const kit = LEVEL_KITS[lvl],
-                pool = ["stairs", "valley", "split"].concat(CLIMB_LEVELS.includes(lvl) ? ["climb"] : []);
-            for (let i = pool.length - 1; i > 0; i--) { const j = rng() * (i + 1) | 0; [pool[i], pool[j]] = [pool[j], pool[i]] }
+            const kit = LEVEL_KITS[lvl], pool = HEIGHT_PAIRS[lvl] || ["stairs", "climb"];
             vSeed = rng;
-            return [kit[0], pool[0], kit[1], pool[1], kit[2], "rest"].concat(bullets >= 8 ? [pool[2]] : []).concat(["ante"])
+            return [kit[0], pool[0], kit[1], "twist", kit[2], "rest", pool[1], "ante"]
         };
         let vSeed = Math.random;
         const width = id => MODULES[id].w;
@@ -434,13 +566,15 @@
                 arc: (dx, y, n, step, h) => { for (let k = 0; k < n; k++) B.tok(dx + k * step, y - Math.round(Math.sin(k / Math.max(1, n - 1) * Math.PI) * h)) },
                 enemy: (role, dx, half, floor) => { const e = ctx.enemy(role, enemyCount++, X(dx) - half, X(dx) + half, floor || GY); if (e) e.fromModule = 1; return e },
                 mover: o => { const m = Object.assign({ dir: 1, dx: 0, dy: 0, custom: 1 }, o, { x: X(o.x) }); if (m.axis == "x" || m.axis == "ride") { m.min = X(o.min); m.max = X(o.max) } attachMover(m); S.movingPlatforms.push(m); return m },
+                X,
                 mech: o => { mechs.push(o); return o },
-                pulse: o => B.mech(Object.assign({ kind: "pulse", off: 0 }, o, { x: X(o.x) })),
+                pulse: o => B.mech(Object.assign({ kind: "pulse", off: 0 }, o, { x: X(o.x) }, o.period ? beatFit(o) : {})),
+                boost: (dx, y, w, look, phase) => B.mech(Object.assign({ kind: "boost", x: X(dx), y, w, look }, beatFit({ period: 160, warn: 40, on: 50, phase }))),
                 lookFor: () => ({ look: ["steamjet", "steamjet", "flame", "heat", "flame", "flame", "spark", "plasmaV", "waterjet", "waterjet", "steamjet", "flame"][z.level] }),
                 lever: (dx, floor, fn, toggle, sw) => B.mech({ kind: "lever", x: X(dx), y: floor, on: 0, fn, toggle: !!toggle, sw, touching: 0, look: "lever" }),
                 fuse: (dx, fn) => B.mech({ kind: "lever", x: X(dx), y: GY, on: 0, fn, toggle: false, touching: 0, look: "fuse" }),
                 updraft: (dx, w, top, look) => B.mech({ kind: "updraft", x: X(dx), w, top, look }),
-                dropper: (dx, period, phase, look) => B.mech({ kind: "dropper", x: X(dx), period, phase, w: 14, look }),
+                dropper: (dx, period, phase, look) => B.mech(Object.assign({ kind: "dropper", x: X(dx), w: 14, look }, beatFit({ period, phase }))),
                 vine: (dx, ay, len, amp, speed, phase) => B.mover({ x: dx, y: ay + len, w: 30, axis: "custom", style: "vine", ax: X(dx), ay, len, amp, speed, phase, step: vineStep }),
                 cannon: (dx, phase, up) => up ? B.pulse({ x: dx - 5, y: 0, w: 14, h: GY - 6, period: 210, warn: 45, on: 50, phase, look: "confettiUp" }) : B.pulse({ x: dx, y: 126, w: 80, h: 24, period: 180, warn: 40, on: 45, phase, look: "confetti" }),
                 pendulum: (dx, len, speed, phase) => S.pendulums.push({ x: X(dx), len, speed, phase }),
@@ -464,6 +598,8 @@
         };
 
         /* ----- Sonderbewegungen für Plattformen (step wird von script.js pro Tick aufgerufen) ----- */
+        // Gemeinsamer Takt: Alle Taktgeber eines Levels laufen auf einem Raster von 40 Ticks (Ausweichen fühlt sich rhythmisch an)
+        const BEAT = 40, beatFit = o => Object.assign({}, o, { period: Math.max(BEAT * 3, Math.round(o.period / BEAT) * BEAT), phase: Math.round((o.phase || 0) / (BEAT / 2)) * (BEAT / 2) });
         const rackStep = m => { const c = (tick + m.group * 120) % 240; m.off = c >= 120 ? 1 : 0; m.warn = !m.off && c > 88 };
         const chargeStep = m => { const c = (tick + m.phase) % 300; m.charge = c < 150 ? 1 - c / 150 * .2 : c < 230 ? .8 - (c - 150) / 80 * .8 : (c - 230) / 70; m.off = m.charge < .1 ? 1 : 0; m.warn = !m.off && m.charge < .35 };
         const groupStep = m => { m.off = m.sw.s == m.group ? 0 : 1 };
@@ -479,9 +615,10 @@
                 m.step = mm => {
                     const riding = api.player().riding === mm;
                     if (mm.state == 0 && riding) { mm.state = 1; api.sfx("spring", mm.x) }
-                    else if (mm.state == 1) { mm.x = Math.min(mm.max, mm.x + mm.speed); if (mm.x >= mm.max) { mm.state = 2; mm.t = 0 } }
+                    else if (mm.state == 1) { const d = mm.x - mm.min, fast = mm.fast && d > mm.fast[0] && d < mm.fast[1]; mm.x = Math.min(mm.max, mm.x + mm.speed * (fast ? 1.55 : 1)); if (mm.x >= mm.max) { mm.state = 2; mm.t = 0 } }
                     else if (mm.state == 2) { if (!riding && ++mm.t > 90) mm.state = 3 }
                     else if (mm.state == 3) { mm.x = Math.max(mm.min, mm.x - 2.4); if (mm.x <= mm.min) mm.state = 0 }
+                    if (mm.prof) mm.y = mm.baseY + profAt(mm.prof, mm.x - mm.min)
                 }
             }
         };
@@ -506,8 +643,17 @@
             tick++;
             const P = api.player(), f = api.frame();
             for (const m of mechs) {
-                if (m.kind == "pulse") { if (pulseState(m) == 2 && api.overlaps(m.x, m.y, m.w, m.h)) api.damage() }
-                else if (m.kind == "updraft") {
+                if (m.kind == "pulse") {
+                    if (m.timer > 0 && --m.timer == 0) m.off = 1;
+                    if (pulseState(m) == 2) {
+                        if (api.overlaps(m.x, m.y, m.w, m.h)) api.damage();
+                        if (m.hurtEnemies) for (const e of api.state().enemies) if (e.isAlive && e.x + 12 > m.x && e.x < m.x + m.w && e.y + 14 > m.y && e.y < m.y + m.h) api.killEnemy(e)
+                    }
+                } else if (m.kind == "boost") {
+                    if (pulseState(m) == 2 && P.vy >= 0 && P.x + 10 > m.x && P.x < m.x + m.w && P.y + PH >= m.y - 6 && P.y + PH <= m.y + 1) {
+                        P.vy = -7.6; P.onGround = 0; P.usedDouble = 0; P.carryX = 0; api.sfx("spring", m.x); api.burst(P.x + 5, P.y + PH, BOOST_COLORS[m.look] || ["#fff"], 10, 1.6)
+                    }
+                } else if (m.kind == "updraft") {
                     if (P.x + 5 > m.x && P.x + 5 < m.x + m.w && P.y + PH > m.top && P.y < GY) { P.vy = Math.max(-2.3, P.vy - .5); P.usedDouble = 0 }
                 } else if (m.kind == "dropper") {
                     const s = dropState(m);
@@ -516,7 +662,9 @@
                     m.lastState = s[0]
                 } else if (m.kind == "lever") {
                     const touch = api.overlaps(m.x - 3, m.y - 16, 10, 16);
-                    if (touch && !m.touching && (!m.on || m.toggle)) {
+                    if (m.cd > 0 && --m.cd == 0) m.on = 0;
+                    if (touch && !m.touching && !m.cd && (!m.on || m.toggle)) {
+                        if (m.cdMax) m.cd = m.cdMax;
                         m.on = m.on ? 0 : 1; m.fn(m.on);
                         api.sfx(m.look == "fuse" ? "locked" : "checkpoint", m.x);
                         api.burst(m.x + 2, m.y - 10, m.look == "fuse" ? ["#ffe14a", "#fff"] : ["#3ddc84", "#fff"], 10, 1.4);
@@ -639,12 +787,17 @@
             for (const m of mechs) {
                 if (m.kind == "decor") drawDecor(m, sx(m.x));
                 if (m.kind == "rail") {
-                    const a = sx(m.from), b = sx(m.to);
+                    const a = sx(m.from), b = sx(m.to), pr = m.ride && m.ride.prof, yAt = wx => m.y + (pr ? Math.round(profAt(pr, wx - m.ride.min)) : 0);
                     if (b < -10 || a > 330) continue;
-                    if (m.look == "lore") { R("#2a241f", a, m.y, b - a, 2); R("#8a8078", a, m.y - 1, b - a, 1); for (let k = Math.max(0, -a - 20); k < b - a; k += 12) R("#4a3626", a + k, m.y + 2, 6, 2); for (let k = 0; k < b - a; k += 90) R("#3a2e26", a + k, m.y + 2, 4, GY + 30 - m.y) }
-                    else if (m.look == "cable") { R("#3a2a1c", a, m.y, b - a, 1); R("rgba(255,255,255,.15)", a, m.y - 1, b - a, 1); for (let k = 0; k < b - a; k += 160) { R("#5a3a22", a + k, m.y, 5, GY + 30 - m.y); R("#2f6b3a", a + k - 4, m.y - 3, 13, 3) } }
-                    else if (m.look == "snow") { R("#f2f6fb", a, m.y - 1, b - a, 3); R("#c9d8e8", a, m.y + 2, b - a, 1); for (let k = 0; k < b - a; k += 70) { R("#7a5434", a + k, m.y + 2, 3, GY + 30 - m.y); C("#f2f6fb", a + k + 1, m.y, 3) } }
-                    else { for (let k = 0; k < b - a; k += 6) R((k / 6 + (f >> 3)) % 4 ? "rgba(0,240,255,.35)" : "#00f0ff", a + k, m.y, 3, 1) }
+                    const fastA = pr && m.ride.fast ? m.ride.min + m.ride.fast[0] : 1e9, fastB = pr && m.ride.fast ? m.ride.min + m.ride.fast[1] : -1e9;
+                    for (let k = Math.max(0, -a - 12) - (Math.max(0, -a - 12) % 4); k < b - a && a + k < 330; k += 4) {
+                        const wx = m.from + k, yy = yAt(wx), px = a + k;
+                        if (m.look == "lore") { R("#2a241f", px, yy, 4, 2); R("#8a8078", px, yy - 1, 4, 1); if (k % 12 == 0) R("#4a3626", px, yy + 2, 6, 2); if (k % 92 == 0) R("#3a2e26", px, yy + 2, 4, GY + 30 - yy) }
+                        else if (m.look == "cable") { R("#3a2a1c", px, yy, 4, 1); R("rgba(255,255,255,.15)", px, yy - 1, 4, 1); if (k % 160 == 0) { R("#5a3a22", px, yy, 5, GY + 30 - yy); R("#2f6b3a", px - 4, yy - 3, 13, 3) } }
+                        else if (m.look == "snow") { R("#f2f6fb", px, yy - 1, 4, 3); R("#c9d8e8", px, yy + 2, 4, 1); if (k % 72 == 0) { R("#7a5434", px, yy + 2, 3, GY + 30 - yy); C("#f2f6fb", px + 1, yy, 3) } }
+                        else if ((k / 4 + (f >> 2)) % 4 < 2) R((k / 4 + (f >> 3)) % 4 ? "rgba(0,240,255,.35)" : "#00f0ff", px, yy, 3, 1);
+                        if (wx > fastA && wx < fastB && k % 24 == 0) { const c = (k / 24 + (f >> 3)) % 2 ? "#ffd84a" : "#ff8a1f"; R(c, px, yy - 5, 2, 1); R(c, px + 2, yy - 4, 2, 1); R(c, px, yy - 3, 2, 1) } // Tempo-Pfeile
+                    }
                 }
                 if (m.kind == "rotor" && m.look == "carousel") { const x = sx(m.x); if (x < -60 || x > 380) continue; for (let yy = m.y; yy < GY; yy += 6) R((yy / 6 | 0) & 1 ? "#d52b2b" : "#f4f2e8", x - 2, yy, 4, 6); api.ctx.fillStyle = "#d52b2b"; api.ctx.beginPath(); api.ctx.moveTo(x - 20, m.y - 40); api.ctx.lineTo(x, m.y - 54); api.ctx.lineTo(x + 20, m.y - 40); api.ctx.fill(); for (let k = -18; k < 18; k += 6) R(k / 6 & 1 ? "#ffd84a" : "#fff", x + k, m.y - 41, 4, 3); C("#ffd84a", x, m.y - 55, 2); C("#ffd84a", x, m.y, 4); continue }
                 if (m.kind == "rotor") { const x = sx(m.x); if (x < -60 || x > 380) continue; R("#e9edf1", x - 2, m.y, 4, GY - m.y); R("#c9d0d8", x + 1, m.y, 1, GY - m.y); C("#f4f6f8", x, m.y, 5); C("#9aa4b0", x, m.y, 2) }
@@ -662,6 +815,7 @@
                 if (m.kind == "pulse") { if (x > -80 && x < 400) drawPulse(m, x, pulseState(m), f) }
                 else if (m.kind == "updraft") { if (x > -40 && x < 360) drawUpdraft(m, x, f) }
                 else if (m.kind == "dropper") { if (x > -30 && x < 350) drawDropper(m, x) }
+                else if (m.kind == "boost") { if (x > -30 && x < 350) drawBoost(m, x, pulseState(m), f) }
                 else if (m.kind == "lever") { if (x > -20 && x < 340) drawLever(m, x) }
                 else if (m.kind == "tele") { if (x > -20 && x < 340) { C(m.cd > 0 ? "rgba(255,42,133,.35)" : "rgba(0,240,255,.3)", x, m.y - 9, 9); R("#1b2a48", x - 8, m.y - 3, 16, 3); R("#00f0ff", x - 8, m.y - 3, 16, 1); for (let k = 0; k < 4; k++) R("#bff9ff", x - 6 + (k * 5 + (f >> 1)) % 13, m.y - 4 - (f + k * 7) % 16, 1, 2) } const tx = sx(m.tx); if (tx > -20 && tx < 340) { R("rgba(0,240,255,.4)", tx - 6, m.ty - 1, 12, 1); R("rgba(255,42,133,.5)", tx - 1, m.ty - 3 - (f >> 3) % 3, 2, 2) } }
                 else if (m.kind == "flashlight" && !flashlight && x > -20 && x < 340) { R("#2a2f35", x - 4, 140, 9, 4); R("#e8b020", x + 5, 139, 3, 6); R("rgba(255,240,150,.4)", x + 8, 136, 8, 12) }
@@ -708,6 +862,12 @@
                     R("#3a2e22", x + 2, 0, 3, y); R("#5a4030", x - 2, y, w + 4, h); R("#7a5a40", x - 2, y, w + 4, 2); R("#2a2018", x - 2, y + h - 2, w + 4, 2);
                     R("#e8b020", x - 2, y + 5, w + 4, 2);
                     break;
+                case "flamefloor": case "confettifloor": {
+                    const conf = m.look == "confettifloor";
+                    for (let k = 0; k < w; k += 10) R(conf ? "#2a4a9a" : "#3a3030", x + k, GY - 2, 6, 2);
+                    if (s == 2) for (let k = 0; k < w; k += 4) { const hh = 6 + ((k * 7 + f * 3) % 9); R(conf ? ["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff"][(k / 4 + (f >> 1)) % 4] : (k / 4 & 1 ? "#ff6a1a" : "#ffd33d"), x + k, GY - hh, 3, hh) }
+                    break
+                }
                 case "waterjet":
                     R("#5a4a3a", x - 2, GY - 4, w + 4, 4); R("#3f8a4a", x - 3, GY - 6, 5, 3);
                     if (s == 1) for (let k = 0; k < 3; k++) R("#bfe8ff", x + 2 + k * 4, GY - 6 - ((f >> 2) + k) % 5, 2, 2);
@@ -743,6 +903,14 @@
                     break
             }
         };
+        const BOOST_COLORS = { steam: ["#ffffff", "#d8e0e8"], flame: ["#ff8a1f", "#ffd33d"], cold: ["#9ec8e8", "#e8f6ff"], gust: ["#ffffff", "#cfe4ff"], air: ["#e8b020", "#ffffff"], spark: ["#ffe14a", "#7df"], plasma: ["#ff2a85", "#00f0ff"], water: ["#7ac8ff", "#ffffff"], sound: ["#ffd84a", "#ffffff"], confetti: ["#d52b2b", "#ffd84a", "#2a5fc0", "#ffffff"] };
+        const drawBoost = (m, x, s, f) => {
+            const cols = BOOST_COLORS[m.look] || ["#fff"], y = m.y;
+            R("#2a3038", x - 2, y - 4, m.w + 4, 4); R("#56606b", x - 2, y - 4, m.w + 4, 1); for (let k = 2; k < m.w; k += 5) R("#12181f", x + k, y - 3, 2, 2);
+            R(s == 2 ? cols[0] : s == 1 ? (f >> 2 & 1 ? cols[0] : "#444") : "#3a3f47", x + m.w / 2 - 3, y - 6, 6, 2); // Anzeige: aus / Warnung / bereit
+            if (s == 1) for (let k = 0; k < 3; k++) R(cols[k % cols.length], x + 4 + k * 7, y - 8 - ((f >> 2) + k) % 5, 2, 2);
+            if (s == 2) { R("rgba(255,255,255,.12)", x, y - 70, m.w, 66); for (let k = 0; k < 12; k++) R(cols[k % cols.length], x + (k * 7) % m.w, y - 6 - (f * 2.5 + k * 13) % 64, 2, 3); for (let k = 0; k < 3; k++) R("rgba(255,255,255,.5)", x + 3 + k * 9, y - 12 - (f + k * 6) % 12, 1, 6) }
+        };
         const drawUpdraft = (m, x, f) => {
             if (m.look == "fan") { R("#2a3038", x - 2, GY - 5, m.w + 4, 5); const ph = f >> 2 & 1; R(ph ? "#8a96a3" : "#56616c", x + 2, GY - 4, m.w - 4, 1); R("#12181f", x + m.w / 2 - 1, GY - 5, 2, 5) }
             else { R("rgba(200,235,255,.08)", x, m.top, m.w, GY - m.top); R("rgba(255,255,255,.35)", x, m.top, 1, GY - m.top); R("rgba(255,255,255,.35)", x + m.w - 1, m.top, 1, GY - m.top); R("#9aa4b0", x - 2, GY - 4, m.w + 4, 4) }
@@ -772,6 +940,7 @@
                 R("#3a3f47", x - 4, m.y - 5, 12, 5); R("#5a646e", x - 4, m.y - 5, 12, 1);
                 const tip = m.on ? x + 6 : x - 2; api.ctx.strokeStyle = "#c9d0d8"; api.ctx.lineWidth = 1.2; api.ctx.beginPath(); api.ctx.moveTo(x + 2, m.y - 4); api.ctx.lineTo(tip, m.y - 14); api.ctx.stroke();
                 C(m.on ? "#3ddc84" : "#d52b2b", tip, m.y - 15, 2);
+                if (m.cdMax) { R("#222", x - 4, m.y - 30, 12, 3); R(m.cd ? "#ff8a1f" : "#3ddc84", x - 3, m.y - 29, Math.round(10 * (1 - (m.cd || 0) / m.cdMax)), 1) }
                 if (!m.on && api.frame() >> 4 & 1) { R("#fff", x - 1, m.y - 26, 7, 7); R("#d52b2b", x + 1, m.y - 25, 2, 3); R("#d52b2b", x + 1, m.y - 21, 2, 1) }
             }
             if (m.sw) { // Stromleitungen zu den geschalteten Plattformen
@@ -1000,7 +1169,7 @@
             }
             if (darkFade > .02) { // Dunkelabschnitt: zwei Schichten Dunkelheit mit Aussparung für den Lichtkegel
                 const cx = Math.round(P.x - cameraX) + 5, cy = P.y + 7, dir = P.direction || 1, holes = (spread, len, r) => {
-                    ctx.beginPath(); ctx.rect(0, 0, 320, 180);
+                    ctx.beginPath(); ctx.rect(0, -140, 320, 330);
                     if (flashlight) { ctx.moveTo(cx, cy); ctx.lineTo(cx + dir * len, cy - spread); ctx.lineTo(cx + dir * len, cy + spread + 20); ctx.closePath() }
                     ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, 6.2832, true)
                 };

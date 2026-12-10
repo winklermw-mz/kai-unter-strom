@@ -317,6 +317,7 @@
         hearts = 3,
         totalScore = 0,
         levelScore = 0,
+        levelStats = { hits: 0, maxCombo: 0 }, cameraY = 0,
         levelTimeMs = 0,
         totalTimeMs = 0,
         activeCheckpointX = 40,
@@ -358,7 +359,13 @@
         bumpCombo = () => {
             fx.combo++;
             fx.comboTimer = 150;
-            if (fx.combo > 1) spawnFloatingText(player.x, player.y - 14, "x" + Math.min(5, fx.combo) + " KOMBO!")
+            fx.comboPop = 14;
+            levelStats.maxCombo = Math.max(levelStats.maxCombo, fx.combo);
+            if (fx.combo > 1) {
+                sfx.play("combo" + Math.min(5, fx.combo), player.x);
+                burst(player.x + 5, player.y + 4, COMBO_COLORS[Math.min(5, fx.combo) - 2], 6 + fx.combo * 3, 1.4 + fx.combo * .2);
+                if (fx.combo >= 5) fx.shake = Math.max(fx.shake, 4)
+            }
         },
         addDeath = enemy => {
             deaths.push({ type: enemy.type, x: enemy.x, y: enemy.y, dir: enemy.direction, t: 0 });
@@ -424,7 +431,7 @@
         spawnEnemy: (role, k, minX, maxX, floor) => makeEnemyAt(enemyTypeForRole(role, k), minX, maxX, floor),
         bossAlive: () => !!(boss && boss.isAlive), bossActive: () => !!(boss && boss.active), bossName: () => (BOSSES[currentLevelIndex] || ["Boss"])[0],
         theme: () => LEVEL_THEMES[currentLevelIndex], points: n => awardPoints(n),
-        state: () => ({ blocks, movingPlatforms, enemies, levelWidth }),
+        state: () => ({ blocks, movingPlatforms, enemies, levelWidth }), killEnemy: e => { if (e.isAlive) { burst(e.x + 6, e.y + 6, ["#ffd84a", "#ff8a1f", "#fff"], 12, 1.8); killEnemy(e) } },
         rect: (...a) => drawRect(...a), circle: (...a) => drawCircle(...a), get ctx() { return context }
     }) : null;
     const usesSections = levelIndex => !!sections && sections.hasKit(levelIndex);
@@ -877,7 +884,7 @@
         let bulletCount = Math.floor(PILLARS[levelIndex].bullets * DIFFICULTIES[currentDifficultyKey].bulletMult);
         
         // Mit Abschnitts-Bausteinen ist das prozedurale Füllmaterial kürzer; die Bausteine kommen anschließend hinzu
-        levelWidth = usesSections(levelIndex) ? 600 + bulletCount * 300 : 1500 + bulletCount * 420;
+        levelWidth = usesSections(levelIndex) ? 420 + bulletCount * 200 : 1500 + bulletCount * 420;
         enemyProjectiles = [];
         blocks = [];
         if (sections) sections.reset();
@@ -1324,6 +1331,8 @@
         hearts = getDiff().startHearts;
         levelScore = 0;
         levelTimeMs = 0;
+        levelStats = { hits: 0, maxCombo: 0 };
+        cameraY = 0;
         activeCheckpointX = 40;
         cameraLook = 0;
         floatingTexts = [];
@@ -1543,6 +1552,7 @@
         sfx.play("hit");
         fx.shake = 8;
         fx.combo = 0;
+        levelStats.hits++;
         player.invulnerableTimer = 90;
         player.vy = -3.5;
         hearts--;
@@ -2000,15 +2010,48 @@
         })
     }
 
+    const COMBO_COLORS = [["#ffd84a", "#fff"], ["#ff9a2a", "#ffd84a"], ["#ff4a7a", "#ffd84a"], ["#c04aff", "#00f0ff", "#fff"]],
+        RATING_KEY = "kmw-sterne";
+
+    // Levelwertung: drei Abzeichen, jedes bringt einen Stern (mindestens einer fürs Durchspielen)
+    function rateLevel() {
+        const all = tokens.concat(...secretRooms.map(room => room.tokens || [])),
+            coins = all.filter(t => t.collected).length,
+            coinShare = all.length ? coins / all.length : 1,
+            secret = secretRooms.some(room => room.discovered),
+            badges = [
+                { label: "Sammler", detail: coins + "/" + all.length + " Münzen", ok: coinShare >= .8 },
+                { label: "Unversehrt", detail: levelStats.hits + " Treffer", ok: levelStats.hits <= (getDiff().startHearts > 3 ? 1 : 0) + (currentDifficultyKey == "schwer" ? 1 : 0) },
+                { label: secret ? "Entdecker" : "Kombo-Profi", detail: (secret ? "Geheimraum · " : "") + "Kombo x" + Math.min(5, levelStats.maxCombo), ok: secret || levelStats.maxCombo >= 4 }
+            ],
+            stars = Math.max(1, badges.filter(b => b.ok).length);
+        let best = stars, isRecord = 0;
+        try {
+            const saved = JSON.parse(localStorage.getItem(RATING_KEY) || "{}"), key = currentLevelIndex + "-" + currentDifficultyKey;
+            if (!saved[key] || stars > saved[key]) { if (saved[key]) isRecord = 1; saved[key] = stars; localStorage.setItem(RATING_KEY, JSON.stringify(saved)) }
+            best = Math.max(stars, saved[key] || 0)
+        } catch (e) { /* Speicher nicht verfügbar: Wertung nur anzeigen */ }
+        return { stars, best, isRecord, badges }
+    }
+
+    function buildRatingHtml(rating) {
+        const star = k => "<span style='font-size:28px;color:" + (k < rating.stars ? "#ffd84a" : "#555") + ";text-shadow:0 0 " + (k < rating.stars ? 8 : 0) + "px #ffb000'>★</span>";
+        return "<div style='margin:6px 0 4px'>" + [0, 1, 2].map(star).join(" ") + "</div>" +
+            "<div style='font-size:12px;line-height:1.6'>" + rating.badges.map(b => "<span style='display:inline-block;margin:0 6px;color:" + (b.ok ? "#3ddc84" : "#9aa4b0") + "'>" + (b.ok ? "✔ " : "✘ ") + "<strong>" + b.label + "</strong> · " + b.detail + "</span>").join("") + "</div>" +
+            (rating.isRecord ? "<div style='color:#ffd84a;font-size:12px'>Neue Bestwertung!</div>" : rating.best > rating.stars ? "<div style='color:#9aa4b0;font-size:11px'>Bestwertung: " + "★".repeat(rating.best) + "</div>" : "")
+    }
+
     function showLevelCompleteOverlay() {
         sfx.ambience(-1);
         sfx.play("levelComplete");
-        const pillar = PILLARS[currentLevelIndex],
+        const rating = rateLevel(),
+            pillar = PILLARS[currentLevelIndex],
             isLastLevel = currentLevelIndex == LEVEL_COUNT - 1,
             nextLevelIndex = getNextLevelIndex(currentLevelIndex);
         showOverlay(
             "<div class=eb>" + (isSecretLevel(currentLevelIndex) ? LEVEL_THEMES[currentLevelIndex].hudLabel : "Level " + (currentLevelIndex + 1)) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
+            buildRatingHtml(rating) +
             "<p class=score-box>" +
                 "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + "<br>" +
                 "<strong>Gesamt:</strong> " + totalScore + " Punkte in " + formatDuration(totalTimeMs) +
@@ -2593,11 +2636,27 @@
         drawEvents(cameraX);
         if (fx.lightning > 0) drawRect("rgba(255,255,255," + fx.lightning * .06 + ")", 0, 0, VIEW_WIDTH, VIEW_HEIGHT), fx.lightning--;
         if (fx.flash > 0) drawRect("rgba(255,40,40," + fx.flash * .02 + ")", 0, 0, VIEW_WIDTH, VIEW_HEIGHT), fx.flash--;
+        context.translate(0, -cameraY); // Ab hier Bildschirmkoordinaten (HUD)
         context.font = "bold 7px Arial";
         if (fx.combo > 1) {
-            context.fillStyle = "#ffd84a";
-            context.fillText("KOMBO x" + Math.min(5, fx.combo), 130, 12);
-            drawRect("#ffd84a", 130, 14, fx.comboTimer / 150 * 40, 2)
+            const level = Math.min(5, fx.combo), pop = fx.comboPop > 0 ? fx.comboPop-- : 0,
+                scale = 1 + pop / 14 * .35 + (level >= 5 ? Math.sin(frameTick / 3) * .06 : 0),
+                cols = COMBO_COLORS[level - 2], urgent = fx.comboTimer < 45 && (frameTick >> 2 & 1);
+            context.save();
+            context.translate(160, 22);
+            context.scale(scale, scale);
+            context.textAlign = "center";
+            context.font = "bold " + (8 + level) + "px Arial";
+            context.fillStyle = "rgba(0,0,0,.6)";
+            context.fillText("KOMBO x" + level, 1, 1);
+            context.fillStyle = urgent ? "#ffffff" : cols[0];
+            context.fillText("KOMBO x" + level, 0, 0);
+            context.font = "bold 6px Arial";
+            context.fillStyle = cols[1];
+            if (level > 1) context.fillText(["", "", "Doppelt!", "Dreifach!", "Vierfach!", "MAXIMAL!"][level], 0, 8);
+            context.restore();
+            drawRect("rgba(0,0,0,.5)", 130, 32, 60, 3);
+            drawRect(urgent ? "#ff5a4a" : cols[0], 130, 32, Math.round(fx.comboTimer / 150 * 60), 3)
         }
         let row = 0;
         for (const key in powers) if (powers[key] > 0) {
@@ -2885,6 +2944,12 @@
         backgrounds.draw(context, cameraX, frameTick, currentLevelIndex, levelWidth);
         drawRect(AMBIENT[currentLevelIndex][1], 0, 0, VIEW_WIDTH, SKY_HEIGHT);
         if (currentLevelIndex == DATA_CENTER_LEVEL) drawBitRain();
+        // Vertikale Kamera: steigt Kai über den oberen Bildrand, wandert die Welt weich nach unten mit
+        const targetY = Math.max(0, Math.min(150, 46 - player.y));
+        cameraY += (targetY - cameraY) * (targetY > cameraY ? .18 : .1);
+        if (Math.abs(targetY - cameraY) < .3) cameraY = targetY;
+        cameraY = Math.round(cameraY * 2) / 2;
+        context.translate(0, cameraY);
         drawRect("#0b0e12", 0, GROUND_Y, VIEW_WIDTH, PIT_DEPTH);
         drawRect("rgba(0,0,0,.35)", 0, GROUND_Y, 320, 4);
 
@@ -3175,6 +3240,7 @@
 
         if (sections) sections.drawFront(cameraX);
         drawFx(cameraX);
+        context.translate(0, cameraY);
 
         for (const particle of particles) drawRect(particle.color, particle.x - cameraX, particle.y, 2, 2);
         context.font = "bold 7px Arial";
@@ -3187,6 +3253,7 @@
             context.fillStyle = "#fff";
             context.fillText(floatingText.text, screenX, floatingText.y)
         }
+        context.translate(0, -cameraY);
 
         const vignette = context.createRadialGradient(160, 90, 70, 160, 90, 200);
         vignette.addColorStop(0, "rgba(0,0,0,0)");
