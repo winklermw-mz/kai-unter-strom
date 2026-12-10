@@ -310,7 +310,7 @@
     let currentLevelIndex = 0,
         levelWidth = 3000,
         gaps, groundSegments, platforms, signs, enemies, enemyProjectiles = [], collectibles, hazards, coffeeCups, checkpoints, secretRooms = [], foundSecretsCount = 0, player, collectedCount = 0,
-        movingPlatforms = [], crumblers = [], springs = [], tokens = [],
+        movingPlatforms = [], crumblers = [], springs = [], tokens = [], blocks = [],
         steamVents = [], conveyors = [], windZones = [], lasers = [], pendulums = [], fences = [], antigrav = [], pickups = [], npcs = [], boss = null, bossShots = [], deaths = [], ambient = [], pings = [],
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 },
         powers = Object.fromEntries(Object.keys(POWER_INFO).map(key => [key, 0])), bot = { x: 0, y: 0 },
@@ -390,6 +390,133 @@
         pendulumPosition = pendulum => { const angle = Math.sin(frameTick * pendulum.speed + pendulum.phase) * .75; return [pendulum.x + Math.sin(angle) * pendulum.len, 16 + Math.cos(angle) * pendulum.len] },
         overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && player.y < y + h;
 
+    /* ===== Abschnitts-Bausteine (sections.js): Akte, Höhenbausteine, Level-Mechaniken, Set-Pieces ===== */
+    // Liefert einen Gegner für Bausteine und Arena-Wellen. role: ground | special | fly | hop
+    const enemyTypeForRole = (role, k) => {
+        const L = currentLevelIndex;
+        if (role == "fly") return L == 0 ? 11 : 7;
+        if (role == "hop") return L == 7 ? 10 : 2;
+        if (role == "special") return L == 0 ? (k % 2 ? 11 : 8) : L == 7 ? (k % 2 ? 7 : 8) : L == 1 || L == 2 ? 8 : L == 4 || L == 6 ? (k % 2 ? 8 : 11) : (k % 2 ? 11 : 8);
+        return L == 0 ? k % 3 : L == 7 ? 9 : L == 6 ? 6 : L - 1
+    };
+    const makeEnemyAt = (typeIndex, minX, maxX, floor) => {
+        const enemyType = ENEMY_TYPES[typeIndex], width = getEnemyWidth(enemyType), height = getEnemyHeight(enemyType);
+        if (maxX - minX < width + 4) maxX = minX + width + 4;
+        const enemy = {
+            type: enemyType, x: minX + 2, minX, maxX, direction: 1,
+            y: enemyType.canFly ? 98 : (floor || GROUND_Y) - height, vy: 0, hopCooldown: 40 + (Math.random() * 50 | 0),
+            shootTimer: 90 + (Math.random() * 60 | 0), gustTimer: 90, gustActive: 0, hp: enemyType.maxHp, isAlive: 1, invulnerableTimer: 0, phase: Math.random() * 6
+        };
+        if (floor && floor < GROUND_Y && !enemyType.canFly) enemy.floor = floor;
+        enemies.push(enemy);
+        return enemy
+    };
+    const sections = KMW.createSections ? KMW.createSections({
+        player: () => player, frame: () => frameTick, overlaps, damage: () => damagePlayer(), burst,
+        sfx: (name, x) => sfx.play(name, x), text: (x, y, t) => spawnFloatingText(x, y, t), banner: (t, ms) => showBanner(t, ms),
+        hazardMult: () => getDiff().hazardSpeedMult || 1, slow: () => getSlowFactor(),
+        spawnEnemy: (role, k, minX, maxX, floor) => makeEnemyAt(enemyTypeForRole(role, k), minX, maxX, floor),
+        bossAlive: () => !!(boss && boss.isAlive), bossActive: () => !!(boss && boss.active), bossName: () => (BOSSES[currentLevelIndex] || ["Boss"])[0],
+        theme: () => LEVEL_THEMES[currentLevelIndex], points: n => awardPoints(n),
+        state: () => ({ blocks, movingPlatforms, enemies, levelWidth }),
+        rect: (...a) => drawRect(...a), circle: (...a) => drawCircle(...a), get ctx() { return context }
+    }) : null;
+    const usesSections = levelIndex => !!sections && levelIndex < LEVEL_COUNT;
+
+    // Fügt die Bausteine in das prozedural erzeugte Level ein: An sauberen Schnittstellen (kein Abgrund, keine schwebende Plattform,
+    // kein Mechanik-Objekt in der Nähe) wird das Level aufgetrennt, alles Rechte um die Bausteinbreite verschoben und der Baustein eingesetzt.
+    function spliceSections(levelIndex, bulletCount) {
+        const rng = createSeededRng(levelIndex * 131 + 7),
+            seq = sections.sequence(levelIndex, rng, bulletCount),
+            baseWidth = levelWidth,
+            span = (o, w) => [o.x, o.x + (w || 16)],
+            moverSpan = m => m.axis == "x" ? [m.min, m.max + m.w] : [m.x, m.x + m.w],
+            busy = [];
+        gaps.forEach(g => busy.push([g[0] - 30, g[1] + 30]));
+        platforms.forEach(p => { if (p[1] < GROUND_Y) busy.push([p[0] - 24, p[0] + p[2] + 24]) });
+        crumblers.forEach(c => busy.push([c.x - 24, c.x + c.w + 24]));
+        movingPlatforms.forEach(m => { const r = moverSpan(m); busy.push([r[0] - 24, r[1] + 24]) });
+        springs.forEach(o => busy.push([o.x - 30, o.x + 46]));
+        pendulums.forEach(o => busy.push([o.x - o.len * .75 - 20, o.x + o.len * .75 + 20]));
+        steamVents.forEach(o => busy.push([o.x - 20, o.x + 40]));
+        [...conveyors, ...windZones, ...antigrav, ...fences].forEach(o => busy.push([o.x - 20, o.x + (o.w || 30) + 20]));
+        lasers.forEach(o => busy.push([o.x - 20, o.x + 30]));
+        // Punktobjekte (Items, Schilder, Kaffee, Kontrollpunkte) dürfen nahe an einer Schnittstelle liegen – sie wandern einfach mit
+        const isClean = x => !busy.some(r => x > r[0] && x < r[1]);
+        // Schnittstellen suchen: gleichmäßig verteilt, Boss-Vorraum direkt vor der Arena
+        const cuts = [], last = seq.length - 1;
+        seq.forEach((id, i) => {
+            const lo = (cuts.length ? cuts[cuts.length - 1].at : 360) + 160,
+                target = i == last ? baseWidth - 440 : 420 + (baseWidth - 1000) * (i + .5) / last;
+            for (let off = 0; off <= 900; off += TILE_SIZE) {
+                const cands = i == last ? [target - off] : [target + off, target - off];
+                const x = cands.map(c => Math.round(c / TILE_SIZE) * TILE_SIZE).find(c => c >= lo && c <= baseWidth - 440 && isClean(c));
+                if (x !== undefined) { cuts.push({ id, at: x }); return }
+            }
+            // Kein sauberer Schnitt gefunden: am Ziel trennen und überspannende Strukturen entfernen
+            const at = Math.max(lo, Math.min(baseWidth - 440, Math.round(target / TILE_SIZE) * TILE_SIZE)), hit = (a, b) => a < at + 24 && b > at - 24;
+            gaps = gaps.filter(g => !hit(g[0] - 6, g[1] + 6));
+            platforms = platforms.filter(p => p[1] >= GROUND_Y || !hit(p[0], p[0] + p[2]));
+            crumblers = crumblers.filter(c => !hit(c.x, c.x + c.w));
+            movingPlatforms = movingPlatforms.filter(m => { const r = moverSpan(m); return !hit(r[0], r[1]) });
+            springs = springs.filter(o => !hit(o.x - 10, o.x + 26));
+            pendulums = pendulums.filter(o => !hit(o.x - o.len, o.x + o.len));
+            steamVents = steamVents.filter(o => !hit(o.x, o.x + 20));
+            conveyors = conveyors.filter(o => !hit(o.x, o.x + o.w));
+            windZones = windZones.filter(o => !hit(o.x, o.x + o.w));
+            lasers = lasers.filter(o => !hit(o.x, o.x + 10));
+            fences = fences.filter(o => !hit(o.x, o.x + o.w));
+            cuts.push({ id, at })
+        });
+        // Verschieben (von rechts nach links, damit sich die Verschiebungen aufaddieren)
+        platforms = platforms.filter(p => p[1] < GROUND_Y);
+        for (let c = cuts.length - 1; c >= 0; c--) {
+            const at = cuts[c].at, w = sections.width(cuts[c].id), sh = x => x >= at ? x + w : x;
+            gaps.forEach(g => { g[0] = sh(g[0]); g[1] = sh(g[1]) });
+            platforms.forEach(p => p[0] = sh(p[0]));
+            signs.forEach(sg => sg[0] = sh(sg[0]));
+            hazards.forEach(h => h[0] = sh(h[0]));
+            checkpoints = checkpoints.map(sh);
+            [tokens, collectibles, coffeeCups, crumblers, springs, steamVents, conveyors, windZones, lasers, pendulums, fences, antigrav, pickups, npcs].forEach(list => list.forEach(o => o.x = sh(o.x)));
+            movingPlatforms.forEach(m => { if (m.axis == "x") { if (m.min >= at) { m.min += w; m.max += w; m.x += w } } else m.x = sh(m.x) });
+            enemies.forEach(e => {
+                const right = e.x >= at;
+                if (right) { e.x += w; e.maxX += w; e.minX = e.minX >= at ? e.minX + w : at + w }
+                else if (e.maxX > at) e.maxX = at - 4
+            });
+            if (boss) { boss.x += w; boss.minX += w; boss.maxX += w }
+        }
+        let shift = 0;
+        const zoneList = cuts.map(c => { const z = { id: c.id, x: c.at + shift }; shift += sections.width(c.id); return z });
+        levelWidth = baseWidth + shift;
+        sections.setZones(zoneList, levelIndex);
+        // Abgründe der Bausteine übernehmen, Boden neu aufbauen
+        sections.zones().forEach(z => z.pits.forEach(p => gaps.push([p[0], p[1]])));
+        gaps.sort((a, b) => a[0] - b[0]);
+        groundSegments = [];
+        let segStart = 0;
+        gaps.forEach(g => { groundSegments.push([segStart, g[0]]); segStart = g[1] });
+        groundSegments.push([segStart, levelWidth]);
+        platforms = groundSegments.map(sg => [sg[0], GROUND_Y, sg[1] - sg[0]]).concat(platforms);
+        // Allgemeine Kontrollpunkte und Kaffeebecher, die einem Baustein-Kontrollpunkt zu nahe kommen, entfallen
+        sections.build({
+            state: { blocks, platforms, crumblers, tokens, movingPlatforms, pendulums, conveyors, pickups, coffeeCups, signs },
+            enemy: (role, k, minX, maxX, floor) => makeEnemyAt(enemyTypeForRole(role, k), minX, maxX, floor),
+            checkpoint: x => checkpoints.push(x),
+            npc: (x, idx) => { const list = NPCS[levelIndex] || []; if (list[idx]) npcs.push({ x, name: list[idx][0], tips: list[idx][1], colors: [["#e8643c", "#2e7d4f"], ["#8a4fbf", "#c24a6b"], ["#2fa8a0", "#e0a020"]][(idx + levelIndex) % 3], met: 0 }) },
+            powerType: () => Object.keys(POWER_INFO)[(levelIndex * 2 + 1) % Object.keys(POWER_INFO).length]
+        });
+        const moduleCheckpoints = sections.checkpoints();
+        checkpoints = [...new Set(checkpoints.filter(x => x == 40 || moduleCheckpoints.includes(x) || !moduleCheckpoints.some(m => Math.abs(m - x) < 260)))].sort((a, b) => a - b);
+        const moduleCups = sections.cups();
+        coffeeCups = coffeeCups.filter(c => moduleCups.includes(c) || !moduleCups.some(m => Math.abs(m.x - c.x) < 260)).sort((a, b) => a.x - b.x);
+        // Allgemeine Schilder, die mit Baustein-Schildern kollidieren oder in einem Baustein stehen, entfallen
+        const moduleSigns = sections.signs();
+        signs = signs.filter(sg => moduleSigns.includes(sg) || !(sections.isReserved(sg[0], sg[0] + 100, 20) || moduleSigns.some(m => Math.abs(m[0] - sg[0]) < 130)));
+        // Bodengegner, deren Patrouille in einen Bausteinbereich ragt, bleiben davor
+        enemies.forEach(e => { if (e.fromModule) return; for (const z of sections.zones()) { if (e.x + 8 < z.x && e.maxX > z.x) e.maxX = z.x - 2; if (e.x >= z.x + z.w && e.minX < z.x + z.w) e.minX = z.x + z.w + 2; if (e.x >= z.x && e.x < z.x + z.w && !e.fromModule && !e.type.canFly && e.minX < z.x) e.isAlive = 0 } })
+    }
+
     const spawnFirework = (x, y) => {
         const palette = ["#ffd84a", "#ff4d6d", "#38bdf8", "#4ade80", "#ffffff"];
         for (let wave = 0; wave < 3; wave++) {
@@ -424,6 +551,7 @@
             p[1] < GROUND_Y &&
             p[0] > 240 &&
             p[0] + p[2] < levelWidth - 460 &&
+            !(sections && sections.isReserved(p[0], p[0] + p[2], 30)) &&
             !collectibles.some(c => Math.abs(c.x - (p[0] + p[2] / 2)) < 45)
         );
 
@@ -742,8 +870,11 @@
             difficulty = levelIndex == PROTEST_LEVEL ? 3 : levelIndex == CHRISTMAS_LEVEL || levelIndex == FASTNACHT_LEVEL ? 2 : levelIndex == BONUS_LEVEL ? 1 : Math.max(0, levelIndex - 1);
         let bulletCount = Math.floor(PILLARS[levelIndex].bullets * DIFFICULTIES[currentDifficultyKey].bulletMult);
         
-        levelWidth = 1500 + bulletCount * 420;
+        // Mit Abschnitts-Bausteinen ist das prozedurale Füllmaterial kürzer; die Bausteine kommen anschließend hinzu
+        levelWidth = usesSections(levelIndex) ? 600 + bulletCount * 300 : 1500 + bulletCount * 420;
         enemyProjectiles = [];
+        blocks = [];
+        if (sections) sections.reset();
 
         // Rhythmus: Die Abstände zwischen den Items schwanken (0,8x bis 1,2x); erstes und letztes Item bleiben fest bei 520 px bzw. levelWidth - 520
         const collectibleXPositions = [],
@@ -1167,10 +1298,10 @@
         if (levelIndex == 3) { place(3, 24, x => lasers.push({ x: x + 10 })); place(2, 100, (x, index) => windZones.push({ x, w: 100, dir: index % 2 ? -1 : 1 })) }
         if (levelIndex == 5) place(3, 190, (x, index) => pendulums.push({ x: x + 95, len: 120, speed: .03 + .005 * index, phase: index * 2 }));
         if (levelIndex == 6) place(3, 36, x => fences.push({ x, w: 34 }));
-        if (levelIndex == 7) { place(3, 110, x => antigrav.push({ x, w: 100 })); place(2, 200, x => { mover(x, 100, 36, "x", x, x + 160, .9, "car"); tokens.push({ x: x + 18, y: 84, collected: 0 }) }) }
+        if (levelIndex == 7) { if (!usesSections(levelIndex)) place(3, 110, x => antigrav.push({ x, w: 100 })); place(2, 200, x => { mover(x, 100, 36, "x", x, x + 160, .9, "car"); tokens.push({ x: x + 18, y: 84, collected: 0 }) }) }
         const powerTypes = Object.keys(POWER_INFO);
         place(levelIndex >= 2 ? 2 : 3, 16, (x, index) => pickups.push({ x: x + 8, y: 128, type: powerTypes[(index * 3 + levelIndex) % powerTypes.length], collected: 0 }), .05);
-        place(2, 24, (x, index) => npcs.push({ x, name: NPCS[levelIndex][index][0], tips: NPCS[levelIndex][index][1], colors: [["#e8643c", "#2e7d4f"], ["#8a4fbf", "#c24a6b"], ["#2fa8a0", "#e0a020"]][(index + levelIndex) % 3], met: 0 }), .02);
+        place(usesSections(levelIndex) ? 1 : 2, 24, (x, index) => npcs.push({ x, name: NPCS[levelIndex][index][0], tips: NPCS[levelIndex][index][1], colors: [["#e8643c", "#2e7d4f"], ["#8a4fbf", "#c24a6b"], ["#2fa8a0", "#e0a020"]][(index + levelIndex) % 3], met: 0 }), .02);
         if (levelIndex < BOSSES.length) boss = { x: levelWidth - 330, y: GROUND_Y - BOSS_SPRITES[levelIndex].frames[0].length, w: BOSS_SPRITES[levelIndex].frames[0][0].length - 4, h: BOSS_SPRITES[levelIndex].frames[0].length, hp: getBossMaxHp(levelIndex), maxHp: getBossMaxHp(levelIndex), dir: -1, vy: 0, minX: levelWidth - 420, maxX: levelWidth - 120, shotTimer: 100, jumpTimer: 80, inv: 0, active: 0, isAlive: 1 };
         ambient = Array.from({ length: 40 }, () => ({ x: Math.random() * 320, y: Math.random() * 150, v: .5 + Math.random() }));
         powers = Object.fromEntries(Object.keys(POWER_INFO).map(key => [key, 0]));
@@ -1180,6 +1311,7 @@
         fx = { shake: 0, flash: 0, hitStop: 0, combo: 0, comboTimer: 0, lightning: 0 };
         bot = { x: 40, y: 100 };
 
+        if (usesSections(levelIndex)) spliceSections(levelIndex, bulletCount);
         buildSecretRooms(levelIndex, seededRandom);
 
         collectedCount = 0;
@@ -1262,7 +1394,7 @@
         if (!cfg || (boss && boss.active && boss.isAlive)) return;
         events.t++;
         const phase = events.t - cfg.first, slow = getSlowFactor(), safe = isInSecretRoom();
-        if (phase >= 0 && phase % cfg.every == 0) startEvent(cfg.types ? cfg.types[phase / cfg.every % cfg.types.length | 0] : cfg.type);
+        if (phase >= 0 && phase % cfg.every == 0 && !(sections && sections.calm(player.x))) startEvent(cfg.types ? cfg.types[phase / cfg.every % cfg.types.length | 0] : cfg.type);
         for (const chant of events.chants) {
             chant.x -= 1.7 * slow;
             if (!safe && overlaps(chant.x - chant.w / 2, chant.y - chant.h, chant.w, chant.h)) { damagePlayer(); chant.dead = 1 }
@@ -1428,6 +1560,8 @@
         player.vy = 0;
         player.vx = 0;
         player.riding = null;
+        player.carryX = 0;
+        if (sections) sections.onRespawn(activeCheckpointX);
         jumpBufferFrames = 0;
         coyoteFrames = 0;
         cameraLook = 0
@@ -1452,14 +1586,15 @@
         }
         if (fx.hitStop > 0) { fx.hitStop--; return }
         const diff = getDiff();
-        const wasOnGround = player.onGround;
+        const wasOnGround = player.onGround, lastStand = player.stand;
         if (wasOnGround) player.usedDouble = 0;
         coyoteFrames = wasOnGround ? COYOTE_FRAMES : Math.max(0, coyoteFrames - 1);
         const previousBottom = player.y + PLAYER_HEIGHT;
         for (const movingPlatform of movingPlatforms) {
             const previousX = movingPlatform.x,
                 previousY = movingPlatform.y;
-            if (movingPlatform.axis == "x") {
+            if (movingPlatform.step) movingPlatform.step(movingPlatform);
+            else if (movingPlatform.axis == "x") {
                 movingPlatform.x += movingPlatform.dir * movingPlatform.speed;
                 if (movingPlatform.x <= movingPlatform.min || movingPlatform.x >= movingPlatform.max) {
                     movingPlatform.x = Math.max(movingPlatform.min, Math.min(movingPlatform.max, movingPlatform.x));
@@ -1475,6 +1610,7 @@
             movingPlatform.dx = movingPlatform.x - previousX;
             movingPlatform.dy = movingPlatform.y - previousY
         }
+        const lastRide = player.riding;
         if (player.riding) {
             player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.riding.dx));
             player.y += player.riding.dy;
@@ -1506,6 +1642,8 @@
             jumpBufferFrames--;
             if (wasOnGround || (coyoteFrames > 0 && player.vy >= 0)) {
                 player.vy = -5.4;
+                // Absprung von einer Lore/einem Hoverboard/Kranhaken: Kai behält dessen Fahrt (sonst bleibt er in der Luft zurück)
+                player.carryX = lastRide && lastRide.carry && wasOnGround ? lastRide.dx : 0;
                 coyoteFrames = 0;
                 sfx.play("jump");
                 jumpBufferFrames = 0;
@@ -1525,9 +1663,19 @@
         for (const vent of steamVents)
             if (ventState(vent) == 2 && player.x + 10 > vent.x && player.x < vent.x + 18 && player.y + PLAYER_HEIGHT > 68) { player.vy = Math.max(-2.6, player.vy - .55); player.usedDouble = 0 }
         let push = (getWindPush() + getSwayPush()) * (wasOnGround ? .5 : 1);
-        for (const conveyor of conveyors) if (wasOnGround && player.x + 5 > conveyor.x && player.x + 5 < conveyor.x + conveyor.w) push += conveyor.dir * .9;
+        for (const conveyor of conveyors) if (wasOnGround && player.x + 5 > conveyor.x && player.x + 5 < conveyor.x + conveyor.w && (!conveyor.y || (lastStand && lastStand[1] == conveyor.y))) push += conveyor.dir * (conveyor.power || .9);
         for (const zone of windZones) if (player.x + 5 > zone.x && player.x + 5 < zone.x + zone.w) push += zone.dir * (wasOnGround ? .5 : 1);
-        player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx + push));
+        const previousX = player.x, previousTop = player.y;
+        player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx + push + (player.carryX || 0)));
+        // Feste Blöcke (Treppen, Schachtwände, Tore) blockieren seitlich
+        for (const block of blocks) {
+            if (block.open || player.y + PLAYER_HEIGHT <= block.y + .5 || player.y >= block.y + block.h - .5 || player.x + 10 <= block.x || player.x >= block.x + block.w) continue;
+            if (previousX + 10 <= block.x + 1) player.x = block.x - 10;
+            else if (previousX >= block.x + block.w - 1) player.x = block.x + block.w;
+            else if (player.x + 5 < block.x + block.w / 2) player.x = block.x - 10;
+            else player.x = block.x + block.w;
+            player.vx = 0; player.carryX = 0
+        }
 
         const impactVy = player.vy;
         player.y += player.vy;
@@ -1549,8 +1697,15 @@
                     player.onGround = 1;
                     player.stand = platform
                 }
+            for (const block of blocks)
+                if (!block.open && player.x + 10 > block.x && player.x < block.x + block.w && previousBottom <= block.y + .5 && player.y + PLAYER_HEIGHT >= block.y) {
+                    player.y = block.y - PLAYER_HEIGHT;
+                    player.vy = 0;
+                    player.onGround = 1;
+                    player.stand = [block.x, block.y, block.w]
+                }
             for (const movingPlatform of movingPlatforms)
-                if (player.x + 10 > movingPlatform.x && player.x < movingPlatform.x + movingPlatform.w && previousBottom <= movingPlatform.y - movingPlatform.dy + .5 && player.y + PLAYER_HEIGHT >= movingPlatform.y) {
+                if (!movingPlatform.off && player.x + 10 > movingPlatform.x && player.x < movingPlatform.x + movingPlatform.w && previousBottom <= movingPlatform.y - movingPlatform.dy + .5 && player.y + PLAYER_HEIGHT >= movingPlatform.y) {
                     player.y = movingPlatform.y - PLAYER_HEIGHT;
                     player.vy = 0;
                     player.onGround = 1;
@@ -1568,6 +1723,12 @@
                     }
                 }
         }
+
+        if (player.vy < 0)
+            for (const block of blocks)
+                if (!block.open && player.x + 10 > block.x && player.x < block.x + block.w && previousTop >= block.y + block.h - .5 && player.y < block.y + block.h) { player.y = block.y + block.h; player.vy = 0 }
+        if (player.onGround) player.carryX = 0;
+        if (sections) sections.update();
 
         if (player.stand && player.stand[3] == "bounce") {
             player.vy = -7.2;
@@ -2214,6 +2375,7 @@
     function drawMechs(cameraX) {
         const sx = x => Math.round(x - cameraX);
         for (const conveyor of conveyors) {
+            if (conveyor.look) continue; // Magnetschienen zeichnet sections.js
             drawRect("#2a2f35", sx(conveyor.x), GROUND_Y - 3, conveyor.w, 3);
             for (let i = 0; i < conveyor.w; i += 8) drawRect("#c9a21a", sx(conveyor.x) + ((i + frameTick * conveyor.dir * .5) % conveyor.w + conveyor.w) % conveyor.w, GROUND_Y - 3, 3, 3);
             drawRect("#666", sx(conveyor.x) - 2, GROUND_Y - 4, 4, 4);
@@ -2708,9 +2870,10 @@
         context.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
         context.save();
         if (fx.shake > 0) { fx.shake--; context.translate(Math.round(Math.random() * 4 - 2) / RENDER_SCALE, Math.round(Math.random() * 4 - 2) / RENDER_SCALE) }
-        const cameraX = Math.max(0, Math.min(levelWidth - VIEW_WIDTH, Math.round(player.x - CAMERA_OFFSET_X + cameraLook + (events.sway > 0 ? Math.sin(frameTick / 26 + 1.2) * 7 * Math.min(1, (420 - events.sway) / 45, events.sway / 45) : 0)))),
+        let cameraX = Math.max(0, Math.min(levelWidth - VIEW_WIDTH, Math.round(player.x - CAMERA_OFFSET_X + cameraLook + (events.sway > 0 ? Math.sin(frameTick / 26 + 1.2) * 7 * Math.min(1, (420 - events.sway) / 45, events.sway / 45) : 0)))),
             theme = LEVEL_THEMES[currentLevelIndex],
             sceneIndex = currentLevelIndex - 1;
+        if (sections && sections.hasZones()) cameraX = Math.max(0, sections.camera(cameraX)); // Auto-Scroll bei Verfolgungen
         context.fillStyle = "#0b0e12";
         context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         backgrounds.draw(context, cameraX, frameTick, currentLevelIndex, levelWidth);
@@ -2818,8 +2981,9 @@
             drawRect("rgba(255,255,255,.12)", rightRimX, GROUND_Y, 2, 1);
         }
 
+        if (sections) { sections.drawBlocks(cameraX); sections.drawBack(cameraX) }
         for (const platform of platforms) {
-            if (platform[1] >= GROUND_Y) continue;
+            if (platform[1] >= GROUND_Y || platform[3] == "x") continue;
             const screenX = platform[0] - cameraX;
             if (screenX > 330 || screenX < -60) continue;
             if (platform[3]) { drawStyledPlatform(screenX, platform[1], platform[2], platform[3], platform); continue }
@@ -2840,6 +3004,7 @@
             const screenX = Math.round(movingPlatform.x - cameraX),
                 platformY = Math.round(movingPlatform.y);
             if (screenX > 330 || screenX < -60) continue;
+            if (movingPlatform.custom) { sections.drawMover(movingPlatform, screenX, platformY); continue }
             if (movingPlatform.axis == "y") {
                 drawRect("rgba(0,0,0,.4)", screenX + Math.round(movingPlatform.w / 2) - 1, movingPlatform.min, 2, liquidTop - movingPlatform.min);
                 drawRect("#2a3038", screenX + Math.round(movingPlatform.w / 2) - 3, movingPlatform.min - 3, 6, 3);
@@ -3002,6 +3167,7 @@
             drawSprite(currentSprite, PLAYER_PALETTE, player.x - PLAYER_SPRITE.padX - cameraX, player.y - PLAYER_SPRITE.padTop + idleOffsetY, 1, player.direction < 0);
         }
 
+        if (sections) sections.drawFront(cameraX);
         drawFx(cameraX);
 
         for (const particle of particles) drawRect(particle.color, particle.x - cameraX, particle.y, 2, 2);

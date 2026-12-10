@@ -1,0 +1,886 @@
+/* sections.js – Level-Dramaturgie aus handgebauten Abschnitts-Bausteinen.
+   Jedes reguläre Level folgt denselben Akten: Einführung der Level-Mechanik (ungefährlich), Höhenbaustein, Kombination
+   (Mechanik + Abgrund + Gegner), Höhenbaustein, Höhepunkt (Set-Piece), Ruhepunkt, ggf. weiterer Höhenbaustein, Boss-Vorraum.
+   Zwischen den Bausteinen erzeugt der bisherige Generator in script.js prozedurales „Füllmaterial“.
+   Die Reihenfolge der Höhenbausteine, Abstände und Varianten wählt ein Seed – die Bausteine selbst sind fest und damit testbar.
+   Muss VOR script.js geladen werden. Stellt KMW.createSections(api) bereit. */
+(() => {
+    window.KMW = window.KMW || {};
+    const GY = 150, PH = 17, TILE = 20;
+
+    KMW.createSections = api => {
+        let zones = [], mechs = [], customPlatforms = [], levelIndex = 0, flashlight = 0, darkFade = 0, tick = 0; // tick: Physik-Takt (unabhängig von der Bildrate)
+        const snap = x => Math.round(x / TILE) * TILE;
+
+        /* ===================== Baustein-Katalog ===================== */
+        // w = Breite, pits = Abgründe [von, bis] relativ zum Bausteinanfang, items = Stichpunkt-Plätze [dx, y], build = Aufbau
+        // act: intro | height | combo | setpiece | rest | ante  (bestimmt u. a., ob Level-Ereignisse pausieren)
+        const MODULES = {};
+        const def = (id, spec) => (MODULES[id] = Object.assign({ id, pits: [] }, spec));
+
+        /* ---------- Höhenbausteine (alle Level) ---------- */
+        def("stairs", { act: "height", w: 320, build: (B, z) => { // Treppe hinauf, Plateau mit Münzbogen, Treppe hinunter
+            B.block(20, 136, 40); B.block(60, 122, 40); B.block(100, 108, 110); B.block(210, 122, 40); B.block(250, 136, 40);
+            B.arc(118, 92, 5, 18, 10);
+            if (z.level >= 1) B.enemy("ground", 155, 40, 108);
+            if (z.v > .5) B.plat(130, 70, 50), B.toks(140, 56, 3, 14)
+        } });
+        def("valley", { act: "height", w: 340, build: (B, z) => { // Senke zwischen zwei Plateaus, oben eine Bröckelbrücke als schneller Weg
+            B.block(0, 136, 30); B.block(30, 124, 100); B.block(230, 124, 110);
+            B.enemy("ground", 180, 40, GY);
+            B.toks(150, 136, 4, 16);
+            B.crumb(132, 124, 48); B.crumb(182, 124, 46);
+            B.toks(142, 110, 5, 18);
+            if (z.level >= 2) B.pulse(Object.assign({ x: 172, y: 104, w: 14, h: 46, period: 220, warn: 40, on: 55, phase: 0 }, B.lookFor("ground")))
+        } });
+        def("split", { act: "height", w: 500, build: (B, z) => { // Ober- und Unterebene: oben riskant mit mehr Münzen, unten sicherer mit mehr Gegnern
+            B.block(0, 136, 30); B.block(30, 122, 30);
+            B.sign(4, "OBEN: RISKANT · UNTEN: SICHER");
+            B.plat(66, 98, 80); B.plat(168, 98, 66); B.crumb(256, 98, 56); B.plat(332, 98, 70); B.crumb(424, 98, 44);
+            B.toks(76, 84, 4, 18); B.toks(176, 84, 3, 18); B.toks(264, 84, 3, 18); B.toks(436, 84, 2, 16);
+            B.enemy("ground", 200, 60, GY); B.enemy("ground", 400, 50, GY);
+            if (z.level >= 1) B.enemy("ground", 200, 26, 98);
+            B.pulse(Object.assign({ x: 300, y: 112, w: 14, h: 38, period: 200, warn: 40, on: 50, phase: 60 }, B.lookFor("ground")))
+        } });
+        def("climb", { act: "height", w: 280, build: (B, z) => { // kleiner Kletterschacht (Kesselhaus, Server-Balkon, Gerüst)
+            B.block(40, 10, 150, 10, "wall");      // Decke
+            B.block(40, 20, 10, 106, "wall");      // linke Wand, unten offen (Eingang)
+            B.block(180, 60, 10, 90, "wall");      // rechte Wand bis zum Boden, oben offen (Ausgang)
+            B.plat(52, 126, 40); B.plat(130, 104, 48); B.plat(52, 82, 40); B.plat(118, 60, 62); B.plat(190, 60, 40); B.plat(234, 98, 40);
+            B.toks(64, 112, 2, 14); B.toks(142, 90, 2, 14); B.toks(62, 68, 2, 14); B.toks(130, 46, 3, 14);
+            B.pickup(206, 44);
+            B.sign(-6, z.level == 1 ? "KESSELHAUS" : z.level == 3 ? "SERVER-BALKON" : "GERÜST")
+        } });
+
+        /* ---------- Ruhepunkt und Boss-Vorraum ---------- */
+        def("rest", { act: "rest", w: 300, build: (B, z) => {
+            B.decor("rest", 40);
+            B.checkpoint(30); B.cup(160, 138); B.npc(220, 1);
+            B.toks(130, 122, 3, 14)
+        } });
+        def("ante", { act: "ante", w: 360, build: (B, z) => {
+            B.decor("ante", 0);
+            B.checkpoint(30); B.cup(110, 138);
+            B.sign(150, "ACHTUNG: " + api.bossName().toUpperCase() + " VORAUS");
+            B.toks(200, 120, 4, 16);
+            const gate = B.block(z.w - 12, 0, 8, GY, "bossgate"); gate.open = 1;
+            B.mech({ kind: "bossgate", block: gate })
+        } });
+
+        /* ---------- Level 0: Vergangenheit – Überdruckventile, Kohleschütte, Lore ---------- */
+        const valve = (B, dx, phase) => { B.block(dx - 12, 134, 12, 16, "valve"); B.pulse({ x: dx, y: 128, w: 46, h: 18, period: 150, warn: 30, on: 48, phase, look: "valve" }) };
+        def("past_intro", { act: "intro", w: 400, build: B => {
+            B.sign(6, "ÜBERDRUCKVENTIL: TAKT ABWARTEN");
+            valve(B, 90, 0); valve(B, 180, 50); valve(B, 270, 100);
+            B.arc(80, 100, 6, 40, 8);
+            B.pulse({ x: 352, y: 0, w: 14, h: GY, period: 180, warn: 40, on: 55, phase: 20, look: "coal" })
+        } });
+        def("past_combo", { act: "combo", w: 470, pits: [[80, 220]], build: B => {
+            B.mover({ x: 60, y: 138, w: 34, axis: "x", min: 60, max: 186, speed: .8, style: "cart", carry: 1 });
+            B.pulse({ x: 142, y: 0, w: 14, h: 128, period: 200, warn: 45, on: 55, phase: 0, look: "coal" });
+            B.toks(100, 116, 6, 20);
+            valve(B, 290, 30);
+            B.enemy("ground", 400, 45, GY)
+        } });
+        def("past_set", { act: "setpiece", w: 840, pits: [[96, 770]], build: B => {
+            B.checkpoint(16); B.sign(40, "LORENFAHRT · BALKEN ÜBERSPRINGEN");
+            const ride = B.mover({ x: 52, y: 138, w: 40, axis: "ride", min: 52, max: 748, speed: 1.3, style: "ride", carry: 1, look: "lore" });
+            B.mech({ kind: "rail", from: 52, to: 788, y: 146, look: "lore", ride });
+            for (const dx of [240, 420, 640]) B.pulse({ x: dx, y: 112, w: 8, h: 13, period: 0, look: "beam" });
+            B.enemy("fly", 330, 50);
+            for (let k = 0; k < 10; k++) B.tok(150 + k * 60, 104 - (k % 3) * 10);
+            B.sign(772, "ENDSTATION")
+        } });
+
+        /* ---------- Level 1: Konventionelle Kraftwerke – Hebel/Druckventil, Rohrbrücke, Kranbahn, Dampfwand ---------- */
+        def("konv_intro", { act: "intro", w: 400, pits: [[260, 316]], build: B => {
+            B.sign(6, "HEBEL UMLEGEN = DAMPF AUS");
+            const wall = B.pulse({ x: 160, y: 0, w: 14, h: GY, period: 0, look: "steamwall" });
+            B.lever(70, GY, () => { wall.off = 1 });
+            B.toks(190, 132, 3, 16);
+            B.custom(240, 134, 96, "pipe"); B.toks(256, 118, 4, 18)
+        } });
+        def("konv_combo", { act: "combo", w: 500, pits: [[100, 300]], build: B => {
+            B.custom(30, 120, 70, "pipe"); B.custom(290, 120, 70, "pipe");
+            B.mover({ x: 100, y: 112, w: 34, axis: "x", min: 100, max: 254, speed: .8, style: "hook", carry: 1 });
+            B.toks(120, 98, 6, 22);
+            valve(B, 384, 40);
+            B.enemy("ground", 450, 40, GY)
+        } });
+        def("konv_set", { act: "setpiece", w: 940, pits: [[220, 262], [440, 488], [660, 702]], build: B => {
+            B.checkpoint(16); B.sign(54, "DAMPF! LAUF!");
+            B.mech({ kind: "chase", x0: B.X(70), x1: B.X(880), look: "steam" });
+            B.custom(424, 116, 80, "pipe");
+            B.enemy("ground", 340, 40, GY); B.enemy("ground", 580, 30, GY);
+            for (let k = 0; k < 12; k++) B.tok(110 + k * 62, k % 2 ? 120 : 132);
+            B.plat(800, 100, 76); B.sign(800, "NOTABSCHALTUNG")
+        } });
+
+        /* ---------- Level 2: Müllheizkraftwerk – Feuerstoß-Rhythmus, Müllgreifer, absinkende Bunkerplattformen, Arena ---------- */
+        def("muell_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "FEUERROST: DER WELLE FOLGEN");
+            [90, 150, 210, 270].forEach((dx, k) => B.pulse({ x: dx, y: 100, w: 14, h: 50, period: 220, warn: 40, on: 60, phase: k * 45, look: "flame" }));
+            B.toks(96, 128, 4, 60);
+            B.mover({ x: 318, y: 138, w: 34, axis: "y", min: 82, max: 138, speed: .6, style: "grab" });
+            B.plat(362, 82, 50); B.toks(372, 68, 3, 14)
+        } });
+        def("muell_combo", { act: "combo", w: 500, pits: [[80, 318]], build: B => {
+            B.sign(4, "BUNKER SINKT · NICHT TRÖDELN");
+            for (const dx of [96, 172, 248]) { B.mover({ x: dx, y: 140, w: 42, axis: "sink", min: 140, max: 232, speed: .45, style: "sinker" }); B.toks(dx + 14, 124, 2, 14) }
+            B.pulse({ x: 360, y: 100, w: 14, h: 50, period: 200, warn: 40, on: 55, phase: 0, look: "flame" });
+            B.enemy("ground", 440, 40, GY)
+        } });
+        def("muell_set", { act: "setpiece", w: 460, build: (B, z) => {
+            B.checkpoint(16); B.sign(70, "MÜLLBUNKER");
+            const gl = B.block(48, 0, 8, GY, "gate"), gr = B.block(z.w - 20, 0, 8, GY, "gate");
+            gl.open = gr.open = 1;
+            B.plat(120, 112, 56); B.plat(286, 112, 56); B.plat(196, 82, 56);
+            B.pulse({ x: 222, y: 100, w: 14, h: 50, period: 260, warn: 50, on: 50, phase: 0, look: "flame" });
+            const d = z.level;
+            B.mech({ kind: "arena", x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["special", "ground", "hop"], d >= 2 ? ["special", "special", "ground", "hop"] : ["special", "ground", "ground"]] })
+        } });
+
+        /* ---------- Level 3: Rechenzentrum – Lüfter-Aufwind, Rack-Plattformen im Takt, heiß/kalt-Kühlgänge, Dunkelabschnitt ---------- */
+        def("rz_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "LÜFTER TRAGEN · RACKS BLINKEN");
+            B.updraft(60, 30, 56, "fan"); B.plat(100, 70, 56); B.toks(110, 56, 3, 16);
+            B.rack(200, 118, 0); B.rack(254, 100, 1); B.rack(308, 118, 0);
+            B.toks(212, 104, 2, 14); B.toks(266, 86, 2, 14); B.toks(320, 104, 2, 14)
+        } });
+        def("rz_combo", { act: "combo", w: 520, pits: [[190, 396]], build: B => {
+            B.sign(4, "KÜHLGANG: NUR AUF BLAU");
+            B.pulse({ x: 30, y: 136, w: 40, h: 14, period: 200, warn: 40, on: 70, phase: 0, look: "heat" });
+            B.pulse({ x: 110, y: 136, w: 40, h: 14, period: 200, warn: 40, on: 70, phase: 100, look: "heat" });
+            B.rack(196, 124, 0); B.rack(246, 110, 1); B.rack(296, 124, 0); B.rack(346, 110, 1);
+            B.toks(208, 110, 4, 50);
+            B.enemy("special", 460, 40, GY)
+        } });
+        def("rz_set", { act: "setpiece", w: 740, pits: [[270, 440]], build: B => {
+            B.checkpoint(16); B.sign(44, "NOTBELEUCHTUNG AUSGEFALLEN");
+            B.mech({ kind: "flashlight", x: B.X(70) });
+            B.mech({ kind: "dark", x0: B.X(84), x1: B.X(700) });
+            B.pulse({ x: 120, y: 136, w: 40, h: 14, period: 200, warn: 40, on: 70, phase: 0, look: "heat" });
+            B.pulse({ x: 196, y: 136, w: 40, h: 14, period: 200, warn: 40, on: 70, phase: 100, look: "heat" });
+            B.rack(276, 124, 0); B.rack(326, 110, 1); B.rack(376, 124, 0);
+            B.toks(288, 110, 3, 50);
+            B.enemy("ground", 500, 40, GY); B.enemy("special", 640, 36, GY);
+            B.plat(540, 96, 44);
+            B.sign(704, "LICHT AN")
+        } });
+
+        /* ---------- Level 4: Windpark – Rotorblätter als drehende Plattformen, Böen-Röhren, Turmaufstieg ---------- */
+        def("wind_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "ROTOR: MITFAHREN");
+            B.rotor(140, 92, 38, .012, 0);
+            B.toks(126, 40, 3, 14);
+            B.updraft(270, 30, 50, "gust"); B.plat(316, 60, 56); B.toks(326, 46, 3, 16)
+        } });
+        def("wind_combo", { act: "combo", w: 480, pits: [[100, 340]], build: B => {
+            B.rotor(162, 98, 36, .013, 0); B.rotor(282, 98, 36, .013, Math.PI);
+            B.toks(150, 50, 2, 24); B.toks(270, 50, 2, 24);
+            B.enemy("ground", 410, 40, GY)
+        } });
+        def("wind_set", { act: "setpiece", w: 540, pits: [[300, 446]], build: B => {
+            B.checkpoint(16); B.sign(40, "WINDRAD-TURM · AUFSTIEG");
+            B.block(140, 14, 120, 10, "tower");            // Turmkopf (Decke)
+            B.block(140, 24, 10, 102, "tower");            // linke Wand, unten Eingang
+            B.block(250, 44, 10, 106, "tower");            // rechte Wand bis zum Boden, oben Ausgang
+            B.plat(150, 126, 40); B.plat(205, 102, 45); B.plat(150, 78, 40); B.plat(205, 54, 45); B.plat(232, 44, 70);
+            B.updraft(152, 36, 64, "gust");
+            B.toks(162, 112, 2, 14); B.toks(214, 88, 2, 14); B.toks(160, 64, 2, 14); B.toks(214, 40, 2, 14);
+            B.rotor(372, 96, 36, .013, Math.PI * .75);
+            B.toks(360, 46, 2, 24)
+        } });
+
+        /* ---------- Level 5: Baustelle Campus – Betoneimer mit Schattenwarnung, Gerüstaufzug, Kranhaken, Schalter-Parcours ---------- */
+        def("campus_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "SCHATTEN = BETONEIMER KOMMT");
+            B.dropper(80, 170, 0); B.dropper(150, 170, 57); B.dropper(220, 170, 114);
+            B.toks(70, 132, 3, 70);
+            B.mover({ x: 290, y: 138, w: 36, axis: "y", min: 80, max: 138, speed: .55, style: "scaffold" });
+            B.plat(334, 80, 56); B.toks(344, 66, 3, 16)
+        } });
+        def("campus_combo", { act: "combo", w: 520, pits: [[80, 304]], build: B => {
+            B.mover({ x: 60, y: 112, w: 34, axis: "x", min: 60, max: 280, speed: .75, style: "hook", carry: 1 });
+            B.toks(90, 98, 6, 32);
+            B.pendulum(370, 110, .033, 1);
+            B.dropper(440, 180, 40);
+            B.enemy("ground", 470, 30, GY)
+        } });
+        def("campus_set", { act: "setpiece", w: 700, build: (B, z) => {
+            B.checkpoint(16); B.sign(30, "TOR ZU · HEBEL IM GERÜST");
+            const gate = B.block(620, 0, 10, GY, "gate");
+            B.mover({ x: 96, y: 138, w: 36, axis: "y", min: 70, max: 138, speed: .55, style: "scaffold" });
+            B.custom(140, 70, 64, "scaffold"); B.custom(222, 70, 52, "scaffold");
+            B.mover({ x: 282, y: 70, w: 34, axis: "x", min: 282, max: 420, speed: .7, style: "hook", carry: 1 });
+            B.custom(460, 70, 70, "scaffold");
+            B.lever(476, 70, () => { gate.open = 1; api.banner("Bauzauntor offen!", 2200) });
+            B.toks(150, 56, 3, 18); B.toks(230, 56, 2, 18); B.toks(300, 56, 5, 26);
+            B.dropper(200, 170, 0); B.dropper(310, 170, 60); B.dropper(420, 170, 120);
+            B.enemy("ground", 260, 40, GY); B.enemy("special", 540, 50, GY);
+            B.sign(636, "WEITER")
+        } });
+
+        /* ---------- Level 6: Batteriespeicher – Ladezustand-Plattformen, Sicherungskästen, Schaltersystem, Überspannungswelle ---------- */
+        def("akku_intro", { act: "intro", w: 420, build: B => {
+            B.sign(6, "SICHERUNG RAUS = ZAUN AUS");
+            B.charge(40, 112, 0); B.charge(110, 94, 100); B.charge(180, 112, 200);
+            B.toks(52, 98, 2, 14); B.toks(122, 80, 2, 14); B.toks(192, 98, 2, 14);
+            const fence = B.pulse({ x: 320, y: 36, w: 10, h: 114, period: 0, look: "efence" });
+            B.fuse(270, () => { fence.off = 1 });
+            B.toks(350, 132, 3, 18)
+        } });
+        def("akku_combo", { act: "combo", w: 520, pits: [[60, 368]], build: B => {
+            B.sign(-30, "SCHALTER LENKT DEN STROM");
+            const sw = { s: 0 };
+            B.group(70, 128, 40, 0, sw); B.group(130, 120, 40, 0, sw);
+            B.plat(190, 112, 44);
+            B.group(255, 120, 40, 1, sw); B.group(315, 128, 40, 1, sw);
+            B.lever(206, 112, on => { sw.s = on ? 1 : 0 }, 1, sw);
+            B.toks(80, 112, 2, 60); B.toks(264, 106, 2, 60);
+            B.enemy("ground", 440, 40, GY)
+        } });
+        def("akku_set", { act: "setpiece", w: 940, pits: [[380, 440], [680, 722]], build: B => {
+            B.checkpoint(16); B.sign(54, "ÜBERSPANNUNG! LAUF!");
+            B.mech({ kind: "chase", x0: B.X(70), x1: B.X(880), look: "surge" });
+            const f1 = B.pulse({ x: 250, y: 36, w: 10, h: 114, period: 0, look: "efence" }); B.fuse(206, () => { f1.off = 1 });
+            const f2 = B.pulse({ x: 580, y: 36, w: 10, h: 114, period: 0, look: "efence" }); B.fuse(536, () => { f2.off = 1 });
+            B.plat(396, 126, 30);
+            B.enemy("ground", 320, 36, GY); B.enemy("ground", 630, 30, GY);
+            for (let k = 0; k < 11; k++) B.tok(110 + k * 64, k % 2 ? 118 : 132);
+            B.plat(800, 96, 76)
+        } });
+
+        /* ---------- Level 7: Fusionskraftwerk – Magnetschiene, Plasma-Takt, Teleporter, Hoverboard-Fahrt ---------- */
+        def("fusion_intro", { act: "intro", w: 440, build: B => {
+            B.sign(6, "MAGNETSCHIENE · PLASMA IM TAKT");
+            B.plat(20, 128, 40);
+            B.maglev(70, 110, 160, 1, 1.1);
+            B.pulse({ x: 120, y: 94, w: 4, h: 18, period: 160, warn: 40, on: 40, phase: 0, look: "plasmaV" });
+            B.pulse({ x: 190, y: 94, w: 4, h: 18, period: 160, warn: 40, on: 40, phase: 80, look: "plasmaV" });
+            B.toks(90, 96, 7, 20);
+            B.tele(276, GY, 344, 60); B.plat(320, 60, 64); B.toks(330, 46, 3, 16); B.tele(372, 60, 410, GY)
+        } });
+        def("fusion_combo", { act: "combo", w: 520, pits: [[80, 350]], build: B => {
+            B.maglev(90, 120, 250, 1, .9);
+            B.pulse({ x: 160, y: 0, w: 4, h: GY, period: 180, warn: 40, on: 50, phase: 0, look: "plasmaV" });
+            B.pulse({ x: 260, y: 0, w: 4, h: GY, period: 180, warn: 40, on: 50, phase: 90, look: "plasmaV" });
+            B.toks(110, 106, 6, 40);
+            B.enemy("special", 440, 40, GY)
+        } });
+        def("fusion_set", { act: "setpiece", w: 840, pits: [[96, 770]], build: B => {
+            B.checkpoint(16); B.sign(40, "HOVERBOARD · PLASMA ÜBERSPRINGEN");
+            const ride = B.mover({ x: 52, y: 132, w: 40, axis: "ride", min: 52, max: 748, speed: 1.5, style: "ride", carry: 1, look: "hover" });
+            B.mech({ kind: "rail", from: 52, to: 788, y: 140, look: "hover", ride });
+            for (const dx of [220, 380, 600]) B.pulse({ x: dx, y: 106, w: 8, h: 14, period: 0, look: "plasmaBar" });
+            B.enemy("fly", 300, 50); B.enemy("fly", 690, 40);
+            for (let k = 0; k < 10; k++) B.tok(140 + k * 62, 98 - (k % 3) * 10);
+            B.sign(772, "LANDEZONE")
+        } });
+
+        // Akte je Level: intro, combo und setpiece sind levelspezifisch; „H“ = Höhenbaustein aus dem Pool
+        const LEVEL_KITS = {
+            0: ["past_intro", "past_combo", "past_set"],
+            1: ["konv_intro", "konv_combo", "konv_set"],
+            2: ["muell_intro", "muell_combo", "muell_set"],
+            3: ["rz_intro", "rz_combo", "rz_set"],
+            4: ["wind_intro", "wind_combo", "wind_set"],
+            5: ["campus_intro", "campus_combo", "campus_set"],
+            6: ["akku_intro", "akku_combo", "akku_set"],
+            7: ["fusion_intro", "fusion_combo", "fusion_set"]
+        };
+        const CLIMB_LEVELS = [1, 3, 5];
+
+        /* ===================== Planung ===================== */
+        // Reihenfolge der Bausteine je Level; die Lage im Level bestimmt script.js (saubere Schnittstellen im Füllmaterial)
+        const sequence = (lvl, rng, bullets) => {
+            const kit = LEVEL_KITS[lvl],
+                pool = ["stairs", "valley", "split"].concat(CLIMB_LEVELS.includes(lvl) ? ["climb"] : []);
+            for (let i = pool.length - 1; i > 0; i--) { const j = rng() * (i + 1) | 0; [pool[i], pool[j]] = [pool[j], pool[i]] }
+            vSeed = rng;
+            return [kit[0], pool[0], kit[1], pool[1], kit[2], "rest"].concat(bullets >= 8 ? [pool[2]] : []).concat(["ante"])
+        };
+        let vSeed = Math.random;
+        const width = id => MODULES[id].w;
+        const setZones = (list, lvl) => {
+            levelIndex = lvl;
+            zones = list.map(e => { const m = MODULES[e.id]; return { id: e.id, act: m.act, x: e.x, w: m.w, level: lvl, v: vSeed(), pits: m.pits.map(p => [e.x + p[0], e.x + p[1]]) } })
+        };
+        let moduleCheckpoints = [], moduleCups = [], moduleSigns = [];
+        const isReserved = (from, to, margin = 0) => zones.some(z => from < z.x + z.w + margin && to > z.x - margin);
+
+        /* ===================== Aufbau ===================== */
+        const build = ctx => {
+            mechs = []; customPlatforms = []; flashlight = 0; darkFade = 0; moduleCheckpoints = []; moduleCups = []; moduleSigns = []; tick = 0;
+            const S = ctx.state;
+            for (const z of zones) MODULES[z.id].build(makeBuilder(z, ctx, S), z)
+        };
+
+        const makeBuilder = (z, ctx, S) => {
+            const X = dx => z.x + dx;
+            let enemyCount = 0;
+            const B = {
+                X,
+                block: (dx, y, w, h, look) => { const b = { x: X(dx), y, w, h: h == null ? GY - y : h, look: look || "terrain", open: 0 }; S.blocks.push(b); return b },
+                plat: (dx, y, w) => { const p = [X(dx), y, w, "p"]; S.platforms.push(p); return p },
+                custom: (dx, y, w, look) => { const p = [X(dx), y, w, "x"]; S.platforms.push(p); customPlatforms.push({ p, look }); return p },
+                crumb: (dx, y, w) => S.crumblers.push({ x: X(dx), y, w, state: 0, timer: 0, styled: 1 }),
+                tok: (dx, y) => S.tokens.push({ x: X(dx), y, collected: 0 }),
+                toks: (dx, y, n, step) => { for (let k = 0; k < n; k++) B.tok(dx + k * step, y) },
+                arc: (dx, y, n, step, h) => { for (let k = 0; k < n; k++) B.tok(dx + k * step, y - Math.round(Math.sin(k / Math.max(1, n - 1) * Math.PI) * h)) },
+                enemy: (role, dx, half, floor) => { const e = ctx.enemy(role, enemyCount++, X(dx) - half, X(dx) + half, floor || GY); if (e) e.fromModule = 1; return e },
+                mover: o => { const m = Object.assign({ dir: 1, dx: 0, dy: 0, custom: 1 }, o, { x: X(o.x) }); if (m.axis == "x" || m.axis == "ride") { m.min = X(o.min); m.max = X(o.max) } attachMover(m); S.movingPlatforms.push(m); return m },
+                mech: o => { mechs.push(o); return o },
+                pulse: o => B.mech(Object.assign({ kind: "pulse", off: 0 }, o, { x: X(o.x) })),
+                lookFor: () => ({ look: ["valve", "valve", "flame", "heat", "gust", "flame", "efence", "plasmaV", "flame", "flame", "flame", "flame"][z.level] == "valve" ? "steamjet" : ["valve", "valve", "flame", "heat", "flame", "flame", "spark", "plasmaV", "steamjet", "steamjet", "steamjet", "steamjet"][z.level] }),
+                lever: (dx, floor, fn, toggle, sw) => B.mech({ kind: "lever", x: X(dx), y: floor, on: 0, fn, toggle: !!toggle, sw, touching: 0, look: "lever" }),
+                fuse: (dx, fn) => B.mech({ kind: "lever", x: X(dx), y: GY, on: 0, fn, toggle: false, touching: 0, look: "fuse" }),
+                updraft: (dx, w, top, look) => B.mech({ kind: "updraft", x: X(dx), w, top, look }),
+                dropper: (dx, period, phase) => B.mech({ kind: "dropper", x: X(dx), period, phase, w: 14 }),
+                pendulum: (dx, len, speed, phase) => S.pendulums.push({ x: X(dx), len, speed, phase }),
+                tele: (dx, y, tdx, ty) => B.mech({ kind: "tele", x: X(dx), y, tx: X(tdx), ty, cd: 0 }),
+                maglev: (dx, y, w, dir, power) => { B.custom(dx, y, w, "maglev"); S.conveyors.push({ x: X(dx), w, y, dir, power, look: "maglev" }) },
+                rack: (dx, y, group) => B.mover({ x: dx, y, w: 36, axis: "custom", style: "rack", group, step: rackStep }),
+                charge: (dx, y, phase) => B.mover({ x: dx, y, w: 40, axis: "custom", style: "charge", phase, charge: 1, step: chargeStep }),
+                group: (dx, y, w, g, sw) => B.mover({ x: dx, y, w, axis: "custom", style: "group", group: g, sw, step: groupStep }),
+                rotor: (dx, cy, r, speed, phase) => {
+                    const hub = { kind: "rotor", x: X(dx), y: cy, r }; B.mech(hub);
+                    for (let k = 0; k < 3; k++) B.mover({ x: dx, y: cy, w: 30, axis: "custom", style: "blade", cx: X(dx), cy, r, speed, phase: phase + k * 2.0944, step: rotorStep });
+                },
+                pickup: (dx, y) => S.pickups.push({ x: X(dx), y, type: ctx.powerType(), collected: 0 }),
+                checkpoint: dx => { moduleCheckpoints.push(X(dx)); ctx.checkpoint(X(dx)) },
+                cup: (dx, y) => { const c = { x: X(dx), y, collected: 0 }; moduleCups.push(c); S.coffeeCups.push(c) },
+                npc: (dx, idx) => ctx.npc(X(dx), idx),
+                sign: (dx, text) => { const sg = [X(dx), text]; moduleSigns.push(sg); S.signs.push(sg) },
+                decor: (look, dx) => B.mech({ kind: "decor", look, x: X(dx) })
+            };
+            return B
+        };
+
+        /* ----- Sonderbewegungen für Plattformen (step wird von script.js pro Tick aufgerufen) ----- */
+        const rackStep = m => { const c = (tick + m.group * 120) % 240; m.off = c >= 120 ? 1 : 0; m.warn = !m.off && c > 88 };
+        const chargeStep = m => { const c = (tick + m.phase) % 300; m.charge = c < 150 ? 1 - c / 150 * .2 : c < 230 ? .8 - (c - 150) / 80 * .8 : (c - 230) / 70; m.off = m.charge < .1 ? 1 : 0; m.warn = !m.off && m.charge < .35 };
+        const groupStep = m => { m.off = m.sw.s == m.group ? 0 : 1 };
+        const rotorStep = m => { const a = tick * m.speed + m.phase; m.x = m.cx + Math.cos(a) * m.r - m.w / 2; m.y = m.cy + Math.sin(a) * m.r };
+        const attachMover = m => {
+            if (m.axis == "sink") m.step = mm => {
+                if (api.player().riding === mm) mm.y = Math.min(mm.max, mm.y + mm.speed);
+                else mm.y = Math.max(mm.min, mm.y - mm.speed * .7)
+            };
+            if (m.axis == "ride") { // Fahrabschnitt: wartet am Start, fährt los sobald Kai aufsteigt, hält am Ziel und kehrt dann leer zurück
+                m.state = 0; m.t = 0; m.home = m.x;
+                m.step = mm => {
+                    const riding = api.player().riding === mm;
+                    if (mm.state == 0 && riding) { mm.state = 1; api.sfx("spring", mm.x) }
+                    else if (mm.state == 1) { mm.x = Math.min(mm.max, mm.x + mm.speed); if (mm.x >= mm.max) { mm.state = 2; mm.t = 0 } }
+                    else if (mm.state == 2) { if (!riding && ++mm.t > 90) mm.state = 3 }
+                    else if (mm.state == 3) { mm.x = Math.max(mm.min, mm.x - 2.4); if (mm.x <= mm.min) mm.state = 0 }
+                }
+            }
+        };
+
+        /* ===================== Logik pro Tick ===================== */
+        const pulseState = m => {
+            if (m.off) return 0;
+            if (!m.period) return 2;
+            const c = (tick * api.hazardMult() + m.phase) % m.period;
+            return c < m.period - m.on - m.warn ? 0 : c < m.period - m.on ? 1 : 2
+        };
+        const dropState = m => { // 0 Ruhe, 1 Schatten (Warnung), 2 Fall, 3 Aufprall; y = Unterkante des Eimers
+            const c = (tick * api.hazardMult() + m.phase) % m.period;
+            if (c < m.period - 110) return [0, -20];
+            if (c < m.period - 50) return [1, -20, (c - (m.period - 110)) / 60];
+            const t = c - (m.period - 50), y = -20 + .14 * t * t;
+            return y < GY ? [2, y] : [3, GY]
+        };
+        const inZone = (x, acts) => zones.find(z => x >= z.x && x < z.x + z.w && (!acts || acts.includes(z.act)));
+
+        const update = () => {
+            tick++;
+            const P = api.player(), f = api.frame();
+            for (const m of mechs) {
+                if (m.kind == "pulse") { if (pulseState(m) == 2 && api.overlaps(m.x, m.y, m.w, m.h)) api.damage() }
+                else if (m.kind == "updraft") {
+                    if (P.x + 5 > m.x && P.x + 5 < m.x + m.w && P.y + PH > m.top && P.y < GY) { P.vy = Math.max(-2.3, P.vy - .5); P.usedDouble = 0 }
+                } else if (m.kind == "dropper") {
+                    const s = dropState(m);
+                    if (s[0] == 2 && api.overlaps(m.x - m.w / 2, s[1] - 12, m.w, 12)) api.damage();
+                    if (s[0] == 3 && m.lastState != 3) { api.burst(m.x, GY - 2, ["#9aa0a8", "#cfd3d8"], 8, 1); api.sfx("land", m.x) }
+                    m.lastState = s[0]
+                } else if (m.kind == "lever") {
+                    const touch = api.overlaps(m.x - 3, m.y - 16, 10, 16);
+                    if (touch && !m.touching && (!m.on || m.toggle)) {
+                        m.on = m.on ? 0 : 1; m.fn(m.on);
+                        api.sfx(m.look == "fuse" ? "locked" : "checkpoint", m.x);
+                        api.burst(m.x + 2, m.y - 10, m.look == "fuse" ? ["#ffe14a", "#fff"] : ["#3ddc84", "#fff"], 10, 1.4);
+                        api.text(m.x - 18, m.y - 24, m.look == "fuse" ? "Sicherung raus!" : m.toggle ? "Umgeschaltet!" : "Hebel umgelegt!")
+                    }
+                    m.touching = touch
+                } else if (m.kind == "tele") {
+                    if (m.cd > 0) m.cd--;
+                    else if (api.overlaps(m.x - 7, m.y - 20, 14, 20)) {
+                        api.burst(P.x + 5, P.y + 8, ["#00f0ff", "#ff2a85", "#fff"], 14, 1.6);
+                        P.x = m.tx - 5; P.y = m.ty - PH; P.vy = 0; P.vx = 0; P.carryX = 0; m.cd = 30;
+                        api.burst(P.x + 5, P.y + 8, ["#00f0ff", "#ff2a85", "#fff"], 14, 1.6); api.sfx("powerup", m.x)
+                    }
+                } else if (m.kind == "flashlight") {
+                    if (!flashlight && P.x > m.x - 4) { flashlight = 1; api.sfx("powerup", m.x); api.banner("Taschenlampe eingeschaltet – der Lichtkegel zeigt in Blickrichtung.", 2600) }
+                } else if (m.kind == "chase") {
+                    if (m.x == null) m.x = m.x0 - 60;
+                    if (!m.on && !m.done && P.x > m.x0 + 40) { m.on = 1; m.x = m.x0 - 20; api.sfx(m.look == "surge" ? "thunder" : "gust"); api.banner(m.look == "surge" ? "Überspannungswelle! Lauf!" : "Dampfwand! Lauf!", 2000) }
+                    if (m.on) {
+                        m.x += (1.25 + .2 * api.hazardMult()) * api.slow(); // knapp unter Kais Laufgeschwindigkeit (1,7)
+                        if (P.x < m.x + 6) { api.damage(); P.x = m.x + 10; P.vx = Math.max(P.vx, 1.5) }
+                        if (m.x >= m.x1 - 30) { m.on = 0; m.done = 1; m.fade = 40; api.banner("Geschafft – die Welle verebbt.", 2000); api.sfx("checkpoint") }
+                    } else if (m.fade > 0) m.fade--
+                } else if (m.kind == "arena") updateArena(m, P);
+                else if (m.kind == "bossgate") {
+                    if (!api.bossAlive()) m.block.open = 1;
+                    else if (m.block.open && api.bossActive() && P.x > m.block.x + 40) { m.block.open = 0; api.sfx("locked", m.block.x); api.text(m.block.x - 10, 80, "Tor zu!") }
+                }
+            }
+            const d = inZone(P.x, ["setpiece"]), darkNow = mechs.some(m => m.kind == "dark" && P.x > m.x0 && P.x < m.x1);
+            darkFade += ((darkNow ? 1 : 0) - darkFade) * .06;
+            void d; void f
+        };
+        const updateArena = (m, P) => {
+            if (m.state == null) { m.state = 0; m.wave = 0; m.spawned = []; m.delay = 0 }
+            if (m.state == 0 && P.x > m.x0 + 46 && P.x < m.x1 - 40 && P.onGround) {
+                m.state = 1; m.wave = 0; m.delay = 50;
+                m.gates.forEach(g => g.open = 0);
+                api.sfx("bossIntro"); api.banner("Arena: Die Tore schließen sich!", 2000)
+            } else if (m.state == 1) {
+                if (m.delay > 0) {
+                    if (--m.delay == 0) {
+                        const wave = m.waves[m.wave];
+                        m.spawned = wave.map((role, k) => {
+                            const cx = m.x0 + 60 + (m.x1 - m.x0 - 120) * (wave.length == 1 ? .5 : k / (wave.length - 1)),
+                                e = api.spawnEnemy(role, k, Math.max(m.x0 + 10, cx - 70), Math.min(m.x1 - 10, cx + 70), GY);
+                            if (e) { e.y = 10; e.vy = 0 }
+                            return e
+                        }).filter(Boolean);
+                        api.text(P.x - 12, P.y - 22, "Welle " + (m.wave + 1) + "/" + m.waves.length)
+                    }
+                } else if (m.spawned.every(e => !e.isAlive)) {
+                    if (++m.wave < m.waves.length) m.delay = 70;
+                    else {
+                        m.state = 2; m.gates.forEach(g => g.open = 1);
+                        api.sfx("levelComplete"); api.banner("Arena geschafft! Die Tore sind offen.", 2200);
+                        api.points(300); api.burst(P.x + 5, P.y, ["#ffd84a", "#fff", "#ff8a1f"], 30, 2.2)
+                    }
+                }
+            }
+        };
+
+        // Nach einem Respawn: Set-Pieces hinter dem Kontrollpunkt zurücksetzen
+        const onRespawn = checkpointX => {
+            const P = api.player();
+            P.carryX = 0;
+            for (const m of mechs) {
+                if (m.kind == "chase" && !m.done) { m.on = 0; m.x = m.x0 - 20 }
+                if (m.kind == "arena" && m.state == 1) { m.state = 0; m.wave = 0; m.delay = 0; m.spawned.forEach(e => { if (e) e.isAlive = 0 }); m.spawned = []; m.gates.forEach(g => g.open = 1) }
+                if (m.kind == "bossgate" && api.bossAlive()) m.block.open = 1
+            }
+            for (const mp of api.state().movingPlatforms) if (mp.axis == "ride" && mp.min >= checkpointX - 40) { mp.x = mp.home; mp.state = 0 }
+        };
+
+        // Kamera: Während einer Verfolgung schiebt die Wand das Bild nach rechts (Auto-Scroll)
+        const camera = cameraX => {
+            for (const m of mechs) if (m.kind == "chase" && m.on) cameraX = Math.max(cameraX, Math.round(m.x - 8));
+            return Math.min(cameraX, api.state().levelWidth - 320)
+        };
+        // Level-Ereignisse (Gewitter, Stromausfall …) pausieren in Set-Pieces, Ruhepunkten und im Boss-Vorraum
+        const calm = x => !!inZone(x, ["setpiece", "rest", "ante"]);
+
+        /* ===================== Zeichnen ===================== */
+        const R = (...a) => api.rect(...a), C = (...a) => api.circle(...a);
+
+        const drawBlocks = cameraX => {
+            const th = api.theme(), S = api.state();
+            for (const b of S.blocks) {
+                const x = Math.round(b.x - cameraX);
+                if (x > 340 || x + b.w < -20) continue;
+                if (b.look == "terrain") {
+                    const bottom = b.y + b.h >= GY ? 180 : b.y + b.h;
+                    R(th.groundColor, x, b.y, b.w, bottom - b.y);
+                    R("rgba(255,255,255,.06)", x, b.y + 3, 3, bottom - b.y - 3);
+                    R("rgba(0,0,0,.22)", x + b.w - 3, b.y + 3, 3, bottom - b.y - 3);
+                    for (let yy = b.y + 9; yy < Math.min(bottom, GY); yy += 8) for (let xx = ((yy / 8 | 0) % 2) * 10; xx < b.w - 4; xx += 20) R("rgba(0,0,0,.16)", x + xx + 2, yy, 8, 1);
+                    R(th.groundTopColor, x, b.y, b.w, 3); R("rgba(255,255,255,.22)", x, b.y, b.w, 1)
+                } else if (b.look == "wall" || b.look == "tower" || b.look == "valve") {
+                    const tower = b.look == "tower", base = tower ? "#e9edf1" : b.look == "valve" ? "#5a4a40" : "#56606b";
+                    R(base, x, b.y, b.w, b.h); R(tower ? "#ffffff" : "rgba(255,255,255,.18)", x, b.y, b.w, 1);
+                    R("rgba(0,0,0,.25)", x + b.w - 2, b.y, 2, b.h);
+                    if (!tower && b.look == "wall") for (let yy = b.y + 6; yy < b.y + b.h; yy += 10) R("rgba(0,0,0,.18)", x, yy, b.w, 1);
+                    if (tower) for (let yy = b.y + 8; yy < b.y + b.h; yy += 16) R("#c9d0d8", x, yy, b.w, 1);
+                    if (b.look == "valve") { R("#8a7a6a", x + 2, b.y - 3, b.w - 4, 3); C("#c9a040", x + b.w / 2, b.y - 5, 3); R("#333", x + b.w - 1, b.y + 4, 2, 8) }
+                } else if (b.look == "gate" || b.look == "bossgate") {
+                    const shut = !b.open, boss = b.look == "bossgate";
+                    R("#3a3f47", x - 2, 0, b.w + 4, 4); R("#3a3f47", x - 2, GY - 4, b.w + 4, 4);
+                    if (shut) {
+                        for (let yy = 4; yy < GY - 4; yy += 6) R(boss ? "#8e1b1b" : "#e8b020", x, yy, b.w, 4);
+                        for (let yy = 4; yy < GY - 4; yy += 12) R("#222", x, yy + 4, b.w, 2);
+                        if (api.frame() >> 4 & 1) R("#ff4040", x + b.w / 2 - 1, 8, 2, 2)
+                    } else { R("rgba(80,90,100,.5)", x, 4, 2, GY - 8); R("rgba(80,90,100,.5)", x + b.w - 2, 4, 2, GY - 8); R("#3ddc84", x + b.w / 2 - 1, 8, 2, 2) }
+                }
+            }
+        };
+
+        const lookPalette = { pipe: ["#8a96a4", "#c9d2dc", "#5a6676"], scaffold: ["#e8b020", "#ffd84a", "#8a6a10"], maglev: ["#1b2a48", "#00f0ff", "#0b1326"] };
+        const drawBack = cameraX => {
+            const f = api.frame(), sx = x => Math.round(x - cameraX), S = api.state();
+            for (const m of mechs) {
+                if (m.kind == "decor") drawDecor(m, sx(m.x));
+                if (m.kind == "rail") {
+                    const a = sx(m.from), b = sx(m.to);
+                    if (b < -10 || a > 330) continue;
+                    if (m.look == "lore") { R("#2a241f", a, m.y, b - a, 2); R("#8a8078", a, m.y - 1, b - a, 1); for (let k = Math.max(0, -a - 20); k < b - a; k += 12) R("#4a3626", a + k, m.y + 2, 6, 2); for (let k = 0; k < b - a; k += 90) R("#3a2e26", a + k, m.y + 2, 4, GY + 30 - m.y) }
+                    else { for (let k = 0; k < b - a; k += 6) R((k / 6 + (f >> 3)) % 4 ? "rgba(0,240,255,.35)" : "#00f0ff", a + k, m.y, 3, 1) }
+                }
+                if (m.kind == "rotor") { const x = sx(m.x); if (x < -60 || x > 380) continue; R("#e9edf1", x - 2, m.y, 4, GY - m.y); R("#c9d0d8", x + 1, m.y, 1, GY - m.y); C("#f4f6f8", x, m.y, 5); C("#9aa4b0", x, m.y, 2) }
+            }
+            for (const cp of customPlatforms) {
+                const p = cp.p, x = sx(p[0]);
+                if (x > 330 || x + p[2] < -10) continue;
+                const pal = lookPalette[cp.look];
+                if (cp.look == "pipe") { R("rgba(0,0,0,.35)", x, p[1] + 2, p[2], 8); R(pal[0], x, p[1], p[2], 7); R(pal[1], x, p[1] + 1, p[2], 2); R(pal[2], x, p[1] + 5, p[2], 2); for (let k = 6; k < p[2]; k += 22) R("#d52b2b", x + k, p[1], 3, 7); R("#5a6676", x + 4, p[1] + 7, 3, GY - p[1] - 7); R("#5a6676", x + p[2] - 7, p[1] + 7, 3, GY - p[1] - 7) }
+                else if (cp.look == "scaffold") { R(pal[0], x, p[1], p[2], 3); R(pal[1], x, p[1], p[2], 1); for (let k = 0; k < p[2]; k += 8) R("#3a3a3a", x + k, p[1] + 3, 4, 3); for (const px of [2, p[2] - 4]) R("#6a7683", x + px, p[1] + 6, 2, GY - p[1] - 6); for (let yy = p[1] + 20; yy < GY; yy += 20) R("#6a7683", x + 2, yy, p[2] - 4, 1) }
+                else if (cp.look == "maglev") { R(pal[0], x, p[1], p[2], 6); R(pal[1], x, p[1], p[2], 1); for (let k = 0; k < p[2]; k += 10) R((k / 10 + (f >> 2)) % 3 ? pal[2] : "#00f0ff", x + k + 2, p[1] + 3, 5, 1); R("rgba(0,240,255,.15)", x, p[1] + 6, p[2], 3); for (const px of [6, p[2] - 9]) R("#16233c", x + px, p[1] + 6, 3, GY - p[1] - 6) }
+            }
+            for (const m of mechs) {
+                const x = sx(m.x);
+                if (m.kind == "pulse") { if (x > -80 && x < 400) drawPulse(m, x, pulseState(m), f) }
+                else if (m.kind == "updraft") { if (x > -40 && x < 360) drawUpdraft(m, x, f) }
+                else if (m.kind == "dropper") { if (x > -30 && x < 350) drawDropper(m, x) }
+                else if (m.kind == "lever") { if (x > -20 && x < 340) drawLever(m, x) }
+                else if (m.kind == "tele") { if (x > -20 && x < 340) { C(m.cd > 0 ? "rgba(255,42,133,.35)" : "rgba(0,240,255,.3)", x, m.y - 9, 9); R("#1b2a48", x - 8, m.y - 3, 16, 3); R("#00f0ff", x - 8, m.y - 3, 16, 1); for (let k = 0; k < 4; k++) R("#bff9ff", x - 6 + (k * 5 + (f >> 1)) % 13, m.y - 4 - (f + k * 7) % 16, 1, 2) } const tx = sx(m.tx); if (tx > -20 && tx < 340) { R("rgba(0,240,255,.4)", tx - 6, m.ty - 1, 12, 1); R("rgba(255,42,133,.5)", tx - 1, m.ty - 3 - (f >> 3) % 3, 2, 2) } }
+                else if (m.kind == "flashlight" && !flashlight && x > -20 && x < 340) { R("#2a2f35", x - 4, 140, 9, 4); R("#e8b020", x + 5, 139, 3, 6); R("rgba(255,240,150,.4)", x + 8, 136, 8, 12) }
+            }
+        };
+
+        const drawPulse = (m, x, s, f) => {
+            const y = m.y, w = m.w, h = m.h;
+            switch (m.look) {
+                case "valve": case "steamjet":
+                    if (m.look == "steamjet") { R("#444b53", x - 2, GY - 4, w + 4, 4) }
+                    if (s == 1) for (let k = 0; k < 3; k++) R("rgba(255,255,255,.6)", x + 2 + k * 5, y + h / 2 - 2 - ((f >> 2) + k) % 4, 2, 2);
+                    if (s == 2) for (let k = 0; k < 8; k++) { const a = (f * 2 + k * 9) % w; R("rgba(240,244,248," + (.75 - a / w * .5).toFixed(2) + ")", x + a, y + 2 + (k * 5) % (h - 6), 7, 5) }
+                    break;
+                case "coal":
+                    R("#3a2e26", x - 5, 0, w + 10, 8); R("#5a4a3a", x - 3, 8, w + 6, 4); R("#1a1512", x + 2, 12, w - 4, 2);
+                    if (s == 1) for (let k = 0; k < 3; k++) R("#1a1512", x + 3 + k * 4, 14 + (f * 1.5 + k * 17) % 40, 2, 2);
+                    if (s == 2) { R("rgba(30,24,20,.35)", x, 12, w, y + h - 12); for (let k = 0; k < 14; k++) R(k % 3 ? "#1a1512" : "#3a3028", x + (k * 5) % (w - 2), 12 + (f * 3 + k * 23) % (y + h - 14), 3, 3) }
+                    R("rgba(0,0,0,.35)", x - 1, y + h - 2, w + 2, 2);
+                    break;
+                case "flame":
+                    R("#333", x - 1, GY - 3, w + 2, 3);
+                    if (s == 1) for (let k = 0; k < 3; k++) R("#fa3", x + 2 + k * 4, GY - 6 - ((f >> 2) + k) % 4, 2, 2);
+                    if (s == 2) { const fl = (f >> 2) & 1; R("#f60", x + 1, y + fl * 2, w - 2, h - fl * 2); R("#fd3", x + 4, y + 10, w - 8, h - 12); R("#fff", x + w / 2 - 1, y + 22, 2, h - 24) }
+                    break;
+                case "heat": {
+                    const hot = s == 2, warn = s == 1;
+                    R(hot ? "#ff5a1a" : warn ? (f >> 2 & 1 ? "#ff9a3a" : "#4a6a8a") : "#3a9ad9", x, y + h - 4, w, 4);
+                    for (let k = 2; k < w; k += 5) R(hot ? "#ffd33d" : "rgba(180,230,255,.7)", x + k, y + h - 3, 2, 1);
+                    if (hot) for (let k = 0; k < 5; k++) R("rgba(255,140,60,.45)", x + (k * 9) % w, y + h - 6 - (f + k * 5) % 14, 3, 2);
+                    else if (!warn) for (let k = 0; k < 3; k++) R("rgba(200,240,255,.35)", x + 4 + k * 12, y + h - 8 - (f / 2 + k * 4) % 8, 4, 1);
+                    break
+                }
+                case "plasmaV":
+                    R("#1b2a48", x - 2, y, w + 4, 4); R("#1b2a48", x - 2, y + h - 4, w + 4, 4);
+                    if (s == 1 && (f >> 2 & 1)) R("rgba(255,42,133,.6)", x + 1, y + 4, 2, h - 8);
+                    if (s == 2) { R("rgba(255,42,133,.3)", x - 2, y + 4, w + 4, h - 8); R("#ff2a85", x, y + 4, w, h - 8); R("#fff", x + 1, y + 4, w - 2, h - 8) }
+                    break;
+                case "plasmaBar":
+                    R("#1b2a48", x - 1, 0, 2, y); R("#00f0ff", x - 1, y - 2, w + 2, 2);
+                    R("rgba(0,240,255,.25)", x - 2, y, w + 4, h); R(f >> 1 & 1 ? "#ff2a85" : "#00f0ff", x, y + 1, w, h - 2); R("#fff", x + 3, y + 2, 2, h - 4);
+                    break;
+                case "beam":
+                    R("#3a2e22", x + 2, 0, 3, y); R("#5a4030", x - 2, y, w + 4, h); R("#7a5a40", x - 2, y, w + 4, 2); R("#2a2018", x - 2, y + h - 2, w + 4, 2);
+                    R("#e8b020", x - 2, y + 5, w + 4, 2);
+                    break;
+                case "steamwall":
+                    R("#5a6676", x - 3, 0, w + 6, 8); R("#5a6676", x - 3, GY - 8, w + 6, 8); R("#c33", x - 3, 3, w + 6, 2);
+                    if (!m.off) { R("rgba(235,240,245,.45)", x, 8, w, GY - 16); for (let k = 0; k < 12; k++) { const a = (f * 2.4 + k * 13) % (GY - 16); R("rgba(255,255,255,.7)", x + (k * 3) % (w - 4), GY - 8 - a, 5, 5) } }
+                    break;
+                case "efence": case "spark":
+                    if (m.look == "spark") { R("#333", x - 1, GY - 3, w + 2, 3); if (s == 2) for (let yy = 0; yy < h; yy += 4) R(yy % 8 ? "#ff6" : "#7df", x + (yy % 8 ? 9 : 2), GY - 4 - yy, 3, 4); else if (s == 1) R("#ff6", x + 6, GY - 6 - (f >> 2) % 4, 2, 2); break }
+                    R("#6b727c", x - 1, y, 3, h); R("#6b727c", x + w - 2, y, 3, h); R("#ffd84a", x - 1, y - 4, w + 2, 4); R("#222", x + 2, y - 3, 2, 2);
+                    if (!m.off) for (let yy = y + 4; yy < y + h; yy += 7) R((yy + f) % 3 ? "#7df" : "#fff", x + 2 + ((yy * 7 + f) % 4), yy, 2, 4);
+                    break
+            }
+        };
+        const drawUpdraft = (m, x, f) => {
+            if (m.look == "fan") { R("#2a3038", x - 2, GY - 5, m.w + 4, 5); const ph = f >> 2 & 1; R(ph ? "#8a96a3" : "#56616c", x + 2, GY - 4, m.w - 4, 1); R("#12181f", x + m.w / 2 - 1, GY - 5, 2, 5) }
+            else { R("rgba(200,235,255,.08)", x, m.top, m.w, GY - m.top); R("rgba(255,255,255,.35)", x, m.top, 1, GY - m.top); R("rgba(255,255,255,.35)", x + m.w - 1, m.top, 1, GY - m.top); R("#9aa4b0", x - 2, GY - 4, m.w + 4, 4) }
+            for (let k = 0; k < 7; k++) R("rgba(220,240,255,.55)", x + 3 + (k * 7) % (m.w - 6), GY - 6 - (f * 1.8 + k * 19) % (GY - m.top - 6), 1, 5)
+        };
+        const drawDropper = (m, x) => {
+            const s = dropState(m);
+            R("#444", x - 1, 0, 2, 6); R("#e8b020", x - 6, 4, 12, 3);
+            if (s[0] == 1) { const k = s[2]; api.ctx.fillStyle = "rgba(0,0,0," + (.15 + k * .35).toFixed(2) + ")"; api.ctx.beginPath(); api.ctx.ellipse(x, GY, 3 + k * 6, 1.6, 0, 0, 6.28); api.ctx.fill(); if (api.frame() >> 3 & 1) R("rgba(255,70,70,.6)", x - 1, GY - 8, 2, 4); const sw = Math.round(Math.sin(api.frame() / 3) * k * 2); R("#8a9098", x - 7 + sw, 8, 14, 12); R("#b8bdc4", x - 7 + sw, 8, 14, 2) }
+            if (s[0] == 2) { const y = s[1]; api.ctx.fillStyle = "rgba(0,0,0,.45)"; api.ctx.beginPath(); api.ctx.ellipse(x, GY, 9, 1.8, 0, 0, 6.28); api.ctx.fill(); R("#8a9098", x - 7, y - 12, 14, 12); R("#b8bdc4", x - 7, y - 12, 14, 2); R("#5a6068", x - 5, y - 2, 10, 2); R("#444", x - 6, y - 16, 12, 1) }
+            if (s[0] == 3) { R("#8a9098", x - 8, GY - 3, 16, 3); R("#b8bdc4", x - 4, GY - 5, 6, 2) }
+        };
+        const drawLever = (m, x) => {
+            if (m.look == "fuse") {
+                R("#3a424a", x - 4, m.y - 18, 12, 18); R("#5a646e", x - 4, m.y - 18, 12, 2); R(m.on ? "#16301f" : "#ffe14a", x, m.y - 14, 4, 6); R("#222", x + 1, m.y - 12, 2, 2);
+                if (!m.on && api.frame() >> 4 & 1) R("#ff4040", x + 5, m.y - 17, 2, 2)
+            } else {
+                R("#3a3f47", x - 4, m.y - 5, 12, 5); R("#5a646e", x - 4, m.y - 5, 12, 1);
+                const tip = m.on ? x + 6 : x - 2; api.ctx.strokeStyle = "#c9d0d8"; api.ctx.lineWidth = 1.2; api.ctx.beginPath(); api.ctx.moveTo(x + 2, m.y - 4); api.ctx.lineTo(tip, m.y - 14); api.ctx.stroke();
+                C(m.on ? "#3ddc84" : "#d52b2b", tip, m.y - 15, 2);
+                if (!m.on && api.frame() >> 4 & 1) { R("#fff", x - 1, m.y - 26, 7, 7); R("#d52b2b", x + 1, m.y - 25, 2, 3); R("#d52b2b", x + 1, m.y - 21, 2, 1) }
+            }
+            if (m.sw) { // Stromleitungen zu den geschalteten Plattformen
+                for (const mp of api.state().movingPlatforms) if (mp.sw === m.sw) { const a = Math.round(mp.x + mp.w / 2 - (m.x - x)); R(mp.off ? "rgba(80,90,100,.6)" : "#3ddc84", Math.min(a, x + 2), m.y + 8, Math.abs(a - x - 2), 1) }
+            }
+        };
+
+        /* ----- Pausenraum: je Level eigene Kulisse (Hintergrund, Kai läuft davor) ----- */
+        const shadeCache = {};
+        const sh = (hex, k) => { // Farbe aufhellen (k > 1) oder abdunkeln (k < 1)
+            const key = hex + k;
+            if (shadeCache[key]) return shadeCache[key];
+            const n = parseInt(hex.slice(1), 16), c = v => Math.max(0, Math.min(255, Math.round(v * k)));
+            return shadeCache[key] = "rgb(" + c(n >> 16) + "," + c(n >> 8 & 255) + "," + c(n & 255) + ")"
+        };
+        // Quader mit Lichtkante oben/links und Schattenkante rechts/unten
+        const box = (x, y, w, h, c) => { R(c, x, y, w, h); R(sh(c, 1.25), x, y, w, 1); R(sh(c, 1.1), x, y + 1, 1, h - 1); R(sh(c, .72), x + w - 1, y + 1, 1, h - 1); R(sh(c, .6), x, y + h - 1, w, 1) };
+        // Wand mit weichem Verlauf (Bänder), Sockel und Fußleiste
+        const room = (x, wall, low, roof, top) => {
+            top = top || 66;
+            for (let k = 0; k < 6; k++) R(sh(wall, 1.12 - k * .05), x, top + k * (120 - top) / 6, 230, (120 - top) / 6 + 1);
+            R(low, x, 120, 230, 30); R(sh(low, 1.2), x, 120, 230, 1); for (let k = 0; k < 230; k += 23) R(sh(low, .82), x + k, 121, 1, 27);
+            R(sh(low, .55), x, 147, 230, 3);
+            box(x - 4, top - 6, 238, 7, roof); R("rgba(0,0,0,.25)", x, top + 1, 230, 2);
+            box(x + 80, top - 13, 70, 9, "#1c2026"); R("#d52b2b", x + 80, top - 5, 70, 1); api.ctx.fillStyle = "#f4f2e8"; api.ctx.font = "bold 6px Arial"; api.ctx.fillText("PAUSENRAUM", x + 96, top - 6.5); // Schild auf dem Dach
+            box(x - 4, top + 1, 5, 149 - top, sh(roof, .9)); box(x + 229, top + 1, 5, 149 - top, sh(roof, .9))
+        };
+        const mug = (x, y, c) => { R(c, x, y, 4, 5); R(sh(c, 1.3), x, y, 4, 1); R(sh(c, .7), x + 4, y + 1, 1, 3) };
+        const steam = (x, y, f) => { for (let k = 0; k < 3; k++) { const t = (f / 2 + k * 9) % 26; R("rgba(255,255,255," + (.5 - t / 60).toFixed(2) + ")", x + Math.round(Math.sin((f + k * 20) / 9) * 2), y - t / 2, 1, 2) } };
+        const plant = (x, y, pot) => { box(x, y, 9, 9, pot); C("#2f6b3a", x + 4, y - 4, 6); C("#3f8a4a", x + 2, y - 6, 4); C("#5fb060", x + 6, y - 7, 3); R("#2a5a30", x + 4, y - 2, 1, 2) };
+
+        const drawRest = x => {
+            const f = api.frame();
+            switch (levelIndex) {
+                case 0: { // Anno 1899: Kantine im Kesselhaus – Ziegel, Kanonenofen, Stechuhr, Gaslicht
+                    room(x, "#8a4a32", "#5a3a26", "#3a2a20");
+                    for (let yy = 68; yy < 120; yy += 5) for (let xx = (yy / 5 & 1) * 6; xx < 228; xx += 12) R("rgba(40,16,8,.35)", x + xx, yy, 11, 1), R("rgba(40,16,8,.25)", x + xx + 11, yy - 4, 1, 4);
+                    box(x + 20, 76, 46, 30, "#2a2420"); R("#c9a06a", x + 22, 78, 42, 26); for (let k = 0; k < 3; k++) R("#2a2420", x + 22 + k * 14, 78, 1, 26); R("#2a2420", x + 22, 90, 42, 1); R("rgba(255,220,160,.35)", x + 23, 79, 10, 4);
+                    box(x + 18, 105, 50, 3, "#4a3426");
+                    box(x + 90, 74, 40, 12, "#2a2018"); context2().font = "bold 7px serif"; context2().fillStyle = "#d9c9a0"; context2().fillText("KANTINE", x + 94, 83);
+                    const glow = .5 + .3 * Math.sin(f / 7); // Kanonenofen mit Glut und Rohr
+                    box(x + 150, 112, 22, 36, "#2a2a2e"); box(x + 147, 108, 28, 5, "#3a3a40"); R("#1a1a1c", x + 158, 70, 6, 38); R("#4a4a50", x + 158, 70, 1, 38);
+                    R("rgb(" + (200 + 55 * glow | 0) + "," + (70 + 60 * glow | 0) + ",20)", x + 154, 128, 14, 8); R("#ffe08a", x + 157, 131, 8, 2); R("rgba(255,140,40," + (.12 + .1 * glow).toFixed(2) + ")", x + 140, 110, 44, 40);
+                    box(x + 152, 101, 12, 7, "#8a8a90"); R("#5a5a60", x + 164, 103, 3, 2); steam(x + 156, 99, f);
+                    box(x + 196, 84, 14, 26, "#6a4a2a"); C("#e8dcc0", x + 203, 92, 5); R("#2a1a10", x + 203, 88, 1, 4); R("#2a1a10", x + 203, 92, 3, 1); R("#2a1a10", x + 199, 104, 8, 2); // Stechuhr
+                    R("#c9a040", x + 118, 70, 2, 10); C("rgba(255,210,120,.35)", x + 119, 82, 8); C("#ffe7a0", x + 119, 82, 2); // Gaslampe
+                    box(x + 76, 128, 60, 4, "#7a5434"); R("#4a3020", x + 80, 132, 3, 18); R("#4a3020", x + 129, 132, 3, 18); mug(x + 92, 123, "#e8e4dc"); mug(x + 112, 123, "#6a8aa0");
+                    box(x + 214, 120, 12, 30, "#3a2a1c"); for (let k = 0; k < 4; k++) C(k & 1 ? "#1a1612" : "#2a2420", x + 217 + k * 2, 119 - k, 3); // Kohlenkiste
+                    break
+                }
+                case 1: { // Konventionelle Kraftwerke: Leitwarte – Kacheln, Messinstrumente, Kaffeebecher-Berg, Blick auf die Turbine
+                    room(x, "#d8dcd6", "#5d7a8a", "#4a5560");
+                    for (let yy = 68; yy < 120; yy += 8) R("rgba(0,0,0,.06)", x, yy, 230, 1); for (let xx = 0; xx < 230; xx += 8) R("rgba(0,0,0,.05)", x + xx, 66, 1, 54);
+                    box(x + 10, 72, 70, 38, "#3a4550"); R("#9ec8e8", x + 12, 74, 66, 34); R("#7aa8cc", x + 12, 92, 66, 16); // Fenster zur Maschinenhalle
+                    box(x + 22, 92, 40, 14, "#c9d2dc"); C("#a8b4c0", x + 30, 92, 8); R("#e8b020", x + 22, 100, 40, 2); R("#ffffff", x + 13, 75, 2, 32); R("rgba(255,255,255,.35)", x + 18, 75, 8, 4);
+                    box(x + 90, 76, 70, 34, "#6a7480"); for (let k = 0; k < 3; k++) { const cx = x + 102 + k * 22; C("#2a3038", cx, 88, 7); C("#f4f2e8", cx, 88, 6); const a = Math.sin(f / 30 + k) * .9 - .5; api.ctx.strokeStyle = "#d52b2b"; api.ctx.lineWidth = 1; api.ctx.beginPath(); api.ctx.moveTo(cx, 88); api.ctx.lineTo(cx + Math.cos(a) * 5, 88 + Math.sin(a) * 5); api.ctx.stroke() }
+                    for (let k = 0; k < 8; k++) R((f >> 4) + k & 3 ? "#3ddc84" : "#ffb020", x + 96 + k * 8, 102, 3, 2);
+                    box(x + 100, 124, 52, 4, "#8a96a4"); R("#56606b", x + 104, 128, 3, 22); R("#56606b", x + 145, 128, 3, 22);
+                    for (let k = 0; k < 6; k++) mug(x + 104 + (k % 4) * 9 + (k > 3) * 4, 119 - (k > 3) * 5, ["#ffffff", "#d52b2b", "#2a6aa8", "#e8b020"][k % 4]); mug(x + 117, 109, "#ffffff"); // Kaffeebecher-Berg
+                    box(x + 170, 98, 22, 50, "#2a3038"); R("#d52b2b", x + 172, 100, 18, 4); R("#111", x + 176, 110, 10, 8); R("#ffb44a", x + 177, 112, 8, 4); R("#3ddc84", x + 173, 120, 2, 2); R("#444", x + 177, 130, 8, 2); mug(x + 179, 125, "#fff"); steam(x + 180, 123, f);
+                    box(x + 200, 76, 24, 72, "#8a96a4"); R(sh("#8a96a4", .7), x + 211, 78, 1, 68); R("#333", x + 206, 104, 2, 6); R("#333", x + 215, 104, 2, 6); C("#ffd84a", x + 212, 82, 5); R("#e8b020", x + 207, 84, 10, 2); // Spind mit Helm
+                    break
+                }
+                case 2: { // Müllheizkraftwerk: Pausencontainer – Trapezblech, Wertstofftonnen, Warnschild, Heizkörper
+                    room(x, "#c87a32", "#5a4a40", "#3a3430");
+                    for (let xx = 0; xx < 230; xx += 6) R("rgba(0,0,0,.12)", x + xx, 66, 2, 54), R("rgba(255,255,255,.08)", x + xx + 2, 66, 1, 54);
+                    box(x + 14, 76, 46, 26, "#2a2420"); R("#3a5a7a", x + 16, 78, 42, 22); R("#e07a2a", x + 16, 94, 42, 6); for (let k = 0; k < 3; k++) R("#5a4a40", x + 22 + k * 13, 84 - k * 3, 4, 16 + k * 3); R("rgba(255,255,255,.3)", x + 17, 79, 8, 3); // Blick auf Schornsteine
+                    box(x + 72, 78, 30, 26, "#f4f2e8"); R("#d52b2b", x + 72, 78, 30, 5); api.ctx.fillStyle = "#222"; api.ctx.font = "bold 6px Arial"; api.ctx.fillText("HEISS!", x + 76, 93); R("#222", x + 80, 97, 14, 2);
+                    box(x + 112, 112, 40, 36, "#9aa4ae"); for (let k = 0; k < 8; k++) R(sh("#9aa4ae", .75), x + 115 + k * 5, 114, 2, 32); R("rgba(255,120,40,.15)", x + 110, 100, 44, 14); // Heizkörper (Fernwärme!)
+                    box(x + 108, 104, 48, 4, "#6a5a4a"); box(x + 120, 96, 10, 8, "#d8d8d8"); steam(x + 124, 94, f); mug(x + 136, 99, "#e07a2a");
+                    [["#2a6aa8", 164], ["#e8b020", 182], ["#2f9a4a", 200], ["#555", 218]].forEach(([c, dx], k) => { box(x + dx, 126, 14, 22, c); box(x + dx - 1, 122, 16, 5, sh(c, .8)); R("#fff", x + dx + 5, 134, 4, 4) }); // Wertstofftonnen
+                    R(f >> 4 & 1 ? "#ff8a1f" : "#a0501a", x + 112, 68, 6, 4); C("rgba(255,138,31,.18)", x + 115, 72, 10);
+                    break
+                }
+                case 3: { // Rechenzentrum: Lounge mit Glaswand zum Serverraum, Monitoring, Sitzsack, Siebträger
+                    room(x, "#2a3240", "#1c222c", "#12161c");
+                    box(x + 8, 72, 96, 48, "#3a4656"); R("#0b1520", x + 10, 74, 92, 44);
+                    for (let k = 0; k < 4; k++) { box(x + 14 + k * 22, 78, 18, 40, "#1c2430"); for (let r = 0; r < 7; r++) R((f >> 3) + r * 3 + k & 7 ? "#3ddc84" : "#3a9ad9", x + 17 + k * 22 + (r & 1) * 6, 82 + r * 5, 3, 1) }
+                    R("rgba(150,210,255,.12)", x + 10, 74, 92, 44); R("rgba(255,255,255,.2)", x + 14, 75, 20, 1); R("rgba(255,255,255,.1)", x + 60, 75, 30, 1);
+                    box(x + 112, 78, 50, 30, "#0e131a"); R("#0b2030", x + 114, 80, 46, 26); for (let k = 0; k < 7; k++) { const h = 4 + ((k * 7 + (f >> 4)) % 9) * 2; R(k % 3 ? "#00f0ff" : "#3ddc84", x + 117 + k * 6, 104 - h, 4, h) } R("#e8b020", x + 116, 82, 20, 2); // PUE-Dashboard
+                    api.ctx.fillStyle = "#9ec8e8"; api.ctx.font = "bold 5px Arial"; api.ctx.fillText("PUE 1,2", x + 138, 87);
+                    box(x + 172, 104, 32, 5, "#c9d2dc"); box(x + 176, 109, 3, 39, "#8a96a4"); box(x + 197, 109, 3, 39, "#8a96a4"); box(x + 180, 92, 12, 12, "#c0c8d0"); R("#111", x + 183, 96, 6, 3); mug(x + 194, 99, "#fff"); steam(x + 196, 97, f); // Espresso
+                    C("#d52b2b", x + 130, 140, 11); C("#ff4d4d", x + 127, 137, 6); R("#d52b2b", x + 119, 140, 22, 10); // Sitzsack
+                    plant(x + 210, 139, "#e9edf1");
+                    R("#3a4656", x, 66, 230, 2); for (let k = 0; k < 230; k += 18) R("rgba(160,220,255,.5)", x + k + 4, 69, 10, 1); // Lichtleiste
+                    break
+                }
+                case 4: { // Windpark: Servicehütte aus Holz – Fenster aufs Feld, Windsack, Thermoskanne, Rotorblatt-Modell
+                    room(x, "#b08050", "#7a5434", "#4a3020", 70);
+                    for (let yy = 72; yy < 120; yy += 6) R("rgba(60,30,10,.22)", x, yy, 230, 1); for (let k = 0; k < 8; k++) C("rgba(70,40,20,.35)", x + 17 + k * 29, 78 + (k * 13) % 36, 1);
+                    box(x + 16, 78, 64, 34, "#5a3a22"); R("#9fd4f4", x + 18, 80, 60, 20); R("#7ac06a", x + 18, 100, 60, 10); R("#5a3a22", x + 47, 80, 2, 30); R("#5a3a22", x + 18, 94, 60, 2);
+                    R("#f4f6f8", x + 30, 88, 1, 12); const a = f / 20; for (let k = 0; k < 3; k++) { api.ctx.strokeStyle = "#ffffff"; api.ctx.lineWidth = 1; api.ctx.beginPath(); api.ctx.moveTo(x + 30, 88); api.ctx.lineTo(x + 30 + Math.cos(a + k * 2.09) * 6, 88 + Math.sin(a + k * 2.09) * 6); api.ctx.stroke() } // Windrad im Fenster
+                    R("#f4f6f8", x + 62, 92, 1, 8); C("#ffd84a", x + 66, 85, 4);
+                    box(x + 92, 80, 44, 28, "#e8e2d0"); R("#7ac06a", x + 95, 83, 38, 22); for (let k = 0; k < 6; k++) R("#d52b2b", x + 98 + (k * 11) % 32, 86 + (k * 7) % 16, 2, 2); R("#2a6aa8", x + 95, 98, 38, 2); // Lageplan Windpark
+                    box(x + 148, 126, 56, 4, "#8a5a32"); R("#5a3a22", x + 152, 130, 4, 20); R("#5a3a22", x + 196, 130, 4, 20); box(x + 160, 112, 6, 14, "#2f7a42"); R("#c9d0d8", x + 160, 110, 6, 2); mug(x + 172, 121, "#2f7a42"); steam(x + 174, 119, f); // Thermoskanne
+                    R("#c9d0d8", x + 214, 72, 1, 76); const sw = Math.sin(f / 15) * 2; for (let k = 0; k < 4; k++) R(k & 1 ? "#ffffff" : "#ff5500", x + 215 + k * 3, 74 + sw * k / 3, 3, 5 - k); // Windsack
+                    box(x + 140, 78, 4, 30, "#4a3020"); api.ctx.fillStyle = "#f4f6f8"; api.ctx.beginPath(); api.ctx.moveTo(x + 144, 80); api.ctx.lineTo(x + 196, 86); api.ctx.lineTo(x + 144, 90); api.ctx.fill(); R("#d52b2b", x + 188, 85, 6, 2); // Rotorblatt an der Wand
+                    break
+                }
+                case 5: { // Baustelle Campus: Bauwagen – Bauplan an der Pinnwand, Helmregal, Kühlbox, Paletten-Bank
+                    room(x, "#e0d8c0", "#6a7683", "#2a2e34", 72);
+                    for (let xx = 0; xx < 230; xx += 4) R(xx % 8 ? "rgba(0,0,0,.04)" : "rgba(0,0,0,.08)", x + xx, 72, 1, 48);
+                    box(x - 4, 66, 238, 6, "#e8b020"); for (let k = 0; k < 238; k += 12) R("#222", x - 4 + k, 66, 6, 6); // Warnstreifen
+                    box(x + 12, 80, 60, 34, "#a8784a"); R("#e9edf1", x + 15, 82, 54, 30); R("#2a6aa8", x + 15, 82, 54, 30); for (let k = 0; k < 6; k++) R("#cfe4ff", x + 18 + k * 8, 86, 1, 22); R("#cfe4ff", x + 18, 86, 40, 1); R("#cfe4ff", x + 18, 98, 40, 1); R("#cfe4ff", x + 18, 107, 40, 1); C("#d52b2b", x + 16, 83, 1.5); C("#d52b2b", x + 67, 83, 1.5); // Bauplan
+                    box(x + 82, 78, 28, 14, "#8a96a4"); [["#ffd84a", 87], ["#ffffff", 96], ["#ff8a1f", 105]].forEach(([c, dx]) => { C(c, x + dx, 84, 4); R(sh(c, .7), x + dx - 4, 85, 9, 2) }); // Helmregal
+                    box(x + 120, 80, 34, 24, "#2a3038"); R("#9ec8e8", x + 122, 82, 30, 20); R("#e8b020", x + 134, 84, 2, 18); R("#e8b020", x + 126, 84, 18, 2); R("rgba(255,255,255,.3)", x + 123, 83, 6, 3); // Fenster mit Kran
+                    for (let k = 0; k < 3; k++) box(x + 84, 134 - k * 4, 48, 4, k == 2 ? "#c99a5a" : "#a8784a"); R("#7a5434", x + 88, 138, 3, 12); R("#7a5434", x + 124, 138, 3, 12); mug(x + 112, 121, "#ff8a1f"); // Paletten-Bank
+                    box(x + 164, 128, 26, 20, "#2a6aa8"); box(x + 162, 124, 30, 5, "#e9edf1"); R("#d52b2b", x + 172, 136, 10, 2); // Kühlbox
+                    box(x + 172, 112, 8, 12, "#e8e2d0"); R("#6b4a2a", x + 173, 110, 6, 3); steam(x + 175, 108, f);
+                    for (const dx of [204, 218]) { api.ctx.fillStyle = "#ff5500"; api.ctx.beginPath(); api.ctx.moveTo(x + dx, 148); api.ctx.lineTo(x + dx + 4, 130); api.ctx.lineTo(x + dx + 8, 148); api.ctx.fill(); R("#ffffff", x + dx + 2, 138, 4, 2); R("#3a3a3a", x + dx - 1, 147, 10, 2) } // Pylonen
+                    break
+                }
+                case 6: { // Batteriespeicher: Leitstand-Container – Ladezustandsanzeige, Ladesäule, Snackautomat, Warnschilder
+                    room(x, "#5a6470", "#3a4048", "#2a3038");
+                    for (let xx = 0; xx < 230; xx += 10) R("rgba(0,0,0,.14)", x + xx, 66, 2, 54);
+                    box(x + 12, 76, 70, 32, "#1d2a22"); R("#0c1410", x + 14, 78, 66, 28); const soc = .5 + .45 * Math.sin(f / 120);
+                    box(x + 18, 84, 44, 14, "#3a4048"); R(soc < .3 ? "#ff4040" : "#3ddc84", x + 20, 86, Math.round(40 * soc), 10); R("#c0c8d0", x + 62, 88, 3, 6);
+                    api.ctx.fillStyle = "#3ddc84"; api.ctx.font = "bold 6px Arial"; api.ctx.fillText(Math.round(soc * 100) + "%", x + 66, 102); api.ctx.fillText("22 MW", x + 18, 104);
+                    for (let k = 0; k < 3; k++) { box(x + 94 + k * 18, 80, 14, 12, "#ffd84a"); api.ctx.fillStyle = "#222"; api.ctx.beginPath(); api.ctx.moveTo(x + 101 + k * 18, 82); api.ctx.lineTo(x + 97 + k * 18, 90); api.ctx.lineTo(x + 105 + k * 18, 90); api.ctx.fill(); R("#ffd84a", x + 100 + k * 18, 85, 2, 3) } // Warnschilder
+                    box(x + 150, 92, 28, 56, "#2a6aa8"); R("#0b1520", x + 153, 96, 22, 32); for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) R(["#d52b2b", "#ffd84a", "#3ddc84", "#ff8a1f"][(r + c) % 4], x + 155 + c * 7, 99 + r * 7, 5, 4); R("#111", x + 156, 134, 16, 6); R("#9ec8e8", x + 172, 100, 2, 8); // Snackautomat
+                    box(x + 190, 100, 16, 48, "#e9edf1"); R("#3ddc84", x + 193, 104, 10, 6); R(f >> 3 & 1 ? "#3ddc84" : "#16301f", x + 196, 113, 4, 2); R("#2a3038", x + 205, 116, 6, 3); R("#2a3038", x + 210, 116, 2, 30); // Ladesäule
+                    box(x + 96, 128, 44, 4, "#8a96a4"); R("#56606b", x + 100, 132, 3, 18); R("#56606b", x + 133, 132, 3, 18); mug(x + 110, 123, "#3ddc84"); steam(x + 112, 121, f);
+                    for (let k = 0; k < 230; k += 14) R((k / 14 + (f >> 3)) % 5 ? "rgba(255,225,74,.25)" : "#ffe14a", x + k, 118, 8, 1); // Stromschiene
+                    break
+                }
+                case 7: { // Fusionskraftwerk: Lounge 2050 – Rundfenster mit Plasma, Barista-Roboter, schwebende Pflanze, Hologramm
+                    room(x, "#1b2a48", "#141c3a", "#0b1326");
+                    for (let k = 0; k < 230; k += 16) R("rgba(0,240,255,.08)", x + k, 66, 1, 54);
+                    const cx = x + 44, cy = 92; C("#27346a", cx, cy, 22); C("#0b0e1a", cx, cy, 19);
+                    for (let k = 0; k < 3; k++) { api.ctx.strokeStyle = ["#ff2a85", "#00f0ff", "#b07aff"][k]; api.ctx.lineWidth = 1.5; api.ctx.beginPath(); api.ctx.ellipse(cx, cy, 13 - k * 3, 5 + k, f / 25 + k, 0, 6.28); api.ctx.stroke() }
+                    C("rgba(255,255,255,.9)", cx, cy, 2); C("rgba(0,240,255,.15)", cx, cy, 24);
+                    box(x + 80, 78, 54, 28, "#27346a"); R("#0b1326", x + 82, 80, 50, 24); api.ctx.fillStyle = "#00f0ff"; api.ctx.font = "bold 6px Arial"; api.ctx.fillText("Q-KAFFEE", x + 86, 89); api.ctx.fillStyle = "#ff2a85"; api.ctx.fillText("∞ kWh", x + 86, 99); // Menütafel
+                    const by = 118 + Math.round(Math.sin(f / 20) * 2); // Barista-Roboter
+                    R("#3a4656", x + 152, 146, 18, 2); C("rgba(0,240,255,.3)", x + 161, 146, 6); box(x + 153, by, 16, 20, "#c0c8d0"); box(x + 155, by - 10, 12, 10, "#e9edf1"); R("#0b1326", x + 157, by - 7, 8, 4); R("#00f0ff", x + 158 + (f >> 4 & 1) * 4, by - 6, 2, 2); R("#ff2a85", x + 160, by - 13, 2, 3);
+                    R("#c0c8d0", x + 169, by + 4, 8, 2); mug(x + 176, by, "#00f0ff"); steam(x + 178, by - 2, f);
+                    box(x + 96, 126, 40, 4, "#27346a"); R("#00f0ff", x + 96, 126, 40, 1); R("rgba(0,240,255,.25)", x + 112, 130, 8, 20); // Neon-Tisch
+                    const py = 100 + Math.round(Math.sin(f / 25) * 3); plant(x + 200, py, "#e9edf1"); C("rgba(0,240,255,.25)", x + 204, 146, 5); for (let k = 0; k < 3; k++) R("rgba(0,240,255,.4)", x + 203, py + 12 + k * 10, 2, 4); // schwebende Pflanze
+                    R("rgba(255,42,133,.6)", x, 66, 230, 1); R("rgba(0,240,255,.6)", x, 119, 230, 1);
+                    break
+                }
+            }
+        };
+        const context2 = () => api.ctx;
+        const drawDecor = (m, x) => {
+            if (x < -200 || x > 360) return;
+            if (m.look == "rest") drawRest(x);
+            else if (m.look == "ante") {
+                for (let k = 0; k < 330; k += 16) R(k / 16 % 2 ? "#222" : "#e8b020", x + k, GY - 2, 8, 2);
+                R("#3a3f47", x + 296, 44, 50, 6); R("#8e1b1b", x + 296, 50, 50, 2);
+                if (api.frame() >> 4 & 1) { C("#ff4040", x + 300, 40, 3); C("#ff4040", x + 342, 40, 3) }
+            }
+        };
+
+        // Vordergrund: Verfolgungswand, Dunkelheit mit Taschenlampe
+        const drawFront = cameraX => {
+            const f = api.frame(), ctx = api.ctx, P = api.player();
+            for (const m of mechs) if (m.kind == "chase" && (m.on || m.fade > 0) && m.x != null) {
+                const x = Math.round(m.x - cameraX), surge = m.look == "surge", alpha = m.on ? 1 : m.fade / 40;
+                if (x < -10) { // Welle noch außerhalb des Bildes: Warnsignal am linken Rand, stärker je näher sie ist
+                    if (m.on) { const near = Math.max(0, 1 - (-x) / 160); ctx.globalAlpha = .35 + .6 * near * (f >> 2 & 1); R(surge ? "#ffe14a" : "#f0f4f8", 0, 0, 3, 180); ctx.font = "bold 9px Arial"; ctx.fillStyle = surge ? "#ffe14a" : "#ffffff"; ctx.fillText("«", 5, 80); ctx.globalAlpha = 1 }
+                    continue
+                }
+                ctx.globalAlpha = alpha;
+                R(surge ? "rgba(40,40,10,.55)" : "rgba(225,230,235,.75)", 0, 0, x, 180);
+                for (let yy = 0; yy < 180; yy += 6) {
+                    const edge = x + Math.round(Math.sin(f / 6 + yy / 9) * 4);
+                    if (surge) { R((yy / 6 + (f >> 1)) % 3 ? "#ffe14a" : "#fff", edge - 3, yy, 4, 6); if ((yy + f) % 18 < 6) R("#7df", edge - 10 - (f + yy) % 14, yy, 6, 1) }
+                    else { C("rgba(255,255,255,.85)", edge - 2, yy + 3, 4); C("rgba(200,208,216,.7)", edge - 9, yy + ((f >> 2) % 3), 5) }
+                }
+                ctx.globalAlpha = 1
+            }
+            if (darkFade > .02) { // Dunkelabschnitt: zwei Schichten Dunkelheit mit Aussparung für den Lichtkegel
+                const cx = Math.round(P.x - cameraX) + 5, cy = P.y + 7, dir = P.direction || 1, holes = (spread, len, r) => {
+                    ctx.beginPath(); ctx.rect(0, 0, 320, 180);
+                    if (flashlight) { ctx.moveTo(cx, cy); ctx.lineTo(cx + dir * len, cy - spread); ctx.lineTo(cx + dir * len, cy + spread + 20); ctx.closePath() }
+                    ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, 6.2832, true)
+                };
+                holes(34, 150, 22); ctx.fillStyle = "rgba(4,8,14," + (.55 * darkFade).toFixed(3) + ")"; ctx.fill("evenodd");
+                holes(56, 190, 30); ctx.fillStyle = "rgba(4,8,14," + (.82 * darkFade).toFixed(3) + ")"; ctx.fill("evenodd");
+                // Gefahren und Rack-LEDs leuchten im Dunkeln weiter (fair: man sieht, was gefährlich ist)
+                const sx = x => Math.round(x - cameraX);
+                for (const m of mechs) if (m.kind == "pulse" && m.look == "heat") { const s = pulseState(m), x = sx(m.x); if (x > -50 && x < 340) R(s == 2 ? "rgba(255,90,26,.75)" : s == 1 ? "rgba(255,154,58,.6)" : "rgba(58,154,217,.55)", x, m.y + m.h - 2, m.w, 2) }
+                for (const mp of api.state().movingPlatforms) if (mp.style == "rack" && !mp.off) { const x = sx(mp.x); if (x > -40 && x < 340) { R(mp.warn ? "#ffb020" : "#3ddc84", x + 2, mp.y, mp.w - 4, 1) } }
+                for (const e of api.state().enemies) if (e.isAlive) { const x = sx(e.x); if (x > -30 && x < 340 && f >> 5 & 1) { R("#ff4040", x + 6, e.y + 6, 2, 1); R("#ff4040", x + 12, e.y + 6, 2, 1) } }
+                ctx.font = "bold 7px Arial"; ctx.fillStyle = "#fff"; ctx.fillText(flashlight ? "Taschenlampe" : "Dunkel", 132, 24)
+            }
+        };
+
+        // Zeichnet Sonder-Plattformen (Racks, Ladezustand, Rotorblätter, Lore, Hoverboard, Kranhaken, Gerüstaufzug, Bunkerplattform)
+        const drawMover = (m, x, y) => {
+            const f = api.frame();
+            switch (m.style) {
+                case "rack":
+                    if (m.off) { R("rgba(40,50,60,.45)", x, y, m.w, 8); R("rgba(120,140,160,.3)", x, y, m.w, 1); return }
+                    R("rgba(0,0,0,.4)", x - 1, y, m.w + 2, 10); R("#2b3540", x, y, m.w, 9); R("#3e4a57", x, y, m.w, 2);
+                    for (let k = 3; k < m.w - 3; k += 5) R((k + (f >> 3)) % 3 ? "#3ddc84" : "#16301f", x + k, y + 4, 2, 2);
+                    if (m.warn && (f >> 2 & 1)) R("#ffb020", x, y - 1, m.w, 1);
+                    R("#10161d", x + 2, y + 9, 3, GY - y - 9 > 0 ? 3 : 0);
+                    return;
+                case "charge": {
+                    const c = m.charge;
+                    R("#2a3038", x, y, m.w, 8); R(m.off ? "#3a3f47" : "#c0c8d0", x - 2, y + 2, 2, 3); R("#c0c8d0", x + m.w, y + 2, 2, 3);
+                    R("#0c1410", x + 2, y + 2, m.w - 4, 4);
+                    R(m.off ? "#3a3f47" : c < .35 ? (f >> 2 & 1 ? "#ff4040" : "#e0a020") : "#3ddc84", x + 2, y + 2, Math.round((m.w - 4) * Math.max(0, c)), 4);
+                    R(m.off ? "rgba(120,130,140,.3)" : "#7a828a", x, y, m.w, 1);
+                    return
+                }
+                case "group":
+                    R("rgba(0,0,0,.4)", x - 1, y, m.w + 2, 8); R(m.off ? "#2a3038" : "#1d2a22", x, y, m.w, 7); R(m.off ? "#4b535b" : "#3ddc84", x, y, m.w, 2);
+                    if (!m.off) for (let k = 2; k < m.w - 2; k += 6) R((k + (f >> 2)) % 4 ? "#ffe14a" : "#fff", x + k, y - 2 - (k + f) % 3, 1, 2);
+                    else R("rgba(255,255,255,.08)", x, y + 2, m.w, 5);
+                    return;
+                case "blade":
+                    R("#f4f6f8", x, y, m.w, 5); R("#c9d0d8", x, y + 4, m.w, 2); R("#d52b2b", x, y, 3, 5); R("#d52b2b", x + m.w - 3, y, 3, 5);
+                    api.ctx.strokeStyle = "rgba(220,226,232,.9)"; api.ctx.lineWidth = 2; api.ctx.beginPath(); api.ctx.moveTo(x + m.w / 2, y + 3); api.ctx.lineTo(Math.round(m.cx - (m.x - x)), m.cy); api.ctx.stroke();
+                    return;
+                case "cart": case "ride":
+                    if (m.look != "hover") {
+                        R("#241d18", x, y, m.w, 4); R("#5e4430", x + 1, y - 6, m.w - 2, 6); R("#6a4e38", x + 1, y - 6, m.w - 2, 1); R("#1c1815", x + 6, y - 6, 2, 6); R("#1c1815", x + m.w - 8, y - 6, 2, 6);
+                        C("#1c1815", x + 8, y + 6, 3); C("#1c1815", x + m.w - 8, y + 6, 3); C("#8a8078", x + 8, y + 6, 1); C("#8a8078", x + m.w - 8, y + 6, 1);
+                        if (m.state == 0 && f >> 4 & 1) R("#ffd84a", x + m.w / 2 - 6, y - 12, 12, 2)
+                    } else {
+                        R("#ff5500", x, y, m.w, 4); R("#ff9944", x, y, m.w, 1); R("#991b1b", x + 2, y + 4, m.w - 4, 2);
+                        R("rgba(0,240,255,.5)", x + 4, y + 6 + (f >> 2 & 1), 8, 2); R("rgba(0,240,255,.5)", x + m.w - 12, y + 6 + (f >> 2 & 1), 8, 2);
+                        if (m.state == 0 && f >> 4 & 1) R("#00f0ff", x + m.w / 2 - 6, y - 8, 12, 2)
+                    }
+                    return;
+                case "hook":
+                    R("#3a3f47", x - 20, 12, m.w + 40, 3); R("#e8b020", x - 20, 11, m.w + 40, 1);
+                    R("#222", x + m.w / 2, 15, 1, y - 15); R("#e8b020", x + m.w / 2 - 4, y - 8, 9, 5); R("#222", x + m.w / 2 - 2, y - 4, 5, 2);
+                    R("rgba(0,0,0,.4)", x - 1, y, m.w + 2, 8); R("#5a6068", x, y, m.w, 6); R("#9aa0a8", x, y, m.w, 2); for (let k = 0; k < m.w; k += 8) R("#e8b020", x + k, y + 4, 4, 2);
+                    return;
+                case "scaffold":
+                    R("#e8b020", x, y, m.w, 4); R("#ffd84a", x, y, m.w, 1); R("#6a7683", x, y - 18, 1, 18); R("#6a7683", x + m.w - 1, y - 18, 1, 18); R("#6a7683", x, y - 18, m.w, 1);
+                    R("#444", x + m.w / 2, 0, 1, y - 18);
+                    return;
+                case "sinker": {
+                    const sunk = Math.max(0, (y - m.min) / (m.max - m.min));
+                    R("rgba(0,0,0,.4)", x - 1, y, m.w + 2, 9); R("#4a4038", x, y, m.w, 8); R(sunk > .3 && f >> 2 & 1 ? "#ff6a1a" : "#9a6a44", x, y, m.w, 2); R("#2a241e", x, y + 6, m.w, 2);
+                    for (let k = 3; k < m.w - 3; k += 5) R("#2a241e", x + k, y + 3, 2, 2);
+                    R("#222", x + 4, 0, 1, y); R("#222", x + m.w - 5, 0, 1, y);
+                    return
+                }
+            }
+        };
+
+        return {
+            sequence, width, setZones, checkpoints: () => moduleCheckpoints, cups: () => moduleCups, signs: () => moduleSigns, build, update, onRespawn, camera, calm, isReserved, drawBlocks, drawBack, drawFront, drawMover,
+            hasZones: () => zones.length > 0,
+            reset: () => { zones = []; mechs = []; customPlatforms = [] },
+            zones: () => zones,
+            debugMechs: () => mechs
+        }
+    };
+})();
