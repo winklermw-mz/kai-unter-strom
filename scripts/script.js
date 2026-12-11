@@ -283,6 +283,37 @@
         byKey.set(key, image);
         return image
     };
+    /* ===== Pausenstationen: Essen statt immer Kaffee ===== */
+    // power/dur: kurzer Zusatzeffekt zum +1 Herz; Reihenfolge je Level wechselt pro Station
+    const FOODS = {
+        coffee: { name: "Motivation", coffee: 1 },
+        burger: { name: "Burger", power: "turbo", dur: 300, perk: "Burger-Turbo!" },
+        pizza: { name: "Pizza", power: "magnet", dur: 420, perk: "Pizza-Magnet!" },
+        eis: { name: "Eis", power: "glide", dur: 420, perk: "Eis-Schweben!" },
+        apfel: { name: "Apfel", power: "x2", dur: 420, perk: "Doppelte Punkte!" },
+        banane: { name: "Banane", power: "jump2", dur: 480, perk: "Bananen-Doppelsprung!" },
+        wurst: { name: "Fleischwurst", power: "helm", dur: 1, perk: "Wurst-Schutzhelm!" },
+        eukalyptus: { name: "Eukalyptus", power: "slow", dur: 300, perk: "Faultier-Ruhe!" },
+        lebkuchen: { name: "Lebkuchen", power: "helm", dur: 1, perk: "Lebkuchen-Schutz!" },
+        weckwoi: { name: "Weck, Worscht & Woi", power: "turbo", dur: 360, perk: "Fastnachts-Turbo!" }
+    };
+    const FOOD_POOLS = [["wurst", "coffee", "banane"], ["burger", "coffee", "eis"], ["pizza", "apfel", "coffee"], ["eis", "burger", "banane"], ["apfel", "banane", "coffee", "eis"], ["burger", "pizza", "coffee"],
+        ["pizza", "eis", "apfel"], ["banane", "burger", "coffee"], ["eukalyptus", "banane", "apfel"], ["wurst", "apfel", "burger"], ["lebkuchen", "coffee", "wurst"], ["weckwoi", "wurst", "burger"]];
+    const foodOf = cup => { const pool = FOOD_POOLS[currentLevelIndex] || ["coffee"], k = coffeeCups.indexOf(cup); return pool[(k < 0 ? 0 : k) % pool.length] };
+    const drawFood = (kind, x, y) => {
+        const R = drawRect;
+        switch (kind) {
+            case "burger": R("#d9a05a", x + 1, y, 7, 2); R("#e8c27a", x + 3, y, 1, 1); R("#4a9a3a", x, y + 2, 9, 1); R("#6b3a1a", x, y + 3, 9, 2); R("#ffd84a", x, y + 5, 9, 1); R("#d9a05a", x + 1, y + 6, 7, 2); break;
+            case "pizza": R("#f0c060", x, y, 9, 2); R("#e8a030", x + 1, y + 2, 7, 2); R("#f0c060", x + 1, y + 2, 7, 1); R("#e8a030", x + 2, y + 4, 5, 2); R("#e8a030", x + 3, y + 6, 3, 2); R("#d52b2b", x + 2, y + 2, 2, 2); R("#d52b2b", x + 5, y + 4, 2, 1); break;
+            case "eis": R("#ff8ac0", x + 1, y, 7, 3); R("#fff2c0", x + 2, y + 3, 5, 1); R("#6b3a1a", x + 2, y + 1, 1, 1); R("#6b3a1a", x + 5, y + 1, 1, 1); R("#d9a05a", x + 2, y + 4, 5, 1); R("#d9a05a", x + 3, y + 5, 3, 1); R("#c0843a", x + 4, y + 6, 1, 2); break;
+            case "apfel": R("#8a8f98", x + 4, y, 2, 1); R("#6a6f78", x + 6, y - 1, 1, 1); R("#e8e8f0", x + 1, y + 1, 3, 1); R("#e8e8f0", x + 5, y + 1, 3, 1); R("#e8e8f0", x, y + 2, 9, 3); R("#e8e8f0", x + 1, y + 5, 7, 2); R("#e8e8f0", x + 2, y + 7, 2, 1); R("#e8e8f0", x + 5, y + 7, 2, 1); R("#0b0f14", x + 8, y + 3, 1, 2); break;
+            case "banane": R("#ffd84a", x + 6, y, 2, 1); R("#ffd84a", x + 5, y + 1, 2, 2); R("#ffd84a", x + 3, y + 3, 3, 2); R("#ffd84a", x + 1, y + 5, 3, 2); R("#c9a020", x + 4, y + 2, 1, 2); R("#6b4a1a", x + 7, y - 1, 1, 1); R("#6b4a1a", x, y + 7, 2, 1); R("#fff0a0", x + 5, y + 2, 1, 1); break;
+            case "wurst": R("#b5502a", x, y + 2, 9, 4); R("#d9703a", x + 1, y + 2, 7, 1); R("#8a3a1a", x, y + 5, 9, 1); R("#e8e0c0", x - 1, y + 3, 1, 2); R("#e8e0c0", x + 9, y + 3, 1, 2); R("#ffd84a", x + 1, y + 7, 7, 1); break;
+            case "eukalyptus": R("#6a4a2a", x + 4, y + 3, 1, 5); R("#5aa88a", x + 4, y, 2, 2); R("#7ac0a0", x + 1, y + 1, 3, 2); R("#7ac0a0", x + 6, y + 2, 3, 2); R("#5aa88a", x + 1, y + 4, 3, 2); R("#7ac0a0", x + 5, y + 5, 3, 2); break;
+            case "lebkuchen": R("#7a4a22", x, y + 1, 9, 7); R("#5a3012", x, y + 7, 9, 1); R("#fff", x + 1, y + 2, 7, 1); R("#fff", x + 2, y + 4, 1, 1); R("#fff", x + 6, y + 4, 1, 1); R("#d52b2b", x + 4, y + 5, 1, 1); R("#fff", x + 3, y + 6, 3, 1); break;
+            case "weckwoi": R("#d9a05a", x, y + 4, 4, 4); R("#e8c27a", x + 1, y + 4, 2, 1); R("#b5502a", x + 4, y + 5, 5, 2); R("#a02a4a", x + 6, y, 3, 2); R("#ddd", x + 6, y + 2, 3, 1); R("#a02a4a", x + 5, y + 3, 4, 2); break
+        }
+    };
     const drawSprite = (rows, palette, x, y, scale, flipHorizontal) => {
         const image = getSpriteImage(rows, palette, scale, flipHorizontal);
         context.drawImage(image, Math.round((x - 1) * RENDER_SCALE) / RENDER_SCALE, Math.round((y - 1) * RENDER_SCALE) / RENDER_SCALE, image.width / 3, image.height / 3)
@@ -2081,11 +2112,14 @@
         for (const cup of coffeeCups)
             if (!cup.collected && player.x + 10 > cup.x && player.x < cup.x + 8 && player.y + PLAYER_HEIGHT > cup.y) {
                 cup.collected = 1;
-                sfx.play("coffee");
+                const food = FOODS[foodOf(cup)];
+                sfx.play(food.coffee ? "coffee" : "powerup");
+                if (food.power) powers[food.power] = Math.max(powers[food.power], Math.min(POWER_INFO[food.power][3], food.dur || 400));
                 if (hearts < 3) {
                     hearts++;
-                    spawnFloatingText(cup.x, cup.y - 6, "+1 Motivation")
-                } else spawnFloatingText(cup.x, cup.y - 6, "Lecker!")
+                    spawnFloatingText(cup.x - 10, cup.y - 6, "+1 " + food.name)
+                } else spawnFloatingText(cup.x - 10, cup.y - 6, food.name + "!");
+                if (food.power) spawnFloatingText(cup.x - 10, cup.y - 16, food.perk)
             }
 
         particles.forEach(particle => {
@@ -3308,11 +3342,17 @@
             if (cup.collected) continue;
             const screenX = cup.x - cameraX;
             if (screenX < -10 || screenX > 330) continue;
-            const driftX = Math.sin(frameTick / 14 + cup.x) * 1.2;
-            drawRect("#fff", screenX, cup.y, 7, 8);
-            drawRect("#6b4a2a", screenX + 1, cup.y + 1, 5, 2);
-            drawRect("#fff", screenX + 7, cup.y + 2, 2, 4);
-            drawRect("rgba(255,255,255,.65)", screenX + 2 + driftX, cup.y - 4 - ((frameTick >> 3) % 4), 1.5, 2);
+            const driftX = Math.sin(frameTick / 14 + cup.x) * 1.2, kind = foodOf(cup), by = cup.y + (kind == "coffee" ? 0 : Math.round(Math.sin(frameTick / 12 + cup.x)));
+            if (kind == "coffee") {
+                drawRect("#fff", screenX, cup.y, 7, 8);
+                drawRect("#6b4a2a", screenX + 1, cup.y + 1, 5, 2);
+                drawRect("#fff", screenX + 7, cup.y + 2, 2, 4);
+                drawRect("rgba(255,255,255,.65)", screenX + 2 + driftX, cup.y - 4 - ((frameTick >> 3) % 4), 1.5, 2)
+            } else {
+                drawRect("rgba(0,0,0,.25)", screenX, cup.y + 9, 9, 1);
+                drawFood(kind, screenX, by);
+                if ((frameTick + cup.x) % 90 < 6) drawRect("#fff", screenX + 8, by - 1, 1, 1)
+            }
         }
 
         drawMechs(cameraX);
