@@ -584,6 +584,55 @@
         signs = signs.filter(sg => moduleSigns.includes(sg) || !(sections.isReserved(sg[0], sg[0] + 100, 20) || moduleSigns.some(m => Math.abs(m[0] - sg[0]) < 130)));
         // Bodengegner, deren Patrouille in einen Bausteinbereich ragt, bleiben davor
         enemies.forEach(e => { if (e.fromModule) return; for (const z of sections.zones()) { if (e.x + 8 < z.x && e.maxX > z.x) e.maxX = z.x - 2; if (e.x >= z.x + z.w && e.minX < z.x + z.w) e.minX = z.x + z.w + 2; if (e.x >= z.x && e.x < z.x + z.w && !e.fromModule && !e.type.canFly && e.minX < z.x) e.isAlive = 0 } })
+        // Sammelobjekte gleichmäßig über das fertige Level verteilen: Bodenobjekte wandern auf freie Plätze (auch in Bausteinen)
+        {
+            const items = collectibles.slice().sort((a, b) => a.x - b.x), fixed = items.filter((c, k) => k == 0 || k == items.length - 1),
+                movable = items.filter(c => !fixed.includes(c)), first = items[0].x, lastItem = items[items.length - 1],
+                free = (x, own = []) => groundSegments.some(sg => x - 14 > sg[0] && x + 14 < sg[1]) && sections.slotOK(x) && !hazards.some(h => Math.abs(h[0] - x) < 30) &&
+                    !platforms.some(pl => !own.includes(pl) && pl[1] < GROUND_Y && pl[0] - 20 < x && pl[0] + pl[2] + 20 > x && pl[1] > 100) && !crumblers.some(c => !own.includes(c) && c.x - 20 < x && c.x + c.w + 20 > x) &&
+                    !springs.some(sp => !own.includes(sp) && Math.abs(sp.x - x) < 40) && !movingPlatforms.some(m => !own.includes(m) && ( (m.axis == "x" ? m.min - 20 < x && m.max + m.w + 20 > x : Math.abs(m.x - x) < 40))),
+                lastSlot = (() => { for (let x = levelWidth - 600; x > levelWidth - 1400; x -= 10) if (free(x)) return x; return lastItem.x })();
+            lastItem.x = Math.max(lastItem.x, lastSlot);
+            const last = lastItem.x, ideal = (last - first) / Math.max(1, items.length - 1);
+            // Dynamische Programmierung: wähle aus allen freien Plätzen die Folge mit möglichst gleichmäßigen Abständen (Abweichung vom Idealabstand quadratisch bestraft)
+            const slots = [];
+            for (let x = first + 60; x < last - 60; x += 20) slots.push(x);
+            movable.forEach(c => slots.push(c.x));
+            slots.sort((p, q) => p - q);
+            const toGround = c => { // kein Platz für den Hochweg: Stichpunkt wird zum Bodenobjekt, die Aufgänge entfallen
+                platforms = platforms.filter(o => !c.parts[0].includes(o)); crumblers = crumblers.filter(o => !c.parts[1].includes(o)); movingPlatforms = movingPlatforms.filter(o => !c.parts[2].includes(o));
+                springs = springs.filter(o => !c.parts[3].includes(o)); tokens = tokens.filter(o => !c.parts[4].includes(o));
+                c.parts = null; c.y = 132
+            };
+            const m = movable.length, INF = 1e15, gapCost = g => g < 110 ? 1e9 + (110 - g) * 1e6 : (g - ideal) * (g - ideal);
+            let okFor, cost, from, bestA, bestV;
+            for (let attempt = 0; attempt < 8; attempt++) {
+                okFor = movable.map(c => {
+                    const own = c.parts ? c.parts.flat() : [];
+                    const f = slots.map(x => free(x, own) && (!c.parts || ([-70, -40, 0, 30].every(o => free(x + o, own)) && !platforms.some(pl => pl[1] < GROUND_Y && !c.parts[0].includes(pl) && pl[0] - 30 < x + 30 && pl[0] + pl[2] + 30 > x - 90))));
+                    return f.some(Boolean) ? f : slots.map(x => x == c.x)
+                });
+                cost = Array.from({ length: m }, () => new Array(slots.length).fill(INF)); from = Array.from({ length: m }, () => new Array(slots.length).fill(-1));
+                for (let k = 0; k < m; k++) for (let a = 0; a < slots.length; a++) {
+                    if (!okFor[k][a]) continue;
+                    if (k == 0) { cost[0][a] = gapCost(slots[a] - first); continue }
+                    for (let b = 0; b < a; b++) { if (cost[k - 1][b] >= INF) continue; const v = cost[k - 1][b] + gapCost(slots[a] - slots[b]); if (v < cost[k][a]) { cost[k][a] = v; from[k][a] = b } }
+                }
+                bestA = -1; bestV = INF;
+                for (let a = 0; a < slots.length; a++) if (m && cost[m - 1][a] < INF) { const v = cost[m - 1][a] + gapCost(last - slots[a]); if (v < bestV) { bestV = v; bestA = a } }
+                if (bestV < 1e9) break;
+                // Abstandsregel nicht einhaltbar: den Hochweg mit dem knappsten Platzangebot zum Bodenobjekt machen und neu rechnen
+                const cand = movable.map((c, k) => ({ c, n: okFor[k].filter(Boolean).length })).filter(o => o.c.parts).sort((a, b) => a.n - b.n)[0];
+                if (!cand) break;
+                toGround(cand.c)
+            }
+            if (bestA >= 0) for (let k = m - 1, a = bestA; k >= 0; k--) {
+                const c = movable[k], x = slots[a], dx = x - c.x;
+                if (c.parts) { c.parts[0].forEach(o => o[0] += dx); c.parts[1].forEach(o => o.x += dx); c.parts[2].forEach(o => o.x += dx); c.parts[3].forEach(o => o.x += dx); c.parts[4].forEach(o => o.x += dx) }
+                c.x = x; a = from[k][a]
+            }
+            collectibles.sort((a, b) => a.x - b.x).forEach((c, k) => c.index = k)
+        }
     }
 
     const spawnFirework = (x, y) => {
@@ -1149,6 +1198,7 @@
             highPattern = highPatterns[levelIndex % highPatterns.length];
         collectibles = collectibleXPositions.map((x, index) => {
             const isHigh = index > 0 && index < bulletCount - 1 && highPattern[index % highPattern.length] == 1;
+            const mark = [platforms.length, crumblers.length, movingPlatforms.length, springs.length, tokens.length];
             if (isHigh) {
                 // Fünf Aufgänge zum hohen Stichpunkt, wechselnd je Level und Position (statt immer derselben Zweierstufe)
                 const top = (px, w) => difficulty >= 2 ? crumblers.push({ x: px, y: 84, w, state: 0, timer: 0 }) : platforms.push([px, 84, w]);
@@ -1164,7 +1214,8 @@
                 x,
                 y: isHigh ? 68 : 132,
                 index,
-                collected: 0
+                collected: 0,
+                parts: isHigh ? [platforms.slice(mark[0]), crumblers.slice(mark[1]), movingPlatforms.slice(mark[2]), springs.slice(mark[3]), tokens.slice(mark[4])] : null
             }
         });
 

@@ -1437,7 +1437,7 @@
             // Kisten und Stromkästen (liegen in den festen Blöcken)
             const acc = (th.accent || th.groundTopColor);
             for (const b of api.state().blocks) {
-                const x = sx(b.x); if (x < -20 || x > 340 || b.broken) continue;
+                const x = sx(b.x); if (x + b.w < -20 || x > 340 || b.broken) continue;
                 if (b.look == "pswitch") {
                     const on = b.sw && b.sw.on;
                     R("#3a3f47", x - 2, b.y + 3, 20, 2); R(on ? "#3ddc84" : "#d52b2b", x, on ? b.y + 2 : b.y, 16, on ? 3 : 4); R("rgba(255,255,255,.35)", x + 2, on ? b.y + 2 : b.y, 12, 1);
@@ -1975,6 +1975,19 @@
 
         return {
             sequence, width, setZones, checkpoints: () => moduleCheckpoints, cups: () => moduleCups, signs: () => moduleSigns, build, update, onRespawn, camera, calm, isReserved, drawBlocks, drawBack, drawFront, drawMover,
+            // Ist x ein freier Bodenplatz für ein Sammelobjekt (kein Rätsel/Set-Piece, keine Schräge, kein Hindernis in der Nähe)?
+            slotOK: x => {
+                const z = zones.find(q => x > q.x - 4 && x < q.x + q.w + 4);
+                if (z && ["setpiece", "puzzle", "height"].includes(z.act)) return false;
+                if (api.state().blocks.some(b => b.x < x + 22 && b.x + b.w > x - 22)) return false;
+                for (const m of mechs) {
+                    if (m.kind == "decor" || m.kind == "bossgim") continue;
+                    const lo = m.path ? m.path[0][0] : m.x0 != null ? m.x0 : m.x != null ? m.x : null, hi = m.path ? m.path[m.path.length - 1][0] : m.x1 != null ? m.x1 : m.x != null ? m.x + (m.w || 0) : null;
+                    if (lo == null) continue;
+                    if (x > Math.min(lo, hi) - 34 && x < Math.max(lo, hi) + 34) return false
+                }
+                return true
+            },
             hasZones: () => zones.length > 0, downhill, pound, bossTick, motif: () => motif(levelIndex),
             hasKit: lvl => !!LEVEL_KITS[lvl],
             balls: () => mechs.filter(m => m.kind == "roller").flatMap(m => m.balls), zipping: () => mechs.some(m => m.kind == "zip" && m.ride),
