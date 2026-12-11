@@ -8,7 +8,7 @@ Willkommen beim (mehr oder weniger) offiziellen Betriebsrundgang durch die Kraft
 
 In **KAI unter Strom** rennst, springst und hüpfst du durch **8 reguläre Level** (plus **vier streng geheime Level** für aufmerksame Spürnasen). Unterwegs sammelst du Items ein, schlürfst Kaffee für die dringend benötigte Motivation, weichst Bürokratie und heißem Dampf aus und verpasst am Ende jedes Levels einem Mini-Boss dein persönliches Feedback.
 
-Jedes reguläre Level erzählt eine kleine Geschichte in Akten: Erst lernst du die **Level-Mechanik** gefahrlos kennen, dann kommt sie zusammen mit Abgründen und Gegnern, es folgt ein **Höhepunkt**, danach ein **Pausenraum** mit Kaffee und Kontrollpunkt, und zuletzt kündigt ein **Vorraum** den Boss an. Dazwischen geht es über Treppen, durch Senken und Kletterschächte, und an manchen Stellen hast du die Wahl zwischen dem riskanten Weg oben (mehr Münzen) und dem sicheren Weg unten (mehr Gegner). Zusätzlich mischen sich **Wetter, Technik oder Schwerkraft** ein.
+Jedes reguläre Level erzählt eine kleine Geschichte in Akten: Erst lernst du die **Level-Mechanik** gefahrlos kennen, dann kommt sie zusammen mit Abgründen und Gegnern, es folgt ein **Höhepunkt**, danach ein **Pausenraum** mit Kaffee und Kontrollpunkt, und zuletzt kündigt ein **Vorraum** den Boss an. Jedes Level hat ein **Leitmotiv**, zum Beispiel Rollfässer, Kisten, Stampfen, Rutschen, Seilrutsche oder Stromkästen. Es wird erst leicht eingeführt, später gesteigert und entscheidet am Ende den Bosskampf. In jedem Level gibt es außerdem eine **Weggabelung**: oben ein riskanter Laufsteg, unten ein Kabelkanal mit Gegnern und einem Geheimversteck. Zusätzlich mischen sich **Wetter, Technik oder Schwerkraft** ein.
 
 ### Die Stationen deiner Schicht
 
@@ -31,18 +31,20 @@ Die **Geheimlevel**: ein Faultierhaus voller kopfüber hängender Faultiere, ein
 | :--- | :--- |
 | `⬅️` / `➡️` oder `A` / `D` | Laufen |
 | `Leertaste` / `⬆️` / `W` | Springen & Doppelsprung |
+| `⬇️` / `S` | Rutschen (beim Laufen) · Stampfen (in der Luft) |
 | `Enter` | Dialoge bestätigen / Schicht starten / Abspann überspringen |
 | `M` | Sound an/aus |
-| Touch-Buttons (`◀` `▶` `▲`) | Mobile Steuerung |
+| Touch-Buttons (`◀` `▶` `▼` `▲`) | Mobile Steuerung |
 
 ### Überlebenstipps für den Betriebsalltag
 
 * **Hausrecht durchsetzen:** Springe Gegnern auf den Kopf. Mit gehaltener Sprungtaste prallst du höher ab. Den **Sicherheitsinspektor** greifst du von hinten an, denn vorn trägt er seinen Vorschriften-Schild.
+* **Rutschen & Stampfen:** Rutschend passt du unter Kabelkanälen und Strahlen durch und räumst Bodengegner ab. Aus der Rutsche springst du weiter. Stampfen zerschlägt brüchige Böden, erzeugt eine Schockwelle und macht Bosse benommen. Harte Landungen in voller Fahrt werden zur Rolle.
 * **Kaffee = Leben:** Kaffeebecher füllen Herzen auf. Nach einem Respawn startest du mit 3 vollen Herzen am letzten Kontrollpunkt.
 * **Takt lesen:** Ventile, Flammen, Plasma und glühende Plattformen warnen erst, dann wird es gefährlich. Schatten am Boden kündigen fallende Lasten an.
 * **Mitfahren:** Wer von Lore, Hoverboard oder Kranhaken abspringt, behält deren Schwung.
 * **Power-ups:** Kaffee-Turbo (`T`), Schutzhelm (`H`), Doppelsprung (`2`), KI-Assistent (`KI`), Daten-Magnet (`M`), Zeitlupe (`Z`), Papierflieger (`P`) und Doppelte Punkte (`x2`).
-* **Augen auf:** In jedem Level gibt es genau **einen Geheimraum** auf einer erhöhten Plattform, dazu einige Easter Eggs. Es lohnt sich, die Schilder zu lesen.
+* **Augen auf:** In jedem Level gibt es einen **Geheimraum** auf einer erhöhten Plattform und **Geheimverstecke** unter brüchigen Deckeln. Dazu kommen einige Easter Eggs. Es lohnt sich, die Schilder zu lesen.
 * **Schwierigkeitsgrade:** **Einfach**, **Mittel** oder **Schwer**. Der beste Endstand je Stufe wird im Browser gespeichert.
 
 ## Starten & Installation

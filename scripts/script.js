@@ -335,7 +335,9 @@
         bannerTimeoutId;
     const inputState = {
             left: 0,
-            right: 0
+            right: 0,
+            down: 0,
+            downTap: 0
         },
         // Liefert das Bodenstück an der X-Position (mit 8px Randpuffer zu Abgründen)
         getGroundSegmentAt = x => groundSegments.find(segment => x >= segment[0] + 8 && x < segment[1] - 8),
@@ -395,7 +397,8 @@
             return c < off ? 0 : c < warn ? 1 : 2
         },
         pendulumPosition = pendulum => { const angle = Math.sin(frameTick * pendulum.speed + pendulum.phase) * .75; return [pendulum.x + Math.sin(angle) * pendulum.len, 16 + Math.cos(angle) * pendulum.len] },
-        overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && player.y < y + h;
+        playerTop = () => player.y + (player.slide > 0 ? 9 : 0),
+        overlaps = (x, y, w, h) => player.x + 10 > x && player.x < x + w && player.y + PLAYER_HEIGHT > y && playerTop() < y + h;
 
     /* ===== Abschnitts-Bausteine (sections.js): Akte, Höhenbausteine, Level-Mechaniken, Set-Pieces ===== */
     // Liefert einen Gegner für Bausteine und Arena-Wellen. role: ground | special | fly | hop
@@ -432,7 +435,7 @@
         bossAlive: () => !!(boss && boss.isAlive), bossActive: () => !!(boss && boss.active), bossName: () => (BOSSES[currentLevelIndex] || ["Boss"])[0],
         theme: () => LEVEL_THEMES[currentLevelIndex], points: n => awardPoints(n),
         state: () => ({ blocks, movingPlatforms, enemies, levelWidth }), killEnemy: e => { if (e.isAlive) { burst(e.x + 6, e.y + 6, ["#ffd84a", "#ff8a1f", "#fff"], 12, 1.8); killEnemy(e) } },
-        input: () => inputState, combo: () => bumpCombo(),
+        input: () => inputState, combo: () => bumpCombo(), boss: () => boss, hurtBoss: label => hurtBoss(label), secret: () => { if (!levelStats.secretModule) { levelStats.secretModule = 1; awardPoints(250); showBanner("Geheimversteck gefunden! +250", 2200); sfx.play("powerup") } },
         rect: (...a) => drawRect(...a), circle: (...a) => drawCircle(...a), get ctx() { return context }
     }) : null;
     const usesSections = levelIndex => !!sections && sections.hasKit(levelIndex);
@@ -762,13 +765,93 @@
     }
 
     // Tötet einen Gegner ohne Stomp (z. B. durch den KI-Assistenten)
-    function killEnemy(enemy) {
+    function killEnemy(enemy, silentPoints) {
         sfx.play("enemyDie", enemy.x);
         enemy.isAlive = 0;
         addDeath(enemy);
         if (enemy.type.splitsOnDeath) spawnSplitChildren(enemy);
+        if (silentPoints) return;
         const points = awardPoints(enemy.type.points || 100);
         spawnFloatingText(enemy.x, enemy.y - 10, "+" + points + " Pkt.")
+    }
+
+    /* ===== Neue Bewegungen: Rutschen, Abrollen, Bodenstampfer ===== */
+    // Über dem geduckten Kai ist kein Platz zum Aufstehen (niedrige Durchgänge)
+    function blockedAbove() {
+        return blocks.some(b => !b.open && player.x + 10 > b.x && player.x < b.x + b.w && b.y + b.h > player.y && b.y + b.h <= player.y + 10)
+    }
+    function updateMoves(wasOnGround, moveInput) {
+        const tap = inputState.downTap > 0;
+        if (inputState.downTap > 0) inputState.downTap--;
+        if (wasOnGround && player.pound) player.pound = 0;
+        // Rutschen: am Boden in Bewegung „runter“ drücken
+        if (wasOnGround && tap && !player.slide && (Math.abs(player.vx) > .8 || moveInput)) {
+            player.slide = 30; player.slideDir = moveInput || (player.vx > 0 ? 1 : -1); player.roll = 0; inputState.downTap = 0;
+            sfx.play("slide", player.x); burst(player.x + 5, player.y + PLAYER_HEIGHT, ["#d8d0c0", "#9aa0a8"], 6, .9)
+        }
+        // Bodenstampfer: in der Luft „runter“
+        else if (!wasOnGround && tap && !player.pound) {
+            player.pound = 1; player.slide = 0; player.vy = 0; inputState.downTap = 0;
+            sfx.play("poundStart", player.x)
+        }
+        if (player.slide > 0) {
+            if (moveInput && moveInput != player.slideDir && player.slide < 22) player.slideDir = moveInput;
+            const downhill = sections && sections.downhill(player.slideDir);
+            if (downhill && inputState.down) player.slide = Math.max(player.slide, 8);
+            player.slide--;
+            if (player.slide <= 0 && blockedAbove()) player.slide = 1; // unter niedrigen Durchgängen geduckt bleiben
+            if (player.slide <= 0) player.roll = 0;
+            const speed = player.roll ? Math.max(1.7, Math.abs(player.vx)) : 1.3 + Math.min(1.7, player.slide / 30 * 1.9) + (downhill ? .9 : 0);
+            player.vx = player.slideDir * speed;
+            player.direction = player.slideDir;
+            if (wasOnGround && frameTick % 3 == 0) burst(player.x + 5 - player.slideDir * 4, player.y + PLAYER_HEIGHT - 1, ["#d8d0c0", "#9aa0a8"], 1, .5)
+        }
+    }
+    function afterLanding(wasOnGround, impactVy) {
+        if (!player.onGround) return;
+        if (player.pound) {
+            player.pound = 0;
+            fx.shake = 7; fx.hitStop = 3;
+            sfx.play("pound", player.x);
+            const cx = player.x + 5, feet = player.y + PLAYER_HEIGHT;
+            burst(cx, feet, ["#ffffff", "#d8d0c0", "#ffd84a"], 18, 2.2);
+            for (const enemy of enemies)
+                if (enemy.isAlive && !enemy.hanging && !enemy.type.canFly && Math.abs(enemy.x + 8 - cx) < 48 && Math.abs(enemy.y + 16 - feet) < 14) {
+                    bumpCombo();
+                    const points = awardPoints((enemy.type.points || 100) * Math.min(5, fx.combo));
+                    killEnemy(enemy, 1); spawnFloatingText(enemy.x, enemy.y - 12, "Schockwelle! +" + points)
+                }
+            for (const crumbler of crumblers) if (crumbler.state < 2 && Math.abs(crumbler.y - feet) < 2 && crumbler.x < cx + 10 && crumbler.x + crumbler.w > cx - 10) { crumbler.state = 2; crumbler.timer = 0 }
+            if (boss && boss.isAlive && boss.active && Math.abs(boss.x + boss.w / 2 - cx) < 60 && boss.y + boss.h >= feet - 4) { boss.stun = Math.max(boss.stun || 0, 110); spawnFloatingText(boss.x, boss.y - 12, "Benommen!") }
+            if (sections) sections.pound(cx, feet);
+            return
+        }
+        // Abrollen: harte Landung in voller Fahrt wird zur Rolle, die Geschwindigkeit bleibt erhalten
+        if (!wasOnGround && impactVy > 4.4 && Math.abs(player.vx) > 1.2 && !player.slide) {
+            player.slide = 16; player.roll = 1; player.slideDir = player.vx > 0 ? 1 : -1;
+            sfx.play("roll", player.x)
+        }
+    }
+    // Schaden am Boss (Stampfer, Kiste, zurückgerolltes Fass …): gleiche Wirkung wie ein Stomp
+    function hurtBoss(label) {
+        if (!boss || !boss.isAlive || boss.inv > 0) return 0;
+        boss.hp--;
+        sfx.play("bossHit");
+        boss.inv = 45;
+        bumpCombo();
+        fx.hitStop = 5;
+        fx.shake = 6;
+        burst(boss.x + boss.w / 2, boss.y + 6, [BOSSES[currentLevelIndex][3], "#fff"], 12, 2);
+        if (boss.hp < 1) {
+            boss.isAlive = 0;
+            sfx.play("bossDefeat");
+            const points = awardPoints(500 * Math.min(5, Math.max(1, fx.combo)));
+            fx.shake = 14;
+            burst(boss.x + boss.w / 2, boss.y + boss.h / 2, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
+            spawnFloatingText(boss.x, boss.y - 14, "+" + points + " Pkt.");
+            showBanner(getBossLabel(currentLevelIndex) + " besiegt! Die Tür ist frei.", 2500)
+        } else spawnFloatingText(boss.x, boss.y - 10, label || "Autsch!");
+        return 1
     }
 
     // Aktualisiert Mini-Boss, Mechaniken, Power-ups, NPCs und Effekte (wird von updateGame aufgerufen)
@@ -839,6 +922,12 @@
                     sfx.play("gust");
                     spawnFloatingText(player.x - 20, player.y - 26, "Hitzewelle!")
                 }
+                if (sections) sections.bossTick(boss, phase);
+                if (boss.stun > 0) {
+                    boss.stun--;
+                    boss.vy += .25; boss.y = Math.min(GROUND_Y - boss.h, boss.y + boss.vy); if (boss.y >= GROUND_Y - boss.h) boss.vy = 0;
+                    if (frameTick % 8 == 0) burst(boss.x + boss.w / 2, boss.y - 4, ["#ffd84a", "#fff"], 1, .6)
+                } else {
                 boss.dir = player.x + 5 < boss.x + boss.w / 2 ? -1 : 1;
                 boss.x = Math.max(boss.minX, Math.min(boss.maxX, boss.x + boss.dir * (.4 + .3 * phase) * diff.enemySpeedMult * getSlowFactor()));
                 boss.vy += .25;
@@ -853,26 +942,21 @@
                     sfx.play("bossShot", boss.x);
                     for (const vy of phase == 3 ? [-2.4, -1.4, -.4] : [-1.4]) bossShots.push({ x: boss.x + boss.w / 2, y: boss.y + boss.h * .3, vx: boss.dir * (1.2 + .3 * phase) * diff.projectileSpeedMult, vy })
                 }
+                }
                 if (boss.inv > 0) boss.inv--;
                 else if (overlaps(boss.x + 2, boss.y + 2, boss.w - 4, boss.h - 2)) {
                     if (player.vy > 0 && previousBottom <= boss.y + 10) {
-                        boss.hp--;
-                        sfx.play("bossHit");
-                        boss.inv = 45;
+                        const pounded = player.pound;
+                        player.pound = 0;
+                        boss.wasStunned = boss.stun > 0;
+                        if (boss.armored && !pounded) { sfx.play("locked", boss.x); spawnFloatingText(boss.x, boss.y - 10, "Gepanzert! Stampfen!"); boss.inv = 20 }
+                        else {
+                            hurtBoss(pounded ? "Volltreffer!" : "Autsch!");
+                            if (pounded && boss.isAlive && boss.wasStunned && boss.motif != "pound") { boss.inv = 0; hurtBoss("Doppelt!") } // Stampfer auf einen benommenen Boss zählt doppelt
+                        }
                         player.vy = jumpHeld ? -BOSS_STOMP_BOUNCE_HELD : -BOSS_STOMP_BOUNCE;
-                        bumpCombo();
-                        fx.hitStop = 5;
-                        fx.shake = 6;
-                        burst(boss.x + boss.w / 2, boss.y + 6, [BOSSES[currentLevelIndex][3], "#fff"], 12, 2);
-                        if (boss.hp < 1) {
-                            boss.isAlive = 0;
-                            sfx.play("bossDefeat");
-                            const points = awardPoints(500 * Math.min(5, Math.max(1, fx.combo)));
-                            fx.shake = 14;
-                            burst(boss.x + boss.w / 2, boss.y + boss.h / 2, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
-                            spawnFloatingText(boss.x, boss.y - 14, "+" + points + " Pkt.");
-                            showBanner(getBossLabel(currentLevelIndex) + " besiegt! Die Tür ist frei.", 2500)
-                        } else spawnFloatingText(boss.x, boss.y - 10, "Autsch!")
+                    } else if (player.slide > 0 && (boss.stun > 0 || boss.tired > 0)) { // Rutschtritt gegen benommene oder erschöpfte Bosse
+                        hurtBoss("Rutschtritt!"); player.slide = 0; player.vx = -player.slideDir * 2; player.vy = -2.5
                     } else damagePlayer()
                 }
             }
@@ -1609,6 +1693,7 @@
         player.vx = 0;
         player.riding = null;
         player.carryX = 0;
+        player.slide = 0; player.pound = 0; player.roll = 0;
         if (sections) sections.onRespawn(activeCheckpointX);
         jumpBufferFrames = 0;
         coyoteFrames = 0;
@@ -1682,14 +1767,16 @@
         player.vx += Math.max(-accelRate, Math.min(accelRate, targetVx - player.vx));
         if (moveInput == 0 && Math.abs(player.vx) < .05) player.vx = 0;
         if (moveInput) player.direction = moveInput > 0 ? 1 : -1;
+        updateMoves(wasOnGround, moveInput);
         // Kamera-Vorausschau: schaut in Blickrichtung, beim Laufen weiter; weich geglättet, damit Richtungswechsel nicht ruckeln
         const lookTarget = player.direction * Math.min(CAMERA_LOOK_MAX, CAMERA_LOOK_AHEAD * Math.max(CAMERA_LOOK_STANDING, Math.abs(player.vx) / 1.7));
         cameraLook += (lookTarget - cameraLook) * CAMERA_LOOK_SMOOTH;
 
         if (jumpBufferFrames > 0) {
             jumpBufferFrames--;
-            if (wasOnGround || (coyoteFrames > 0 && player.vy >= 0)) {
+            if ((wasOnGround || (coyoteFrames > 0 && player.vy >= 0)) && !(player.slide > 0 && blockedAbove())) {
                 player.vy = -5.4;
+                if (player.slide > 0) { player.slide = 0; player.roll = 0; player.vx = player.slideDir * Math.max(Math.abs(player.vx), 2.2) } // Weitsprung aus der Rutsche
                 // Absprung von einer Lore/einem Hoverboard/Kranhaken: Kai behält dessen Fahrt (sonst bleibt er in der Luft zurück)
                 player.carryX = lastRide && lastRide.carry && wasOnGround ? lastRide.dx : 0;
                 coyoteFrames = 0;
@@ -1707,7 +1794,8 @@
 
         const inAntigrav = antigrav.some(zone => player.x + 5 > zone.x && player.x + 5 < zone.x + zone.w);
         player.vy = Math.min(inAntigrav ? 2 : events.lowGrav > 0 ? 3.2 : 6, player.vy + (inAntigrav ? .13 : events.lowGrav > 0 ? .15 : .28));
-        if (powers.glide > 0 && player.vy > 1.2) player.vy = 1.2; // Papierflieger: langsames Gleiten
+        if (powers.glide > 0 && player.vy > 1.2 && !player.pound) player.vy = 1.2; // Papierflieger: langsames Gleiten
+        if (player.pound) { player.vy = 7; player.vx = 0 }
         for (const vent of steamVents)
             if (ventState(vent) == 2 && player.x + 10 > vent.x && player.x < vent.x + 18 && player.y + PLAYER_HEIGHT > 68) { player.vy = Math.max(-2.6, player.vy - .55); player.usedDouble = 0 }
         let push = (getWindPush() + getSwayPush()) * (wasOnGround ? .5 : 1);
@@ -1717,7 +1805,7 @@
         player.x = Math.max(0, Math.min(levelWidth - 10, player.x + player.vx + push + (player.carryX || 0)));
         // Feste Blöcke (Treppen, Schachtwände, Tore) blockieren seitlich
         for (const block of blocks) {
-            if (block.open || player.y + PLAYER_HEIGHT <= block.y + .5 || player.y >= block.y + block.h - .5 || player.x + 10 <= block.x || player.x >= block.x + block.w) continue;
+            if (block.open || player.y + PLAYER_HEIGHT <= block.y + .5 || playerTop() >= block.y + block.h - .5 || player.x + 10 <= block.x || player.x >= block.x + block.w) continue;
             if (previousX + 10 <= block.x + 1) player.x = block.x - 10;
             else if (previousX >= block.x + block.w - 1) player.x = block.x + block.w;
             else if (player.x + 5 < block.x + block.w / 2) player.x = block.x - 10;
@@ -1777,6 +1865,7 @@
                 if (!block.open && player.x + 10 > block.x && player.x < block.x + block.w && previousTop >= block.y + block.h - .5 && player.y < block.y + block.h) { player.y = block.y + block.h; player.vy = 0; if (block.onBump) block.onBump(block) }
         if (player.onGround) player.carryX = 0;
         if (sections) sections.update();
+        afterLanding(wasOnGround, impactVy);
 
         if (player.stand && player.stand[3] == "bounce") {
             player.vy = -7.2;
@@ -1894,7 +1983,13 @@
                 enemy.invulnerableTimer--;
                 continue
             }
-            if (player.x + 10 > enemy.x + 2 && player.x < enemy.x + width - 2 && player.y + PLAYER_HEIGHT > enemy.y + 2 && player.y < enemy.y + height - 2) {
+            if (player.x + 10 > enemy.x + 2 && player.x < enemy.x + width - 2 && player.y + PLAYER_HEIGHT > enemy.y + 2 && playerTop() < enemy.y + height - 2) {
+                if (player.slide > 0 && !enemyType.canFly && !enemyType.frontShield) { // Rutschtritt
+                    bumpCombo();
+                    const gainedPoints = awardPoints((enemyType.points || 100) * Math.min(5, fx.combo));
+                    killEnemy(enemy, 1); spawnFloatingText(enemy.x, enemy.y - 12, "Rutschtritt! +" + gainedPoints);
+                    fx.shake = 2; continue
+                }
                 if (player.vy > 0 && previousBottom <= enemy.y + 7) {
                     const isFrontHit = enemyType.frontShield && (
                         (enemy.direction > 0 && playerCenterX >= centerX - 1) ||
@@ -2050,7 +2145,7 @@
         const all = tokens.concat(...secretRooms.map(room => room.tokens || [])),
             coins = all.filter(t => t.collected).length,
             coinShare = all.length ? coins / all.length : 1,
-            secret = secretRooms.some(room => room.discovered),
+            secret = secretRooms.some(room => room.discovered) || !!levelStats.secretModule,
             badges = [
                 { label: "Sammler", detail: coins + "/" + all.length + " Münzen", ok: coinShare >= .8 },
                 { label: "Unversehrt", detail: levelStats.hits + " Treffer", ok: levelStats.hits <= (getDiff().startHearts > 3 ? 1 : 0) + (currentDifficultyKey == "schwer" ? 1 : 0) },
@@ -3267,7 +3362,27 @@
                 idleOffsetY = Math.sin(frameTick / 18) > 0.65 ? -0.5 : 0;
             }
             drawShadow(player.x + 4 - cameraX, player.y + PLAYER_HEIGHT, 12);
-            drawSprite(currentSprite, PLAYER_PALETTE, player.x - PLAYER_SPRITE.padX - cameraX, player.y - PLAYER_SPRITE.padTop + idleOffsetY, 1, player.direction < 0);
+            const spriteX = player.x - PLAYER_SPRITE.padX - cameraX, spriteY = player.y - PLAYER_SPRITE.padTop + idleOffsetY;
+            if (player.slide > 0 || player.pound) {
+                // Rutschen: flach gedrückt; Abrollen: Drehung um die Körpermitte; Stampfer: gestreckt mit Speedlines
+                const cx = player.x + 5 - cameraX, cy = player.y + PLAYER_HEIGHT;
+                context.save();
+                if (player.pound) {
+                    context.translate(cx, cy - 8); context.scale(.85, 1.15); context.translate(-cx, -(cy - 8));
+                    drawSprite(PLAYER_FRAME_JUMP, PLAYER_PALETTE, spriteX, spriteY, 1, player.direction < 0);
+                    context.restore();
+                    for (let k = 0; k < 3; k++) drawRect("rgba(255,255,255,.6)", cx - 6 + k * 5, player.y - 10 - (frameTick * 3 + k * 5) % 10, 1, 6)
+                } else if (player.roll) {
+                    const angle = (16 - player.slide) / 16 * Math.PI * 2 * player.slideDir;
+                    context.translate(cx, cy - 6); context.rotate(angle); context.scale(.75, .75); context.translate(-cx, -(cy - 8));
+                    drawSprite(PLAYER_FRAME_JUMP, PLAYER_PALETTE, spriteX, spriteY, 1, player.direction < 0);
+                    context.restore()
+                } else {
+                    context.translate(cx, cy); context.scale(1.15, .5); context.translate(-cx, -cy);
+                    drawSprite(PLAYER_FRAME_JUMP, PLAYER_PALETTE, spriteX, spriteY, 1, player.direction < 0);
+                    context.restore()
+                }
+            } else drawSprite(currentSprite, PLAYER_PALETTE, spriteX, spriteY, 1, player.direction < 0);
         }
 
         if (sections) sections.drawFront(cameraX);
@@ -3324,6 +3439,7 @@
         }
         if (keyCode == "ArrowLeft" || keyCode == "KeyA") inputState.left = 1;
         if (keyCode == "ArrowRight" || keyCode == "KeyD") inputState.right = 1;
+        if ((keyCode == "ArrowDown" || keyCode == "KeyS") && !inputState.down) { inputState.down = 1; inputState.downTap = 6 }
         if (keyCode == "ArrowUp" || keyCode == "KeyW" || keyCode == "Space") {
             jumpBufferFrames = 8;
             jumpHeld = 1;
@@ -3336,6 +3452,7 @@
         const keyCode = event.code;
         if (keyCode == "ArrowLeft" || keyCode == "KeyA") inputState.left = 0;
         if (keyCode == "ArrowRight" || keyCode == "KeyD") inputState.right = 0;
+        if (keyCode == "ArrowDown" || keyCode == "KeyS") inputState.down = 0;
         if (keyCode == "ArrowUp" || keyCode == "KeyW" || keyCode == "Space") jumpHeld = 0
     });
 
@@ -3347,6 +3464,15 @@
         };
         ["pointerup", "pointerleave", "pointercancel"].forEach(eventName => button.addEventListener(eventName, () => onStateChange(0)))
     };
+    // Touch: Runter-Knopf (Rutschen / Stampfen) wird neben dem Sprungknopf ergänzt, falls die Seite ihn nicht mitbringt
+    if (!querySelector("#bs") && querySelector("#bj")) {
+        const jumpButton = querySelector("#bj"), downButton = jumpButton.cloneNode(false);
+        downButton.id = "bs";
+        downButton.textContent = "▼";
+        downButton.title = "Rutschen (am Boden) / Stampfen (in der Luft)";
+        jumpButton.parentNode.insertBefore(downButton, jumpButton);
+    }
+    if (querySelector("#bs")) bindHoldButton("#bs", isPressed => { if (isPressed && !inputState.down) inputState.downTap = 6; inputState.down = isPressed });
     bindHoldButton("#bl", isPressed => inputState.left = isPressed);
     bindHoldButton("#br", isPressed => inputState.right = isPressed);
     bindHoldButton("#bj", isPressed => {
