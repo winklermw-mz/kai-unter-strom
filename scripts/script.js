@@ -432,6 +432,7 @@
         bossAlive: () => !!(boss && boss.isAlive), bossActive: () => !!(boss && boss.active), bossName: () => (BOSSES[currentLevelIndex] || ["Boss"])[0],
         theme: () => LEVEL_THEMES[currentLevelIndex], points: n => awardPoints(n),
         state: () => ({ blocks, movingPlatforms, enemies, levelWidth }), killEnemy: e => { if (e.isAlive) { burst(e.x + 6, e.y + 6, ["#ffd84a", "#ff8a1f", "#fff"], 12, 1.8); killEnemy(e) } },
+        input: () => inputState, combo: () => bumpCombo(),
         rect: (...a) => drawRect(...a), circle: (...a) => drawCircle(...a), get ctx() { return context }
     }) : null;
     const usesSections = levelIndex => !!sections && sections.hasKit(levelIndex);
@@ -474,7 +475,7 @@
         // Schnittstellen suchen: gleichmäßig verteilt, Boss-Vorraum direkt vor der Arena
         const cuts = [], last = seq.length - 1;
         seq.forEach((id, i) => {
-            const lo = (cuts.length ? cuts[cuts.length - 1].at : 360) + 160,
+            const lo = Math.min(baseWidth - 440, (cuts.length ? cuts[cuts.length - 1].at : 360) + 160),
                 target = i == last ? baseWidth - 440 : 420 + (baseWidth - 1000) * (i + .5) / last;
             for (let off = 0; off <= 900; off += TILE_SIZE) {
                 const cands = i == last ? [target - off] : [target + off, target - off];
@@ -899,7 +900,7 @@
         let bulletCount = Math.floor(PILLARS[levelIndex].bullets * DIFFICULTIES[currentDifficultyKey].bulletMult);
         
         // Mit Abschnitts-Bausteinen ist das prozedurale Füllmaterial kürzer; die Bausteine kommen anschließend hinzu
-        levelWidth = usesSections(levelIndex) ? 420 + bulletCount * 200 : 1500 + bulletCount * 420;
+        levelWidth = usesSections(levelIndex) ? Math.max(2200, 1200 + bulletCount * 110) : 1500 + bulletCount * 420;
         enemyProjectiles = [];
         blocks = [];
         if (sections) sections.reset();
@@ -1773,7 +1774,7 @@
 
         if (player.vy < 0)
             for (const block of blocks)
-                if (!block.open && player.x + 10 > block.x && player.x < block.x + block.w && previousTop >= block.y + block.h - .5 && player.y < block.y + block.h) { player.y = block.y + block.h; player.vy = 0 }
+                if (!block.open && player.x + 10 > block.x && player.x < block.x + block.w && previousTop >= block.y + block.h - .5 && player.y < block.y + block.h) { player.y = block.y + block.h; player.vy = 0; if (block.onBump) block.onBump(block) }
         if (player.onGround) player.carryX = 0;
         if (sections) sections.update();
 
