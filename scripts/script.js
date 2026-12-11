@@ -519,8 +519,14 @@
             if (boss) { boss.x += w; boss.minX += w; boss.maxX += w }
         }
         let shift = 0;
-        const zoneList = cuts.map(c => { const z = { id: c.id, x: c.at + shift }; shift += sections.width(c.id); return z });
+        const zoneList = cuts.flatMap(c => c.id.split("+").map(id => { const z = { id, x: c.at + shift }; shift += sections.width(id); return z }));
         levelWidth = baseWidth + shift;
+        // Die Boss-Arena (letzte 440 px) bleibt frei von Hochweg-Plattformen und Gegnern darauf
+        {
+            const arenaX = levelWidth - 440;
+            platforms = platforms.filter(pl => pl[1] >= GROUND_Y || pl[0] + pl[2] < arenaX);
+            enemies = enemies.filter(e => !(e.floor && e.x > arenaX))
+        }
         sections.setZones(zoneList, levelIndex);
         // Abgründe der Bausteine übernehmen, Boden neu aufbauen
         sections.zones().forEach(z => z.pits.forEach(p => gaps.push([p[0], p[1]])));
@@ -984,7 +990,7 @@
         let bulletCount = Math.floor(PILLARS[levelIndex].bullets * DIFFICULTIES[currentDifficultyKey].bulletMult);
         
         // Mit Abschnitts-Bausteinen ist das prozedurale Füllmaterial kürzer; die Bausteine kommen anschließend hinzu
-        levelWidth = usesSections(levelIndex) ? Math.max(2200, 1200 + bulletCount * 110) : 1500 + bulletCount * 420;
+        levelWidth = usesSections(levelIndex) ? Math.max(1800, 800 + bulletCount * 110) : 1500 + bulletCount * 420;
         enemyProjectiles = [];
         blocks = [];
         if (sections) sections.reset();

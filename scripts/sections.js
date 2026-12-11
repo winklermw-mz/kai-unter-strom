@@ -231,6 +231,196 @@
             B.cache(400)
         } });
 
+
+        /* ===================== Rätsel: je Level eine eigene Schalterlogik ===================== */
+        // 0 · Kohlenkiste: Die Kiste steht oben auf der Rampe und muss über die Kante auf die Platte fallen
+        def("puz_drop", { act: "puzzle", w: 400, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · KISTE AUF DIE PLATTE");
+            B.block(100, 90, 120, 18, "terrain"); B.plat(66, 120, 24); B.plat(232, 120, 24);
+            B.crate(104, 60, 90); B.toks(150, 76, 3, 16);
+            const plate = B.plate(76, 32), gate = B.gate(320);
+            B.lock(gate, () => plate.on);
+            B.toks(340, 132, 3, 16)
+        } });
+        // 1 · Zwei Platten: Eine hält die Kiste, die andere startet den Sprint zum Tor
+        def("puz_two", { act: "puzzle", w: 420, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · BEIDE PLATTEN");
+            const a = B.plate(80, 32); B.crate(150, 20);
+            const b = B.plate(210, 32), gate = B.gate(330);
+            B.lock(gate, () => a.on && b.on, 70);
+            B.lamps(316, 22, [() => a.on, () => b.on]);
+            B.toks(250, 120, 3, 16); B.toks(350, 132, 3, 16)
+        } });
+        // 2 · Stampfschalter: oben auf dem Turm drücken, dann rutschend zum Tor
+        def("puz_pound", { act: "puzzle", w: 420, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · SCHALTER STAMPFEN");
+            B.slope(20, GY, 110, 77); B.block(110, 80, 60, null, "terrain");
+            const sw = B.pswitch(130, 80, 190), gate = B.gate(330);
+            B.lock(gate, () => sw.on);
+            B.duct(230, 50); B.toks(236, 140, 3, 14); B.toks(350, 132, 3, 16)
+        } });
+        // 3 · Rutsch-Sprint: Die Platte gibt das Tor nur kurz frei – laufend zu langsam, rutschend schnell genug
+        def("puz_sprint", { act: "puzzle", w: 400, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · ZU WEIT ZUM LAUFEN?");
+            const plate = B.plate(30, 32), gate = B.gate(250);
+            B.lock(gate, () => plate.on, 92);
+            B.duct(130, 50); B.toks(70, 140, 6, 26); B.toks(280, 132, 4, 16)
+        } });
+        // 4 · Sicherung holen: Aufwind nach oben, Zelle greifen, per Seil über den Abgrund und einsetzen
+        def("puz_cell", { act: "puzzle", w: 480, pits: [[150, 300]], build: (B, z) => {
+            B.sign(-6, "RÄTSEL · ZELLE ZUM SCHALTKASTEN");
+            B.updraft(30, 30, 50, z.level == 4 ? "gust" : "fan"); B.plat(66, 60, 70); B.cell(100, 60);
+            B.zip(128, 50, 312, 106);
+            const gate = B.gate(410); let ok = 0;
+            B.socket(370, 1, () => { ok = 1 }); B.lock(gate, () => ok);
+            B.toks(420, 132, 3, 16)
+        } });
+        // 5 · Schaltfolge: Die Lampen über dem Tor zeigen die Reihenfolge; falsch gedrückt = alles zurück
+        def("puz_order", { act: "puzzle", w: 400, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · REIHENFOLGE BEACHTEN");
+            const order = [[1, 2, 0], [2, 0, 1], [0, 2, 1]][z.level % 3], boxes = [];
+            let pos = 0;
+            const hit = bb => {
+                if (pos >= 3 || bb.lit) return;
+                if (boxes[order[pos]] == bb) { bb.lit = 1; pos++; api.text(bb.x, bb.y - 10, pos + ".") }
+                else { boxes.forEach(q => q.lit = 0); pos = 0; api.sfx("locked", bb.x); api.text(bb.x - 10, bb.y - 10, "Falsch!") }
+            };
+            [80, 140, 200].forEach((dx, k) => boxes.push(B.sbox(dx, 96, hit, "" + (k + 1))));
+            const gate = B.gate(310);
+            B.lock(gate, () => pos >= 3);
+            B.lamps(296, 22, [0, 1, 2].map(k => () => (api.frame() >> 5) % 4 == k ? 1 : 0));
+            B.sign(250, "FOLGE: " + order.map(k => k + 1).join(" › "));
+            B.enemy("ground", 140, 50, GY); B.toks(330, 132, 3, 16)
+        } });
+        // 6 · Drei Akkuzellen: eine im Kanal, eine oben, eine unter dem Bröckeldeckel
+        def("puz_cells", { act: "puzzle", w: 540, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · DREI ZELLEN EINSETZEN");
+            B.duct(60, 70); B.cell(96, GY);
+            B.plat(160, 116, 30); B.plat(200, 90, 40); B.cell(220, 90);
+            B.block(270, 110, 10, null, "terrain"); B.block(350, 110, 10, null, "terrain"); B.cracked(280, 110, 70, 10); B.cell(316, GY);
+            const gate = B.gate(480); let ok = 0;
+            B.socket(440, 3, () => { ok = 1 }); B.lock(gate, () => ok);
+            B.enemy("ground", 400, 20, GY); B.toks(490, 132, 2, 16)
+        } });
+        // 7 · Plasma-Schleuse: Jeder Kasten schaltet ein Feld ab – und das andere wieder ein
+        def("puz_lock", { act: "puzzle", w: 400, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · SCHLEUSE");
+            const st = [0, 0], a = B.pulse({ x: 151, y: 0, w: 6, h: GY, period: 0, look: "efence" }), b = B.pulse({ x: 291, y: 0, w: 6, h: GY, period: 0, look: "efence" });
+            B.lock(B.gate(150), () => st[0]); B.lock(B.gate(290), () => st[1]);
+            const boxes = [];
+            boxes.push(B.sbox(100, 96, bb => { st[0] = 1; st[1] = 0; a.off = 1; b.off = 0; boxes.forEach(q => q.lit = q == bb ? 1 : 0); api.text(bb.x - 10, bb.y - 10, "Tor 1 auf, Tor 2 zu") }, "1"));
+            boxes.push(B.sbox(230, 96, bb => { st[1] = 1; st[0] = 0; b.off = 1; a.off = 0; boxes.forEach(q => q.lit = q == bb ? 1 : 0); api.text(bb.x - 10, bb.y - 10, "Tor 2 auf, Tor 1 zu") }, "2"));
+            B.toks(190, 120, 3, 14); B.toks(320, 132, 3, 16)
+        } });
+        // 8 · Abrissbirne: Der Kasten lässt eine Kugel die Rampe hinabrollen, die die Bretterwand durchschlägt
+        def("puz_ball", { act: "puzzle", w: 420, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · WAND DURCHBRECHEN");
+            B.plat(4, 116, 30); B.block(40, 80, 100, null, "terrain"); B.slope(140, 77, 240, GY);
+            const r = B.roller([[100, 80], [140, 80], [240, GY], [400, GY]], 999, 0); r.manual = 1;
+            B.sbox(48, 32, bb => { if (!r.balls.length) { r.balls.push({ x: B.X(100), vx: 0, spin: 0 }); bb.lit = 1; api.text(bb.x, bb.y - 10, "Rollt!") } });
+            B.cracked(280, 20, 14, 130);
+            B.toks(60, 66, 3, 16); B.toks(320, 132, 4, 16)
+        } });
+        // 9 · Demo-Zug: Ein Gegner läuft über die Platte – in diesem Moment die Kiste durchs Tor, dann als Tritt zum Kasten
+        def("puz_demo", { act: "puzzle", w: 440, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · WARTEN, SCHIEBEN, KLETTERN");
+            B.enemy("ground", 60, 40, GY); const plate = B.plate(70, 30);
+            B.crate(140, 100); const g1 = B.gate(176); B.lock(g1, () => plate.on, 150);
+            const g2 = B.gate(370); let ok = 0;
+            B.sbox(262, 60, bb => { ok = 1; bb.lit = 1 }); B.lock(g2, () => ok);
+            B.toks(200, 132, 3, 16); B.toks(390, 132, 3, 16)
+        } });
+        // 10 · Eiskeller: Durch den Deckel stampfen, unten die Platte drücken, schnell wieder hinaus
+        def("puz_cellar", { act: "puzzle", w: 420, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · DER SCHALTER IST IM KELLER");
+            B.block(60, 110, 10, null, "terrain"); B.block(150, 110, 10, null, "terrain"); B.cracked(70, 110, 80, 10);
+            const plate = B.plate(94, 32), gate = B.gate(320);
+            B.lock(gate, () => plate.on, 200);
+            B.block(190, 110, 10, null, "terrain"); B.block(260, 110, 10, null, "terrain"); B.cracked(200, 110, 60, 10); B.toks(210, 136, 3, 16);
+            B.toks(340, 132, 3, 16)
+        } });
+        // 11 · Schalterlogik: Jeder Kasten schaltet mehrere Tore um
+        def("puz_toggle", { act: "puzzle", w: 420, build: (B, z) => {
+            B.sign(-6, "RÄTSEL · JEDER KASTEN SCHALTET MEHRERE TORE");
+            const gates = [B.gate(270), B.gate(300), B.gate(330)], st = [0, 0, 0];
+            gates.forEach((g, k) => B.lock(g, () => st[k]));
+            const sets = [[0, 1], [1, 2], [2]];
+            [70, 130, 190].forEach((dx, k) => B.sbox(dx, 96, bb => { sets[k].forEach(i => st[i] ^= 1); bb.lit ^= 1 }, "ABC"[k]));
+            B.lamps(262, 22, [0, 1, 2].map(k => () => st[k]));
+            B.toks(350, 132, 3, 16)
+        } });
+
+        /* ===================== Weggabelung: zwei weitere Formen ===================== */
+        // Oben die Seilrutsche, unten ein langer Kanal mit Gegnern und Versteck
+        def("fork2", { act: "play", w: 520, build: (B, z) => {
+            B.sign(-6, "SEIL ODER KANAL?");
+            B.plat(30, 112, 30); B.plat(70, 80, 46);
+            B.zip(110, 66, 340, 108);
+            for (let k = 0; k < 6; k++) B.tok(140 + k * 34, Math.round(66 + 42 * (30 + k * 34) / 230) + 12);
+            B.duct(150, 120, 112); B.toks(160, 140, 5, 22); B.enemy("ground", 300, 20, GY);
+            B.enemy("fly", 240, 60); B.cache(390)
+        } });
+        // Oben Trittsteine mit Kästen, unten rollt es von vorn
+        def("fork3", { act: "play", w: 520, build: (B, z) => {
+            B.sign(-6, "KÄSTEN ODER ROLLBAHN?");
+            B.plat(20, 120, 30); B.plat(60, 98, 30); B.plat(100, 86, 120); B.crumb(224, 86, 30); B.plat(258, 92, 90);
+            B.box(120, 40); B.box(160, 40, "pickup"); B.box(200, 40); B.enemy("ground", 160, 40, 86);
+            B.roller([[370, GY], [-20, GY]], 170, 0);
+            B.toks(40, 136, 5, 50); B.cache(390, "coins")
+        } });
+
+        /* ===================== Zwischenstücke: kurze, verschiedene Passagen ===================== */
+        def("i_hills", { act: "play", w: 260, build: (B, z) => {
+            B.slope(10, GY, 60, 117); B.slope(60, 117, 110, GY); B.slope(140, GY, 190, 111); B.slope(190, 111, 240, GY);
+            B.toks(118, 136, 2, 12); B.toks(52, 104, 2, 14); B.toks(182, 98, 2, 14); B.enemy("fly", 125, 60)
+        } });
+        def("i_dive", { act: "play", w: 300, pits: [[136, 198]], build: (B, z) => {
+            B.sign(-6, "ANLAUF!"); B.slope(20, GY, 100, 115); B.block(100, 118, 36, null, "terrain");
+            B.arc(140, 92, 4, 18, 14); B.enemy("ground", 260, 20, GY)
+        } });
+        def("i_ducts", { act: "play", w: 320, build: (B, z) => {
+            B.duct(40, 40); B.block(120, 130, 12, 20, "wall"); B.duct(170, 50); B.block(260, 126, 12, 24, "wall");
+            B.toks(46, 140, 2, 16); B.toks(176, 140, 3, 16); B.tok(126, 110); B.tok(266, 106)
+        } });
+        def("i_rollflat", { act: "play", w: 300, build: (B, z) => {
+            B.roller([[300, GY], [-20, GY]], 110, 0); B.plat(120, 104, 50); B.toks(126, 90, 3, 16); B.toks(40, 136, 3, 40)
+        } });
+        def("i_crates", { act: "play", w: 280, build: (B, z) => {
+            B.crate(100, 60); B.crate(116, 60); B.crate(116, 60, GY - 16);
+            B.block(170, 104, 60, null, "terrain"); B.slope(230, 101, 270, GY);
+            B.toks(176, 90, 3, 16); B.enemy("ground", 200, 20, 104)
+        } });
+        def("i_zipshort", { act: "play", w: 300, pits: [[90, 230]], build: (B, z) => {
+            B.plat(20, 116, 30); B.plat(54, 90, 34); B.zip(80, 78, 260, 116);
+            for (let k = 0; k < 4; k++) B.tok(110 + k * 36, Math.round(78 + 38 * (30 + k * 36) / 180) + 12)
+        } });
+        def("i_boxarc", { act: "play", w: 280, build: (B, z) => {
+            B.slope(20, GY, 90, 115); B.block(90, 118, 100, null, "terrain"); B.slope(190, 115, 260, GY);
+            [96, 114, 132, 150, 168].forEach((dx, k) => B.box(dx, [76, 68, 64, 68, 76][k], k == 2 ? "pickup" : "coin"));
+            B.enemy("ground", 140, 36, 118)
+        } });
+        def("i_cellars", { act: "play", w: 320, build: (B, z) => {
+            [20, 120, 220].forEach((dx, k) => { B.block(dx, 116, 8, null, "terrain"); B.block(dx + 68, 116, 8, null, "terrain"); B.cracked(dx + 8, 116, 60, 8); B.toks(dx + 20, 136, 3, 14) });
+            B.enemy("ground", 160, 0, 116)
+        } });
+        def("i_lowceil", { act: "play", w: 320, build: (B, z) => {
+            B.sign(-6, "NIEDRIGER GANG"); B.duct(40, 240, 100);
+            B.enemy("ground", 120, 30, GY); B.enemy("ground", 220, 30, GY); B.toks(60, 140, 6, 36)
+        } });
+        def("i_shock", { act: "play", w: 300, build: (B, z) => {
+            B.plat(60, 96, 120); B.toks(70, 82, 5, 22);
+            B.enemy("ground", 100, 30, GY); B.enemy("ground", 150, 30, GY); B.enemy("ground", 210, 20, GY); B.sign(-6, "SCHOCKWELLE?")
+        } });
+        def("i_gauntlet", { act: "play", w: 320, build: (B, z) => {
+            B.sign(-6, "DUCKEN ODER SPRINGEN");
+            [[60, 112], [130, 140], [200, 112], [260, 140]].forEach(([dx, y], k) => B.pulse({ x: dx, y, w: 10, h: y == 112 ? 22 : 10, period: 180, warn: 30, on: 110, phase: k * 30, look: "beam" }));
+            B.toks(90, 120, 4, 50)
+        } });
+        def("i_slalom", { act: "play", w: 340, build: (B, z) => {
+            B.block(0, 104, 40, null, "terrain"); B.slope(40, 101, 120, GY); B.duct(130, 70); B.slope(210, GY, 290, 101); B.block(290, 104, 50, null, "terrain");
+            B.plat(-30, 126, 26); B.toks(136, 140, 4, 18); B.toks(296, 90, 2, 16)
+        } });
+
         /* ---------- Ruhepunkt und Boss-Vorraum ---------- */
         def("rest", { act: "rest", w: 300, build: (B, z) => {
             B.decor("rest", 40);
@@ -688,17 +878,22 @@
         const MOTIF = ["roll", "crate", "pound", "slide", "zip", "box", "slide", "zip", "roll", "crate", "pound", "box"];
         const MOTIF_MODS = { roll: ["hill", "hill_b"], crate: ["crate_wall", "crate_gate"], pound: ["pound_a", "pound_b"], slide: ["slide_a", "slide_b"], zip: ["zipdown", "zip_b"], box: ["boxes", "boxes_b"] };
         const motif = lvl => MOTIF[lvl] || "roll";
+        // Je Level ein eigenes Rätsel und zwei Zwischenstücke (jedes Zwischenstück kommt in genau zwei Leveln mit anderem Partner vor)
+        const PUZZLES = ["puz_drop", "puz_two", "puz_pound", "puz_sprint", "puz_cell", "puz_order", "puz_cells", "puz_lock", "puz_ball", "puz_demo", "puz_cellar", "puz_toggle"];
+        const INTER = [["i_hills", "i_boxarc"], ["i_dive", "i_cellars"], ["i_ducts", "i_lowceil"], ["i_rollflat", "i_shock"], ["i_crates", "i_gauntlet"], ["i_zipshort", "i_slalom"],
+            ["i_boxarc", "i_dive"], ["i_cellars", "i_ducts"], ["i_lowceil", "i_crates"], ["i_shock", "i_rollflat"], ["i_gauntlet", "i_hills"], ["i_slalom", "i_zipshort"]];
         const sequence = (lvl, rng, bullets) => {
-            const kit = LEVEL_KITS[lvl], mm = MOTIF_MODS[motif(lvl)], x = lvl % 2 ? ["twist", "twist2", "twist3"][lvl % 3] : HEIGHT_ONE[lvl] || "climb";
+            const kit = LEVEL_KITS[lvl], mm = MOTIF_MODS[motif(lvl)], x = lvl % 2 ? ["twist", "twist2", "twist3"][lvl % 3] : HEIGHT_ONE[lvl] || "climb",
+                pz = PUZZLES[lvl] || "puz_drop", it = INTER[lvl] || INTER[0], fk = ["fork", "fork2", "fork3"][(lvl * 2 + 1) % 3];
             vSeed = rng;
-            // Drei Dramaturgien, damit die Level nicht im gleichen Rhythmus ablaufen; die Weggabelung kommt in jedem Level vor
-            return [[kit[0], mm[0], x, kit[1], "fork", kit[2], "rest", mm[1], "ante"],
-                [kit[0], kit[1], mm[0], "fork", kit[2], "rest", x, mm[1], "ante"],
-                [kit[0], mm[0], x, "fork", kit[1], kit[2], "rest", mm[1], "ante"]][(lvl + 1) % 3]
+            // Drei Dramaturgien; mit „+“ verbundene Bausteine folgen direkt aufeinander (ohne prozedurales Füllstück dazwischen)
+            return [[kit[0], mm[0] + "+" + it[0], x, kit[1], fk, kit[2] + "+" + it[1], pz + "+rest", mm[1], "ante"],
+                [kit[0], kit[1] + "+" + it[0], mm[0], fk, it[1] + "+" + kit[2], pz + "+rest", x, mm[1], "ante"],
+                [kit[0] + "+" + it[0], mm[0], x, fk + "+" + it[1], kit[1], kit[2], pz + "+rest", mm[1], "ante"]][(lvl + 1) % 3]
         };
         let vSeed = Math.random;
         const B0 = { mech: o => { mechs.push(o); return o } };
-        const width = id => MODULES[id].w;
+        const width = id => id.split("+").reduce((sum, k) => sum + MODULES[k].w, 0);
         const setZones = (list, lvl) => {
             levelIndex = lvl;
             zones = list.map(e => { const m = MODULES[e.id]; return { id: e.id, act: m.act, x: e.x, w: m.w, level: lvl, v: vSeed(), pits: m.pits.map(p => [e.x + p[0], e.x + p[1]]) } })
@@ -734,7 +929,16 @@
                 // Rollende Hindernisse folgen einem Pfad (Weltpunkte), Takt wie alle Taktgeber
                 roller: (path, period, phase) => B.mech(Object.assign({ kind: "roller", path: path.map(q => [X(q[0]), q[1]]), balls: [], look: ROLL_LOOK[z.level] || ROLL_LOOK[0] }, beatFit({ period, phase }))),
                 zip: (dx0, y0, dx1, y1) => B.mech({ kind: "zip", x0: X(dx0), y0, x1: X(dx1), y1, ride: 0, cool: 0 }),
-                crate: (dx, minDx) => { const b = B.block(dx, GY - 16, 16, 16, "crate"); return B.mech({ kind: "crate", block: b, home: b.x, minX: X(minDx == null ? dx - 30 : minDx) }) },
+                crate: (dx, minDx, y) => { const b = B.block(dx, (y == null ? GY : y) - 16, 16, 16, "crate"); return B.mech({ kind: "crate", block: b, home: b.x, homeY: b.y, vy: 0, minX: X(minDx == null ? dx - 30 : minDx) }) },
+                /* ---- Rätsel-Baukasten: Tore, Schalter, Zellen ---- */
+                gate: dx => B.block(dx, 0, 8, GY, "gate"),
+                // Schloss: öffnet das Tor, solange test() gilt, bzw. noch hold Ticks danach (Zeitschloss mit Anzeige)
+                lock: (gate, test, hold) => B.mech({ kind: "lock", gate, test, hold: hold || 0, t: 0 }),
+                pswitch: (dx, y, hold) => { const b = B.block(dx, (y == null ? GY : y) - 5, 16, 5, "pswitch"); return b.sw = B.mech({ kind: "pswitch", block: b, on: 0, t: 0, hold: hold || 0 }) },
+                sbox: (dx, y, onHit, label) => { const b = B.block(dx, y, 16, 14, "sbox"); b.anim = 0; b.lit = 0; b.label = label; b.onBump = bb => { if (bb.anim > 0) return; bb.anim = 8; api.sfx("zap", bb.x); api.burst(bb.x + 8, bb.y - 2, ["#00f0ff", "#fff"], 6, 1.2); onHit(bb) }; return b },
+                cell: (dx, y) => B.mech({ kind: "cell", x: X(dx), y, hx: X(dx), hy: y, carried: 0, used: 0 }),
+                socket: (dx, need, fn) => B.mech({ kind: "socket", x: X(dx), need, have: 0, fn, done: 0 }),
+                lamps: (dx, y, list) => B.mech({ kind: "lamps", x: X(dx), y, list }),
                 plate: (dx, w, gate, crate) => B.mech({ kind: "plate", x: X(dx), w, gate, crate, linger: 0, down: 0 }),
                 cracked: (dx, y, w, h) => B.block(dx, y, w, h == null ? 8 : h, "cracked"),
                 duct: (dx, w, top) => B.block(dx, top == null ? -90 : top, w, 136 - (top == null ? -90 : top), "duct"),
@@ -825,8 +1029,10 @@
         const breakBlock = b => { b.open = 1; b.broken = 1; api.sfx("crack", b.x); api.burst(b.x + b.w / 2, b.y + 3, ["#8a7a6a", "#c9b8a0", "#3a3020"], 16, 2) };
         const pound = (cx, feet) => {
             for (const b of api.state().blocks) {
-                if (b.open || Math.abs(b.y - feet) > 2 || cx < b.x - 4 || cx > b.x + b.w + 4) continue;
+                const tol = b.look == "pswitch" ? 9 : 4;
+                if (b.open || Math.abs(b.y - feet) > 2 || cx < b.x - tol || cx > b.x + b.w + tol) continue;
                 if (b.look == "cracked") breakBlock(b);
+                else if (b.look == "pswitch" && b.sw) { b.sw.on = 1; b.sw.t = b.sw.hold; api.sfx("checkpoint", b.x); api.burst(b.x + 8, b.y, ["#3ddc84", "#fff"], 10, 1.4) }
                 else if (b.look == "qbox" && b.onBump) b.onBump(b)          // Stromkasten von oben „anstampfen“
             }
             for (const m of mechs) if (m.kind == "roller") for (const ball of m.balls) if (Math.abs(ball.x - cx) < 44 && Math.abs(ball.y + 7 - feet) < 16) { ball.dead = 1; api.burst(ball.x, ball.y, ["#ffd84a", "#fff"], 8, 1.4); api.points(50) }
@@ -963,15 +1169,25 @@
                 for (const e of S.enemies) if (e.isAlive && !e.type.canFly && e.x + 12 > nx && e.x < nx + b.w && Math.abs(e.y + 14 - GY) < 8) { api.killEnemy(e); api.combo(); api.text(e.x, e.y - 10, "Plattgeschoben!") }
                 if (tick % 10 == 0) api.burst(b.x + (dir > 0 ? 0 : b.w), GY - 1, ["#a08a6a", "#776"], 1, .5)
             }
+            // Kisten fallen über Kanten (auf Blöcke, andere Kisten oder den Boden)
+            for (const m of mechs) {
+                if (m.kind != "crate" || m.block.open) continue;
+                const b = m.block;
+                let floor = GY;
+                for (const o of S.blocks) if (o != b && !o.open && o.x < b.x + b.w - 2 && o.x + o.w > b.x + 2 && o.y >= b.y + b.h - 1) floor = Math.min(floor, o.y);
+                if (b.y + b.h < floor) { m.vy = Math.min(4, (m.vy || 0) + .25); b.y = Math.min(floor - b.h, b.y + m.vy); if (b.y + b.h >= floor) { m.vy = 0; api.sfx("land", b.x); api.burst(b.x + 8, floor, ["#a08a6a", "#776"], 6, 1); for (const e of S.enemies) if (e.isAlive && e.x + 12 > b.x && e.x < b.x + b.w && Math.abs(e.y + 14 - floor) < 10) api.killEnemy(e) } }
+            }
             // Druckplatten
             for (const m of mechs) {
                 if (m.kind != "plate") continue;
-                const cb = m.crate.block, byCrate = cb.x + cb.w > m.x + 4 && cb.x < m.x + m.w - 4,
+                const byCrate = S.blocks.some(cb => cb.look == "crate" && !cb.open && cb.x + cb.w > m.x + 4 && cb.x < m.x + m.w - 4 && cb.y + cb.h >= GY - 1),
                     byPlayer = P.onGround && Math.abs(P.y + PH - GY) < 1 && cx > m.x && cx < m.x + m.w,
                     byEnemy = S.enemies.some(e => e.isAlive && !e.type.canFly && e.x + 6 > m.x && e.x + 6 < m.x + m.w && Math.abs(e.y + 14 - GY) < 8);
-                if (byCrate || byPlayer || byEnemy) m.linger = byCrate ? 999 : 20; else if (m.linger > 0) m.linger--;
+                if (byCrate || byPlayer || byEnemy) m.linger = Math.max(m.linger, byCrate ? 2 : 20); else if (m.linger > 0) m.linger--;
                 const down = m.linger > 0;
                 if (down != m.down) { m.down = down; api.sfx(down ? "spring" : "locked", m.x) }
+                m.on = down;
+                if (!m.gate) continue;
                 m.gate.open = down ? 1 : 0;
                 if (!down && api.overlaps(m.gate.x, 0, m.gate.w, GY)) P.x = m.gate.x - 10
             }
@@ -979,7 +1195,7 @@
             const hm = api.hazardMult() * api.slow();
             for (const m of mechs) {
                 if (m.kind != "roller") continue;
-                if (pulseState(m) == 2 && !m.spawned && !(m.owner && !m.owner.isAlive)) { m.spawned = 1; m.balls.push({ x: m.path[0][0], vx: 0, spin: 0 }); if (m.owner) api.text(m.owner.x, m.owner.y - 10, "Hau ruck!") }
+                if (!m.manual && pulseState(m) == 2 && !m.spawned && !(m.owner && !m.owner.isAlive)) { m.spawned = 1; m.balls.push({ x: m.path[0][0], vx: 0, spin: 0 }); if (m.owner) api.text(m.owner.x, m.owner.y - 10, "Hau ruck!") }
                 if (pulseState(m) != 2) m.spawned = 0;
                 const end = m.path[m.path.length - 1][0], dir = end < m.path[0][0] ? -1 : 1;
                 for (const ball of m.balls) {
@@ -992,6 +1208,7 @@
                         else api.damage()
                     }
                     if ((ball.x - end) * dir > 0) { ball.dead = 1; api.burst(ball.x, ball.y, ["#a07040", "#ddd"], 6, 1) }
+                    for (const o of S.blocks) if (o.look == "cracked" && !o.open && ball.x + 7 > o.x && ball.x - 7 < o.x + o.w && ball.y + 7 > o.y && ball.y - 7 < o.y + o.h) { breakBlock(o); ball.dead = 1; api.text(o.x - 10, ball.y - 20, "Durchbruch!") }
                     for (const e of S.enemies) if (e.isAlive && e != m.owner && !e.type.canFly && Math.abs(e.x + 7 - ball.x) < 10 && Math.abs(e.y + 10 - ball.y) < 12) { api.killEnemy(e); api.text(e.x, e.y - 10, "Umgerollt!") }
                 }
                 m.balls = m.balls.filter(q => !q.dead)
@@ -999,6 +1216,24 @@
             for (const m of mechs) {
                 if (m.kind == "secret" && !m.done && cx > m.x && cx < m.x + m.w && P.y + PH > m.y) { m.done = 1; api.secret() }
                 else if (m.kind == "bossgim") updateGim(m, P)
+                else if (m.kind == "pswitch") { if (m.hold && m.t > 0 && --m.t == 0) { m.on = 0; api.sfx("locked", m.block.x) } }
+                else if (m.kind == "lock") {
+                    const was = m.gate.open;
+                    if (m.test()) m.t = Math.max(1, m.hold); else if (m.t > 0) m.t--;
+                    m.gate.open = m.t > 0 ? 1 : 0;
+                    if (m.gate.open != was) api.sfx(m.gate.open ? "checkpoint" : "locked", m.gate.x);
+                    if (!m.gate.open && api.overlaps(m.gate.x, 0, m.gate.w, GY)) P.x = P.x + 5 < m.gate.x + 4 ? m.gate.x - 10 : m.gate.x + m.gate.w
+                }
+                else if (m.kind == "cell") {
+                    if (m.used) continue;
+                    if (!m.carried && api.overlaps(m.x - 5, m.y - 12, 10, 12)) { m.carried = 1; api.sfx("powerup", m.x); api.text(m.x - 16, m.y - 18, "Zelle eingepackt") }
+                    if (m.carried) { m.x = P.x + 5; m.y = P.y - 2 }
+                }
+                else if (m.kind == "socket" && !m.done && api.overlaps(m.x - 8, GY - 30, 16, 30)) {
+                    for (const c of mechs) if (c.kind == "cell" && c.carried && !c.used) { c.used = 1; c.carried = 0; m.have++; api.sfx("checkpoint", m.x); api.burst(m.x, GY - 22, ["#ffd84a", "#3ddc84", "#fff"], 10, 1.4) }
+                    if (m.have >= m.need) { m.done = 1; m.fn(); api.text(m.x - 20, GY - 44, "Strom fließt!") }
+                    else if (m.have) api.text(m.x - 14, GY - 40, m.have + " / " + m.need)
+                }
             }
             for (const b of S.blocks) if (b.anim > 0) b.anim--;
         };
@@ -1104,7 +1339,8 @@
             }
             for (const mp of api.state().movingPlatforms) if (mp.axis == "ride" && mp.min >= checkpointX - 40) { mp.x = mp.home; mp.state = 0 }
             for (const m of mechs) {
-                if (m.kind == "crate" && m.home >= checkpointX - 40 && !m.block.gim) m.block.x = m.home;
+                if (m.kind == "crate" && m.home >= checkpointX - 40 && !m.block.gim) { m.block.x = m.home; m.block.y = m.homeY == null ? m.block.y : m.homeY; m.vy = 0 }
+                if (m.kind == "cell" && m.carried) { m.carried = 0; m.x = m.hx; m.y = m.hy }
                 if (m.kind == "zip") { m.ride = 0; m.cool = 0 }
                 if (m.kind == "roller") m.balls = []
                 if (m.kind == "bossgim") { m.balls = []; m.shots = []; m.drops = [] }
@@ -1118,7 +1354,7 @@
             return Math.min(cameraX, api.state().levelWidth - 320)
         };
         // Level-Ereignisse (Gewitter, Stromausfall …) pausieren in Set-Pieces, Ruhepunkten und im Boss-Vorraum
-        const calm = x => !!inZone(x, ["setpiece", "rest", "ante"]);
+        const calm = x => !!inZone(x, ["setpiece", "rest", "ante", "puzzle"]);
 
         /* ===================== Zeichnen ===================== */
         const R = (...a) => api.rect(...a), C = (...a) => api.circle(...a);
@@ -1179,7 +1415,7 @@
                 } else if (m.kind == "plate") {
                     const x = sx(m.x); if (x < -40 || x > 340) continue;
                     R("#3a3f47", x - 2, GY - 3, m.w + 4, 3); R(m.down ? "#3ddc84" : "#d52b2b", x, GY - (m.down ? 2 : 4), m.w, m.down ? 1 : 2);
-                    const g = sx(m.gate.x); R(m.down ? "#3ddc84" : "#d52b2b", g - 6, 20, 3, 3)
+                    if (m.gate) { const g = sx(m.gate.x); R(m.down ? "#3ddc84" : "#d52b2b", g - 6, 20, 3, 3) }
                 } else if (m.kind == "roller") {
                     const cols = ROLL_COLORS[m.look] || ROLL_COLORS.barrel, sp = sx(m.path[0][0]);
                     if (pulseState(m) == 1 && (f >> 2 & 1)) R("#ffd84a", sp - 2, m.path[0][1] - 22, 4, 4);
@@ -1192,11 +1428,28 @@
                 }
             }
             drawGim(cameraX, f);
+            for (const m of mechs) {
+                if (m.kind == "lock" && m.hold && m.t > 0 && m.t < m.hold) { const x = sx(m.gate.x); R("#222", x - 8, 10, 24, 4); R(m.t < 40 && (f >> 2 & 1) ? "#d52b2b" : "#3ddc84", x - 7, 11, Math.round(22 * m.t / m.hold), 2) }
+                else if (m.kind == "cell" && !m.used) { const x = sx(m.x) - 4, y = Math.round(m.y) - 12 + (m.carried ? 0 : (f >> 4 & 1)); R("#2a2a2a", x, y, 9, 12); R("#ffd84a", x + 1, y + 2, 7, 9); R("#3ddc84", x + 1, y + 7, 7, 4); R("#2a2a2a", x + 3, y - 2, 3, 2) }
+                else if (m.kind == "socket") { const x = sx(m.x) - 8; R("#3a3f47", x, GY - 30, 16, 30); R("#1a1f26", x + 3, GY - 26, 10, 8); for (let k = 0; k < m.need; k++) R(k < m.have ? "#3ddc84" : "#d52b2b", x + 3 + k * 4, GY - 14, 3, 3); if (!m.done && (f >> 4 & 1)) R("#ffd84a", x + 6, GY - 24, 4, 4) }
+                else if (m.kind == "lamps") { const x = sx(m.x); m.list.forEach((on, k) => { R("#222", x + k * 8 - 1, m.y - 1, 7, 7); R(on() ? "#ffd84a" : "#4a4030", x + k * 8, m.y, 5, 5) }) }
+            }
             // Kisten und Stromkästen (liegen in den festen Blöcken)
             const acc = (th.accent || th.groundTopColor);
             for (const b of api.state().blocks) {
                 const x = sx(b.x); if (x < -20 || x > 340 || b.broken) continue;
-                if (b.look == "cracked") {
+                if (b.look == "pswitch") {
+                    const on = b.sw && b.sw.on;
+                    R("#3a3f47", x - 2, b.y + 3, 20, 2); R(on ? "#3ddc84" : "#d52b2b", x, on ? b.y + 2 : b.y, 16, on ? 3 : 4); R("rgba(255,255,255,.35)", x + 2, on ? b.y + 2 : b.y, 12, 1);
+                    if (b.sw && b.sw.hold && on) R("#3ddc84", x, b.y - 4, Math.round(16 * b.sw.t / b.sw.hold), 2)
+                } else if (b.look == "sbox") {
+                    const y = b.y - (b.anim > 4 ? 8 - b.anim : b.anim > 0 ? b.anim : 0);
+                    if (b.anim > 0) b.anim--;
+                    R(b.lit ? "#1fa86a" : "#3a4a66", x, y, 16, 14); R(b.lit ? "#3ddc84" : "#5a6a88", x + 1, y + 1, 14, 2); R("rgba(0,0,0,.3)", x, y + 12, 16, 2);
+                    R(b.lit ? "#bfffd8" : "#00f0ff", x + 7, y + 4, 2, 6); R(b.lit ? "#bfffd8" : "#00f0ff", x + 5, y + 6, 6, 2);
+                    if (b.label) { api.ctx.fillStyle = "#fff"; api.ctx.font = "6px monospace"; api.ctx.fillText(b.label, x + 1, y + 7) }
+                    R("#1a2030", x, y, 1, 14); R("#1a2030", x + 15, y, 1, 14)
+                } else if (b.look == "cracked") {
                     R(th.groundColor, x, b.y, b.w, b.h); R(th.groundTopColor, x, b.y, b.w, 2); R("rgba(0,0,0,.25)", x, b.y + b.h - 1, b.w, 1);
                     for (let k = 6; k < b.w - 4; k += 14) { R("#1a1410", x + k, b.y + 2, 1, 3); R("#1a1410", x + k + 1, b.y + 4, 2, 1); R("#1a1410", x + k + 3, b.y + 5, 1, b.h - 6) }
                     if (f >> 5 & 1) R("rgba(255,255,255,.35)", x + 2, b.y + 1, 3, 1)
