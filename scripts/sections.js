@@ -829,23 +829,26 @@
         // Arenen mit Umgebung: Ein Hebel auf der Mittelplattform zündet eine Bodenwelle, die Gegner erwischt (und Kai, wenn er unten steht)
         const arenaTrap = (B, z, look, label) => {
             const wave = B.pulse({ x: 60, y: 136, w: z.w - 84, h: 14, period: 0, look, hurtEnemies: 1 }); wave.off = 1;
-            B.lever(222, 82, () => { wave.off = 0; wave.timer = 50; api.sfx("thunder"); api.text(B.X(190), 60, label) }, 1).cdMax = 360
+            // Ein einziger Hebeldruck scharf schaltet die Falle für die ganze Arena: Sie zündet danach von selbst in jeder Welle
+            const trap = { wave, label, armed: 0, t: 0 };
+            trap.lever = B.lever(222, 82, () => { trap.armed = 1; trap.t = 80; wave.off = 0; wave.timer = 50; api.sfx("thunder"); api.text(B.X(190), 60, label); api.banner("Falle scharf: zündet in jeder Welle von selbst!", 2200) });
+            return trap
         };
         def("muell_set", { act: "setpiece", w: 460, build: (B, z) => {
             B.checkpoint(16); B.sign(70, "MÜLLBUNKER · ROST-ZÜNDUNG OBEN");
             const gl = B.block(48, 0, 8, GY, "gate"), gr = B.block(z.w - 20, 0, 8, GY, "gate");
             gl.open = gr.open = 1;
             B.plat(120, 112, 56); B.plat(286, 112, 56); B.plat(196, 82, 56);
-            arenaTrap(B, z, "flamefloor", "Rost gezündet!");
-            B.mech({ kind: "arena", x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["special", "ground", "hop"], z.level >= 2 ? ["special", "special", "ground", "hop"] : ["special", "ground", "ground"]] })
+            const trap = arenaTrap(B, z, "flamefloor", "Rost gezündet!");
+            B.mech({ kind: "arena", trap, x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["special", "ground", "hop"], z.level >= 2 ? ["special", "special", "ground", "hop"] : ["special", "ground", "ground"]] })
         } });
         def("fasnet_set", { act: "setpiece", w: 460, build: (B, z) => {
             B.checkpoint(16); B.sign(70, "NARRHALLA · KANONE OBEN!");
             const gl = B.block(48, 0, 8, GY, "gate"), gr = B.block(z.w - 20, 0, 8, GY, "gate");
             gl.open = gr.open = 1;
             B.plat(120, 112, 56); B.plat(286, 112, 56); B.plat(196, 82, 56);
-            arenaTrap(B, z, "confettifloor", "Konfetti-Breitseite!");
-            B.mech({ kind: "arena", x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["ground", "special", "hop"], ["ground", "ground", "special", "hop"]] })
+            const trap = arenaTrap(B, z, "confettifloor", "Konfetti-Breitseite!");
+            B.mech({ kind: "arena", trap, x0: B.X(56), x1: B.X(z.w - 20), gates: [gl, gr], waves: [["ground", "ground"], ["ground", "special", "hop"], ["ground", "ground", "special", "hop"]] })
         } });
 
         // Akte je Level: intro, combo und setpiece sind levelspezifisch; „H“ = Höhenbaustein aus dem Pool
@@ -1317,7 +1320,11 @@
                         }).filter(Boolean);
                         api.text(P.x - 12, P.y - 22, "Welle " + (m.wave + 1) + "/" + m.waves.length)
                     }
-                } else if (m.spawned.every(e => !e.isAlive)) {
+                }
+                if (m.trap && m.trap.armed && m.delay == 0) { // scharfe Falle: alle 150 Ticks zündet der Boden erneut, solange Gegner da sind
+                    if (++m.trap.t % 150 == 0 && m.spawned.some(e => e.isAlive)) { m.trap.wave.off = 0; m.trap.wave.timer = 50; api.sfx("thunder"); api.text(P.x - 12, P.y - 30, m.trap.label) }
+                }
+                if (m.delay == 0 && m.spawned.every(e => !e.isAlive)) {
                     if (++m.wave < m.waves.length) m.delay = 70;
                     else {
                         m.state = 2; m.gates.forEach(g => g.open = 1);
@@ -1334,6 +1341,7 @@
             P.carryX = 0;
             for (const m of mechs) {
                 if (m.kind == "chase" && !m.done) { m.on = 0; m.x = m.x0 - 20 }
+                if (m.kind == "arena" && m.trap && m.state != 2) { m.trap.armed = 0; m.trap.t = 0; m.trap.lever.on = 0; m.trap.lever.cd = 0; m.trap.wave.off = 1; m.trap.wave.timer = 0 }
                 if (m.kind == "arena" && m.state == 1) { m.state = 0; m.wave = 0; m.delay = 0; m.spawned.forEach(e => { if (e) e.isAlive = 0 }); m.spawned = []; m.gates.forEach(g => g.open = 1) }
                 if (m.kind == "bossgate" && api.bossAlive()) m.block.open = 1
             }

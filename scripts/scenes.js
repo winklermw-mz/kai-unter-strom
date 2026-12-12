@@ -991,10 +991,12 @@
                 a.R("rgba(200,222,242,.2)", 0, 66, 320, 84)
             } },
             { f: .5, paint: p => { // Zuschauer hinter Absperrgittern
-                p.each(22, (i, x) => fan(p, x + i * 7 % 6, B - 6, i * 5 + i % 4));
+                p.g.save(); p.g.globalAlpha = .4; // Zuschauer halbtransparent und spärlich: Gegner/Plattformen/Items bleiben lesbar, kein harter Schleier
+                p.each(48, (i, x) => fan(p, x + i * 7 % 6, B - 6, i * 5 + i % 4));
+                p.g.restore();
                 p.each(24, (i, x) => { p.R("#8a929c", x, B - 14, 2, 14); p.R("#aab0b8", x, B - 12, 24, 1); p.R("#aab0b8", x, B - 7, 24, 1); for (let k = 3; k < 24; k += 4) p.R("#8a929c", x + k, B - 12, 1, 6) })
             } },
-            { f: .85, paint: p => p.each(260, (i, x) => { // Vordergrund: Schwellkopp, Bütt, Weck-Worscht-un-Woi-Stand
+            { f: .85, paint: p => p.each(620, (i, x) => { // Vordergrund: Schwellkopp, Bütt, Weck-Worscht-un-Woi-Stand
                 const R = p.R, v = i % 3;
                 for (let k = 0; k < 5; k++) R(FN_COLORS[(k + i) % 4], x + 4 + (k * 17 + i * 11) % 40, 148 - k % 2, 3, 2);
                 if (v == 0) schwellkopp(p, x + 34, B, i);
@@ -1018,7 +1020,7 @@
                     p.sign("WECK, WORSCHT UN WOI", x - 4, 78, "#2a1a10", "#ffd84a", 5);
                     p.add("puffs", x + 12, 108, { s: i })
                 }
-            }), anim: confettiFall(28, 1.0, 2) }
+            }), anim: confettiFall(10, 1.0, 1) }
         ]
     };
 
