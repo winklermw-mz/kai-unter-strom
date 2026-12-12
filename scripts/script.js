@@ -2312,21 +2312,23 @@
         return { stars, best, isRecord, badges, medal, relic, underPar, parMs, newBest, newMedal, unlocked, bestMs: saveData.best[key], relicName: (RELICS[currentLevelIndex] || RELICS[0])[0], hasRelicBefore: !!saveData.relic[currentLevelIndex] }
     }
 
-    function buildMedalHtml(r) {
+    // Ergebnisblock am Levelende: links Medaille und Sterne, rechts die fünf Kriterien als ausgerichtete Tabelle, darunter Bestzeit und Hinweise
+    function buildResultHtml(r) {
         const m = MEDALS[r.medal],
-            line = (ok, text) => "<span style='display:inline-block;margin:0 6px;color:" + (ok ? "#3ddc84" : "#9aa4b0") + "'>" + (ok ? "✔ " : "✘ ") + text + "</span>";
-        return "<div style='margin:8px 0 2px;font-size:30px;text-shadow:0 0 10px " + m[2] + "'>" + m[1] + "</div>" +
-            "<div style='color:" + m[2] + ";font-size:13px;font-weight:bold'>" + m[0] + "-Medaille" + (r.newMedal ? " · neu!" : "") + "</div>" +
-            "<div style='font-size:12px;line-height:1.6'>" + line(r.relic, "Relikt: " + r.relicName + (r.relic ? "" : " (im Geheimraum)")) + line(r.underPar, "Zeit " + formatDuration(levelTimeMs) + " / Richtzeit " + formatDuration(r.parMs)) + "</div>" +
-            "<div style='font-size:11px;color:#9aa4b0'>Bestzeit: " + formatDuration(r.bestMs) + (r.newBest ? " · <span style='color:#ffd84a'>neuer Rekord!</span>" : "") + "</div>" +
-            (r.unlocked.length ? "<div style='margin-top:4px;color:#ffd84a;font-size:12px'>🎁 Neuer Look freigeschaltet: <strong>" + r.unlocked.map(l => l[1]).join(", ") + "</strong> (Titelbildschirm)</div>" : "")
-    }
-
-    function buildRatingHtml(rating) {
-        const star = k => "<span style='font-size:28px;color:" + (k < rating.stars ? "#ffd84a" : "#555") + ";text-shadow:0 0 " + (k < rating.stars ? 8 : 0) + "px #ffb000'>★</span>";
-        return "<div style='margin:6px 0 4px'>" + [0, 1, 2].map(star).join(" ") + "</div>" +
-            "<div style='font-size:12px;line-height:1.6'>" + rating.badges.map(b => "<span style='display:inline-block;margin:0 6px;color:" + (b.ok ? "#3ddc84" : "#9aa4b0") + "'>" + (b.ok ? "✔ " : "✘ ") + "<strong>" + b.label + "</strong> · " + b.detail + "</span>").join("") + "</div>" +
-            (rating.isRecord ? "<div style='color:#ffd84a;font-size:12px'>Neue Bestwertung!</div>" : rating.best > rating.stars ? "<div style='color:#9aa4b0;font-size:11px'>Bestwertung: " + "★".repeat(rating.best) + "</div>" : "")
+            star = k => "<span style='font-size:22px;color:" + (k < r.stars ? "#ffd84a" : "#4a505a") + ";text-shadow:0 0 " + (k < r.stars ? 6 : 0) + "px #ffb000'>★</span>",
+            rows = r.badges.map(b => [b.ok, b.label, b.detail]).concat([[r.relic, "Relikt", r.relic ? r.relicName : "im Geheimraum"], [r.underPar, "Zeit", formatDuration(levelTimeMs) + " (Richtzeit " + formatDuration(r.parMs) + ")"]]),
+            row = x => "<span style='color:" + (x[0] ? "#3ddc84" : "#7d8794") + ";text-align:center'>" + (x[0] ? "✔" : "✘") + "</span><strong style='color:" + (x[0] ? "#e8f5ee" : "#aab2bd") + ";text-align:left'>" + x[1] + "</strong><span style='color:#9aa4b0;text-align:left'>" + x[2] + "</span>";
+        return "<div style='display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 26px;margin:12px auto 8px;padding:12px 16px;max-width:560px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(0,0,0,.28)'>" +
+                "<div style='text-align:center;min-width:110px'>" +
+                    "<div style='font-size:46px;line-height:1;text-shadow:0 0 14px " + m[2] + "'>" + m[1] + "</div>" +
+                    "<div style='margin-top:4px;color:" + m[2] + ";font-weight:bold;font-size:13px;letter-spacing:.5px'>" + m[0].toUpperCase() + (r.newMedal ? " · NEU" : "") + "</div>" +
+                    "<div style='margin-top:2px'>" + [0, 1, 2].map(star).join("") + "</div>" +
+                "</div>" +
+                "<div style='display:grid;grid-template-columns:auto auto auto;gap:5px 10px;align-items:baseline;font-size:12px;line-height:1.35'>" + rows.map(row).join("") + "</div>" +
+            "</div>" +
+            "<div style='font-size:12px;color:#9aa4b0;margin:0 0 4px'>⏱ Bestzeit " + formatDuration(r.bestMs) + (r.newBest ? " <span style='color:#ffd84a'>· neuer Rekord!</span>" : "") +
+                (r.isRecord ? " &nbsp;·&nbsp; <span style='color:#ffd84a'>neue Bestwertung ★" + r.stars + "</span>" : "") + "</div>" +
+            (r.unlocked.length ? "<div style='display:inline-block;margin:4px 0;padding:3px 10px;border-radius:12px;background:rgba(255,216,74,.16);border:1px solid rgba(255,216,74,.5);color:#ffd84a;font-size:12px'>🎁 Neuer Look: <strong>" + r.unlocked.map(l => l[1]).join(", ") + "</strong> · Auswahl im Titelbildschirm</div>" : "")
     }
 
     function showLevelCompleteOverlay() {
@@ -2339,7 +2341,7 @@
         showOverlay(
             "<div class=eb>" + (isSecretLevel(currentLevelIndex) ? LEVEL_THEMES[currentLevelIndex].hudLabel : "Level " + (currentLevelIndex + 1)) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
-            buildRatingHtml(rating) + buildMedalHtml(rating) +
+            buildResultHtml(rating) +
             "<p class=score-box>" +
                 "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + "<br>" +
                 "<strong>Gesamt:</strong> " + totalScore + " Punkte in " + formatDuration(totalTimeMs) +
