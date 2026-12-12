@@ -162,6 +162,32 @@
 
         /* ===================== Leitmotiv-Abschnitte (leicht/schwer), Weggabelung, Geheimverstecke ===================== */
         // Rutschen leicht: Kabelkanäle, unter denen man nur rutschend durchkommt
+        /* Übungsstationen: ungefährliche Ersteinführung einer Bewegung (keine Gegner, keine Abgründe, Belohnung für Ausprobieren) */
+        def("learn_slide", { act: "play", w: 300, build: (B, z) => {
+            B.sign(-6, "ÜBUNG · RUTSCHEN: ▼ BEIM LAUFEN"); B.checkpoint(10);
+            B.learn(40, 180, "slide", "Übung: Beim Laufen ▼ drücken (am Handy: Rutsch-Taste) – KAI rutscht unter dem Kanal durch.", "Rutschen gelernt!");
+            B.duct(110, 70); B.toks(116, 140, 4, 14);
+            B.toks(220, 136, 3, 18)
+        } });
+        def("learn_roll", { act: "play", w: 300, build: (B, z) => {
+            B.sign(-6, "ÜBUNG · ABROLLEN: VOM VORSPRUNG LAUFEN");
+            B.learn(20, 260, "roll", "Übung: Vom Vorsprung herunterlaufen – bei harter Landung in voller Fahrt rollt KAI ab und behält das Tempo.", "Abrollen gelernt!");
+            B.slope(20, GY, 100, 103); B.block(100, 106, 50, null, "terrain");
+            B.toks(60, 112, 3, 16); B.toks(190, 136, 5, 16)
+        } });
+        def("learn_pound", { act: "play", w: 300, build: (B, z) => {
+            B.sign(-6, "ÜBUNG · STAMPFEN: IN DER LUFT ▼");
+            B.learn(10, 250, "pound", "Übung: Auf den Kasten springen und in der Luft ▼ drücken – der Stampfer bricht den Deckel.", "Stampfer gelernt!");
+            B.cache(80, "coins");
+            B.toks(220, 136, 3, 18)
+        } });
+        def("learn_zip", { act: "play", w: 340, build: (B, z) => {
+            B.sign(-6, "ÜBUNG · SEILRUTSCHE: INS SEIL SPRINGEN");
+            B.learn(10, 310, "zip", "Übung: Von der Kante ins Seil springen und gleiten – Sprung löst wieder.", "Seilrutsche gelernt!");
+            B.slope(20, GY, 120, 81); B.block(120, 84, 40, null, "terrain");
+            B.zip(152, 72, 320, 128);
+            for (let k = 0; k < 4; k++) B.tok(190 + k * 30, Math.round(72 + 56 * (38 + k * 30) / 168) + 10)
+        } });
         def("slide_a", { act: "play", w: 400, build: (B, z) => {
             B.sign(-6, "▼ BEIM LAUFEN: RUTSCHEN");
             B.duct(90, 50); B.toks(98, 140, 3, 14);
@@ -885,14 +911,19 @@
         const PUZZLES = ["puz_drop", "puz_two", "puz_pound", "puz_sprint", "puz_cell", "puz_order", "puz_cells", "puz_lock", "puz_ball", "puz_demo", "puz_cellar", "puz_toggle"];
         const INTER = [["i_hills", "i_boxarc"], ["i_dive", "i_cellars"], ["i_ducts", "i_lowceil"], ["i_rollflat", "i_shock"], ["i_crates", "i_gauntlet"], ["i_zipshort", "i_slalom"],
             ["i_boxarc", "i_dive"], ["i_cellars", "i_ducts"], ["i_lowceil", "i_crates"], ["i_shock", "i_rollflat"], ["i_gauntlet", "i_hills"], ["i_slalom", "i_zipshort"]];
+        // Erste Einführung neuer Bewegungen: Level 1 Abrollen, Level 2 Seilrutsche, Level 3 Stampfen, Level 4 Rutschen
+        const LEARN = ["learn_roll", "learn_zip", "learn_pound", "learn_slide"];
         const sequence = (lvl, rng, bullets) => {
             const kit = LEVEL_KITS[lvl], mm = MOTIF_MODS[motif(lvl)], x = lvl % 2 ? ["twist", "twist2", "twist3"][lvl % 3] : HEIGHT_ONE[lvl] || "climb",
                 pz = PUZZLES[lvl] || "puz_drop", it = INTER[lvl] || INTER[0], fk = ["fork", "fork2", "fork3"][(lvl * 2 + 1) % 3];
             vSeed = rng;
+            const learn = LEARN[lvl];
             // Drei Dramaturgien; mit „+“ verbundene Bausteine folgen direkt aufeinander (ohne prozedurales Füllstück dazwischen)
-            return [[kit[0], mm[0] + "+" + it[0], x, kit[1], fk, kit[2] + "+" + it[1], pz + "+rest", mm[1], "ante"],
+            const plan = [[kit[0], mm[0] + "+" + it[0], x, kit[1], fk, kit[2] + "+" + it[1], pz + "+rest", mm[1], "ante"],
                 [kit[0], kit[1] + "+" + it[0], mm[0], fk, it[1] + "+" + kit[2], pz + "+rest", x, mm[1], "ante"],
-                [kit[0] + "+" + it[0], mm[0], x, fk + "+" + it[1], kit[1], kit[2], pz + "+rest", mm[1], "ante"]][(lvl + 1) % 3]
+                [kit[0] + "+" + it[0], mm[0], x, fk + "+" + it[1], kit[1], kit[2], pz + "+rest", mm[1], "ante"]][(lvl + 1) % 3];
+            if (learn) plan.unshift(learn); // Übungsstation gleich am Anfang des Levels, an dem die Bewegung zum ersten Mal gebraucht wird
+            return plan
         };
         let vSeed = Math.random;
         const B0 = { mech: o => { mechs.push(o); return o } };
@@ -943,6 +974,8 @@
                 socket: (dx, need, fn) => B.mech({ kind: "socket", x: X(dx), need, have: 0, fn, done: 0 }),
                 lamps: (dx, y, list) => B.mech({ kind: "lamps", x: X(dx), y, list }),
                 plate: (dx, w, gate, crate) => B.mech({ kind: "plate", x: X(dx), w, gate, crate, linger: 0, down: 0 }),
+                // Übungsstation: erkennt, dass Kai die Bewegung ausgeführt hat, und lobt (kein Zwang – die Station ist ungefährlich)
+                learn: (dx, w, test, hint, done) => B.mech({ kind: "learn", x: X(dx), w, test, hint, done: 0, shown: 0, msg: done }),
                 cracked: (dx, y, w, h) => B.block(dx, y, w, h == null ? 8 : h, "cracked"),
                 duct: (dx, w, top) => B.block(dx, top == null ? -90 : top, w, 136 - (top == null ? -90 : top), "duct"),
                 // Geheimversteck: Mauerkasten mit brüchigem Deckel; nur per Stampfer zu öffnen
@@ -1218,6 +1251,13 @@
             }
             for (const m of mechs) {
                 if (m.kind == "secret" && !m.done && cx > m.x && cx < m.x + m.w && P.y + PH > m.y) { m.done = 1; api.secret() }
+                else if (m.kind == "learn") {
+                    if (!m.done && cx > m.x && cx < m.x + m.w) {
+                        if (!m.shown) { m.shown = 1; api.banner(m.hint, 5200) }
+                        const ok = m.test == "slide" ? P.slide > 0 : m.test == "roll" ? P.roll > 0 : m.test == "pound" ? P.pound : mechs.some(q => q.kind == "zip" && q.ride);
+                        if (ok) { m.done = 1; api.sfx("powerup", cx); api.text(P.x - 20, P.y - 22, m.msg); api.points(100); api.burst(P.x + 5, P.y + 8, ["#3ddc84", "#fff", "#ffd84a"], 16, 1.8) }
+                    }
+                }
                 else if (m.kind == "bossgim") updateGim(m, P)
                 else if (m.kind == "pswitch") { if (m.hold && m.t > 0 && --m.t == 0) { m.on = 0; api.sfx("locked", m.block.x) } }
                 else if (m.kind == "lock") {

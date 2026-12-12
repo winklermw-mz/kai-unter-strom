@@ -397,7 +397,8 @@
             if (fx.combo > 1) {
                 sfx.play("combo" + Math.min(5, fx.combo), player.x);
                 burst(player.x + 5, player.y + 4, COMBO_COLORS[Math.min(5, fx.combo) - 2], 6 + fx.combo * 3, 1.4 + fx.combo * .2);
-                if (fx.combo >= 5) fx.shake = Math.max(fx.shake, 4)
+                if (fx.combo >= 5) fx.shake = Math.max(fx.shake, 4);
+                if (fx.combo >= 3) fx.hitStop = Math.max(fx.hitStop, 2)
             }
         },
         addDeath = enemy => {
@@ -740,6 +741,7 @@
             unlocked: 0,
             discovered: 0,
             tokens: roomTokens,
+            relic: { x: roomStartX + 8, y: platY - 24, collected: 0 },
             pickup: roomPickup,
             cup: roomCup,
             // Verstecktes Ticket (nur in Level 2): schaltet das Bonuslevel „Faultierhaus“ frei
@@ -783,6 +785,16 @@
                     spawnFloatingText(token.x - 6, token.y - 6, "+" + pts);
                     burst(token.x, token.y, ["#ffd84a", "#fff"], 6, 1.2);
                 }
+            }
+
+            // Relikt des Levels (zählt für die Medaille, wird beim Levelende gespeichert)
+            if (room.relic && !room.relic.collected && overlaps(room.relic.x - 6, room.relic.y - 7, 12, 14)) {
+                room.relic.collected = 1; levelStats.relic = 1;
+                const pts = awardPoints(250);
+                fx.shake = 3; fx.flash = 0; sfx.play("powerup");
+                spawnFirework(room.relic.x, room.relic.y);
+                spawnFloatingText(room.relic.x - 30, room.relic.y - 14, (RELICS[currentLevelIndex] || RELICS[0])[0] + "! +" + pts);
+                showBanner("Relikt gefunden: " + (RELICS[currentLevelIndex] || RELICS[0])[0] + "!", 2800)
             }
 
             // Power-up im Geheimraum einsammeln
@@ -901,6 +913,7 @@
             sfx.play("pound", player.x);
             const cx = player.x + 5, feet = player.y + PLAYER_HEIGHT;
             burst(cx, feet, ["#ffffff", "#d8d0c0", "#ffd84a"], 18, 2.2);
+            burst(cx - 12, feet, ["#d8d0c0", "#9aa0a8"], 8, 1.6); burst(cx + 12, feet, ["#d8d0c0", "#9aa0a8"], 8, 1.6); // Staubring
             for (const enemy of enemies)
                 if (enemy.isAlive && !enemy.hanging && !enemy.type.canFly && Math.abs(enemy.x + 8 - cx) < 48 && Math.abs(enemy.y + 16 - feet) < 14) {
                     bumpCombo();
@@ -943,9 +956,16 @@
     // Aktualisiert Mini-Boss, Mechaniken, Power-ups, NPCs und Effekte (wird von updateGame aufgerufen)
     function updateExtras(previousBottom, wasOnGround, impactVy) {
         if (player.onGround && !wasOnGround && impactVy > 2.5) sfx.play("land");
-        if (player.onGround && !wasOnGround && impactVy > 2.5) burst(player.x + 5, player.y + PLAYER_HEIGHT, ["#bbb", "#888"], 5, .8);
+        if (player.onGround && !wasOnGround && impactVy > 2.5) { // Landestaub wächst mit der Aufprallstärke; harte Landung gibt einen kurzen Kamera-Ruck
+            burst(player.x + 5, player.y + PLAYER_HEIGHT, ["#bbb", "#888"], 5 + Math.min(9, impactVy * 1.4 | 0), .8 + Math.min(.8, impactVy * .08));
+            if (impactVy > 5.2 && !player.pound) fx.shake = Math.max(fx.shake, 2)
+        }
+        if (saveData.look == "platin" && lookUnlocked(LOOKS[4]) && frameTick % 3 == 0 && (player.vx || !player.onGround)) burst(player.x + 5 - player.direction * 3, player.y + 10, ["#00f0ff", "#ffffff", "#9db4ff"], 1, .5);
         if (powers.turbo > 0 && frameTick % 4 == 0 && player.vx) burst(player.x + 5, player.y + 15, ["#ff8a1f", "#ffd33d"], 2, .6);
-        for (const key in powers) if (powers[key] > 0 && key != "helm") powers[key]--;
+        for (const key in powers) if (powers[key] > 0 && key != "helm") {
+            powers[key]--;
+            if (powers[key] == 90 || powers[key] == 60 || powers[key] == 30) sfx.play("warn") // Auslaufwarnung: drei kurze Ticks
+        }
         if (fx.comboTimer > 0 && --fx.comboTimer == 0) fx.combo = 0;
         // Geheimraum aktualisieren
         updateSecretRooms();
@@ -1795,6 +1815,17 @@
     };
 
     /* ===== Update ===== */
+    // Musikebene nach Abschnittsart: Boss > Arena/Set-Piece > Rätsel > Kletterpassage > Rast > Lauf
+    function updateMusicState() {
+        let state = "explore";
+        if (boss && boss.isAlive && boss.active) state = "boss";
+        else if (sections) {
+            const z = sections.zones().find(q => player.x >= q.x && player.x < q.x + q.w), act = z && z.act;
+            state = act == "setpiece" ? "arena" : act == "puzzle" ? "puzzle" : act == "height" ? "height" : act == "rest" ? "rest" : "explore"
+        }
+        sfx.music(state)
+    }
+
     function updateGame() {
         if (fx.crt) {
             // Die Todes-Animation zählt nicht zur Spielzeit; das Spiel ist währenddessen eingefroren
@@ -1806,6 +1837,7 @@
             return
         }
         if (fx.hitStop > 0) { fx.hitStop--; return }
+        if (frameTick % 15 == 0) updateMusicState();
         const diff = getDiff();
         const wasOnGround = player.onGround, lastStand = player.stand;
         if (wasOnGround) player.usedDouble = 0;
@@ -2228,6 +2260,21 @@
         })
     }
 
+    /* ===== Wiederspielwert: Relikte, Bestzeiten, Medaillen, freischaltbare Helm-Looks ===== */
+    const SAVE_KEY = "kmw-medaillen",
+        RELICS = [["Messing-Manometer", "#c9a040"], ["Goldene Turbinenschaufel", "#ffd84a"], ["Gläserner Aschekristall", "#ff7a2a"], ["Silberne Festplatte", "#c8d4e0"], ["Rotorblatt-Pokal", "#7ad0ff"], ["Goldener Polierhelm", "#ffd84a"],
+            ["Diamant-Zelle", "#3ddc84"], ["Plasma-Kristall", "#ff2a85"], ["Eukalyptus-Zweig in Gold", "#6fd36f"], ["Goldenes Megafon", "#ffb000"], ["Gold-Lebkuchenherz", "#d56a3a"], ["Goldene Narrenkappe", "#d52b2b"]],
+        MEDALS = [["Bronze", "🥉", "#c98a4a"], ["Silber", "🥈", "#c8d4e0"], ["Gold", "🥇", "#ffd84a"]],
+        // Helm-Looks: [Id, Name, Helmfarbe, Anzug, nötige Medaillenpunkte (Bronze 1, Silber 2, Gold 3, je Level beste Stufe; max. 36)]
+        LOOKS = [["std", "Standard", "#fd3", "#1f5aa6", 0], ["gold", "Goldhelm", "#ffc21a", "#1f5aa6", 6], ["neon", "Neon-Pink", "#ff4fa8", "#2a2f6a", 12],
+            ["narr", "Narrenkappe", "#d52b2b", "#2a5fc0", 20], ["platin", "Platin + Funkenspur", "#e8f1ff", "#3a3f4a", 30]];
+    let saveData = { best: {}, medal: {}, relic: {}, look: "std" };
+    try { saveData = Object.assign(saveData, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")) } catch (e) { /* ohne Speicher: nur für diese Sitzung */ }
+    const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)) } catch (e) { } };
+    const medalPoints = () => { let sum = 0; for (let l = 0; l < LEVEL_THEMES.length; l++) { let best = -1; for (const k in DIFFICULTIES) best = Math.max(best, saveData.medal[l + "-" + k] == null ? -1 : saveData.medal[l + "-" + k]); sum += best + 1 } return sum };
+    const lookUnlocked = l => medalPoints() >= l[4];
+    const applyLook = () => { const l = LOOKS.find(q => q[0] == saveData.look && lookUnlocked(q)) || LOOKS[0]; Object.assign(PLAYER_PALETTE, makePlayerPalette(l[2], l[3])); return l };
+
     const COMBO_COLORS = [["#ffd84a", "#fff"], ["#ff9a2a", "#ffd84a"], ["#ff4a7a", "#ffd84a"], ["#c04aff", "#00f0ff", "#fff"]],
         RATING_KEY = "kmw-sterne";
 
@@ -2249,7 +2296,30 @@
             if (!saved[key] || stars > saved[key]) { if (saved[key]) isRecord = 1; saved[key] = stars; localStorage.setItem(RATING_KEY, JSON.stringify(saved)) }
             best = Math.max(stars, saved[key] || 0)
         } catch (e) { /* Speicher nicht verfügbar: Wertung nur anzeigen */ }
-        return { stars, best, isRecord, badges }
+        // Medaille: Sterne (0-2 Zusatzpunkte) + Relikt + Zeit unter Richtzeit; ab 2 Punkten Silber, ab 3 Gold
+        const parMs = Math.ceil(levelWidth / 1.7 * TICK_MS * 2.4 / 5000) * 5000,
+            relic = !!levelStats.relic, underPar = levelTimeMs <= parMs,
+            points = (stars - 1) + (relic ? 1 : 0) + (underPar ? 1 : 0),
+            medal = points >= 3 ? 2 : points >= 2 ? 1 : 0,
+            key = currentLevelIndex + "-" + currentDifficultyKey,
+            before = medalPoints(), prevBest = saveData.best[key];
+        let newBest = 0, newMedal = 0;
+        if (prevBest == null || levelTimeMs < prevBest) { saveData.best[key] = Math.round(levelTimeMs); newBest = prevBest != null }
+        if (saveData.medal[key] == null || medal > saveData.medal[key]) { newMedal = saveData.medal[key] != null; saveData.medal[key] = medal }
+        if (relic) saveData.relic[currentLevelIndex] = 1;
+        persist();
+        const unlocked = LOOKS.filter(l => l[4] > before && l[4] <= medalPoints());
+        return { stars, best, isRecord, badges, medal, relic, underPar, parMs, newBest, newMedal, unlocked, bestMs: saveData.best[key], relicName: (RELICS[currentLevelIndex] || RELICS[0])[0], hasRelicBefore: !!saveData.relic[currentLevelIndex] }
+    }
+
+    function buildMedalHtml(r) {
+        const m = MEDALS[r.medal],
+            line = (ok, text) => "<span style='display:inline-block;margin:0 6px;color:" + (ok ? "#3ddc84" : "#9aa4b0") + "'>" + (ok ? "✔ " : "✘ ") + text + "</span>";
+        return "<div style='margin:8px 0 2px;font-size:30px;text-shadow:0 0 10px " + m[2] + "'>" + m[1] + "</div>" +
+            "<div style='color:" + m[2] + ";font-size:13px;font-weight:bold'>" + m[0] + "-Medaille" + (r.newMedal ? " · neu!" : "") + "</div>" +
+            "<div style='font-size:12px;line-height:1.6'>" + line(r.relic, "Relikt: " + r.relicName + (r.relic ? "" : " (im Geheimraum)")) + line(r.underPar, "Zeit " + formatDuration(levelTimeMs) + " / Richtzeit " + formatDuration(r.parMs)) + "</div>" +
+            "<div style='font-size:11px;color:#9aa4b0'>Bestzeit: " + formatDuration(r.bestMs) + (r.newBest ? " · <span style='color:#ffd84a'>neuer Rekord!</span>" : "") + "</div>" +
+            (r.unlocked.length ? "<div style='margin-top:4px;color:#ffd84a;font-size:12px'>🎁 Neuer Look freigeschaltet: <strong>" + r.unlocked.map(l => l[1]).join(", ") + "</strong> (Titelbildschirm)</div>" : "")
     }
 
     function buildRatingHtml(rating) {
@@ -2269,7 +2339,7 @@
         showOverlay(
             "<div class=eb>" + (isSecretLevel(currentLevelIndex) ? LEVEL_THEMES[currentLevelIndex].hudLabel : "Level " + (currentLevelIndex + 1)) + " geschafft · Stufe: " + getDiff().label + "</div>" +
             "<h1>" + pillar.title + "</h1>" +
-            buildRatingHtml(rating) +
+            buildRatingHtml(rating) + buildMedalHtml(rating) +
             "<p class=score-box>" +
                 "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + "<br>" +
                 "<strong>Gesamt:</strong> " + totalScore + " Punkte in " + formatDuration(totalTimeMs) +
@@ -2485,7 +2555,15 @@
         for (const key in secretSeen) delete secretSeen[key];
         buildLevel(0);
         backgrounds.prepare(0, levelWidth);
-        const kaiSrc = createPlayerPreviewDataUrl();
+        applyLook();
+        const kaiSrc = createPlayerPreviewDataUrl(),
+            pts = medalPoints(), relicCount = Object.keys(saveData.relic).length,
+            lookHtml = "<div style='margin:6px 0 2px;font-size:11px;color:#c8d4e0'>🏅 Medaillenpunkte " + pts + "/" + LEVEL_THEMES.length * 3 + " · ◆ Relikte " + relicCount + "/" + LEVEL_THEMES.length + "</div>" +
+                "<div class=look-picker style='display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:4px'>" + LOOKS.map(l => {
+                    const ok = lookUnlocked(l), sel = ok && (saveData.look == l[0] || (saveData.look == null && l[0] == "std"));
+                    return "<div role=button tabindex=0 class=look-btn data-look='" + l[0] + "' title='" + (ok ? l[1] : l[1] + " – ab " + l[4] + " Medaillenpunkten") + "' style='cursor:" + (ok ? "pointer" : "not-allowed") + ";font-size:10px;padding:2px 6px;border-radius:9px;border:1px solid " + (sel ? "#ffd84a" : "#556") + ";background:" + (sel ? "rgba(255,216,74,.2)" : "rgba(0,0,0,.35)") + ";color:" + (ok ? "#fff" : "#778") + "'>" +
+                        "<span style='display:inline-block;width:8px;height:8px;border-radius:50%;background:" + (ok ? l[2] : "#445") + ";margin-right:4px'></span>" + (ok ? l[1] : "🔒 " + l[4] + " Pkt.") + "</div>"
+                }).join("") + "</div>";
         const difficultyPickerHtml =
             "<div class=diff-picker>" +
             Object.entries(DIFFICULTIES).map(([key, cfg]) => {
@@ -2514,7 +2592,7 @@
                         "</div>" +
                         "<div class='tt-col tt-col-pick'>" +
                             "<p class=tt-pick><strong>Wähle deinen KAI (und entscheide, wie viel Nervennahrung du gleich brauchst):</strong></p>" +
-                            difficultyPickerHtml +
+                            difficultyPickerHtml + lookHtml +
                             getHighscoreHtml(getHighscore()) +
                             (CHRISTMAS_LEVEL >= 0 && isChristmasSeason() ? "<p class=tt-hint>🎄 <small>Frohe Festtage! Die Schicht beginnt auf dem Weihnachtsmarkt East Side.</small></p>" : "") +
                             (FASTNACHT_LEVEL >= 0 && isFastnachtDay() && !(CHRISTMAS_LEVEL >= 0 && isChristmasSeason()) ? "<p class=tt-hint>🎭 <small>Helau! Die Schicht beginnt heute beim Fastnachtsumzug.</small></p>" : "") +
@@ -2539,6 +2617,11 @@
                     selectDiff();
                 }
             };
+        });
+        overlayElement.querySelectorAll(".look-btn").forEach(el => {
+            const pick = () => { const l = LOOKS.find(q => q[0] == el.getAttribute("data-look")); if (!l || !lookUnlocked(l)) { sfx.play("locked"); return } saveData.look = l[0]; persist(); showTitleScreen(true) };
+            el.onclick = pick;
+            el.onkeydown = e => { if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); e.stopPropagation(); pick() } }
         });
         querySelector("#go").onclick = () => startLevel(getStartLevelIndex());
     }
@@ -2572,6 +2655,14 @@
                 drawRect("#a87d12", tx - halfWidth - 1, ty - 5, halfWidth * 2 + 2, 10);
                 drawRect("#ffd84a", tx - halfWidth, ty - 4, halfWidth * 2, 8);
                 drawRect("#fff6c0", tx - halfWidth, ty - 4, Math.max(1, halfWidth - 1), 2);
+            }
+
+            if (room.relic && !room.relic.collected) {
+                const col = (RELICS[currentLevelIndex] || RELICS[0])[1], rx = sx(room.relic.x), ry = Math.round(room.relic.y + Math.sin(frameTick / 13) * 2);
+                drawCircle("rgba(255,240,170," + (.22 + .12 * Math.sin(frameTick / 7)) + ")", rx, ry, 12);
+                for (let k = -5; k <= 5; k++) { const w = 6 - Math.abs(k); drawRect(k < 0 ? "#fff" : col, rx - w, ry + k, w * 2 + 1, 1) } // Raute
+                drawRect("rgba(0,0,0,.25)", rx, ry - 4, 4, 9); drawRect("#fff", rx - 3, ry - 3, 2, 2);
+                drawRect("#fff", rx + Math.cos(frameTick / 9) * 10, ry + Math.sin(frameTick / 9) * 7, 2, 2); drawRect("#fff", rx + Math.cos(frameTick / 9 + 3.14) * 10, ry + Math.sin(frameTick / 9 + 3.14) * 7, 1, 1)
             }
 
             if (!room.pickup.collected) {
@@ -2879,6 +2970,8 @@
         let row = 0;
         for (const key in powers) if (powers[key] > 0) {
             const info = POWER_INFO[key];
+            const fading = key != "helm" && powers[key] < 90 && (frameTick >> 3 & 1); // blinkt kurz vor Ablauf
+            if (fading) { row++; continue }
             drawRect(info[1], 4, 20 + row * 10, 6, 6);
             context.fillStyle = "#fff";
             context.fillText(info[2], 13, 26 + row * 10);
@@ -3507,7 +3600,7 @@
         context.restore();
         drawCrtEffect();
 
-        const hudText = getLevelLabel(currentLevelIndex) + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + getDiff().label + " · " + "♥".repeat(hearts) + "♡".repeat(Math.max(0, 3 - hearts)) + " · Items " + collectedCount + "/" + collectibles.length + " · Zeit " + formatDuration(levelTimeMs) + " · Score: " + totalScore;
+        const hudText = getLevelLabel(currentLevelIndex) + " · " + LEVEL_THEMES[currentLevelIndex].name + " · " + getDiff().label + " · " + "♥".repeat(hearts) + "♡".repeat(Math.max(0, 3 - hearts)) + " · Items " + collectedCount + "/" + collectibles.length + " · Zeit " + formatDuration(levelTimeMs) + (levelStats.relic ? " · ◆ Relikt" : "") + " · Score: " + totalScore;
         if (hudText != lastHudText) {
             lastHudText = hudText;
             querySelector("#hud").textContent = hudText

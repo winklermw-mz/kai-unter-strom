@@ -8,7 +8,7 @@ Willkommen beim (mehr oder weniger) offiziellen Betriebsrundgang durch die Kraft
 
 In **KAI unter Strom** rennst, springst und hüpfst du durch **8 reguläre Level** (plus **vier streng geheime Level** für aufmerksame Spürnasen). Unterwegs sammelst du Items ein, schlürfst Kaffee für die dringend benötigte Motivation, weichst Bürokratie und heißem Dampf aus und verpasst am Ende jedes Levels einem Mini-Boss dein persönliches Feedback.
 
-Jedes reguläre Level erzählt eine kleine Geschichte in Akten: Erst lernst du die **Level-Mechanik** gefahrlos kennen, dann kommt sie zusammen mit Abgründen und Gegnern, es folgt ein **Höhepunkt**, danach ein **Pausenraum** mit Kaffee und Kontrollpunkt, und zuletzt kündigt ein **Vorraum** den Boss an. Jedes Level hat ein **Leitmotiv**, zum Beispiel Rollfässer, Kisten, Stampfen, Rutschen, Seilrutsche oder Stromkästen. Es wird erst leicht eingeführt, später gesteigert und entscheidet am Ende den Bosskampf. In jedem Level gibt es außerdem eine **Weggabelung**: oben ein riskanter Laufsteg, unten ein Kabelkanal mit Gegnern und einem Geheimversteck. Zusätzlich mischen sich **Wetter, Technik oder Schwerkraft** ein.
+Jedes reguläre Level erzählt eine kleine Geschichte in Akten: Erst lernst du die **Level-Mechanik** gefahrlos kennen, dann kommt sie zusammen mit Abgründen und Gegnern, es folgt ein **Höhepunkt**, danach ein **Pausenraum** mit Kaffee und Kontrollpunkt, und zuletzt kündigt ein **Vorraum** den Boss an. Jedes Level hat ein **Leitmotiv**, zum Beispiel Rollfässer, Kisten, Stampfen, Rutschen, Seilrutsche oder Stromkästen. Es wird erst leicht eingeführt, später gesteigert und entscheidet am Ende den Bosskampf. Dazu kommt in jedem Level ein eigenes **Rätsel** mit eigener Logik: Kisten und Druckplatten, Zeitschlösser, Stampfschalter, Zellen, Schaltfolgen oder Tore, die sich gegenseitig umschalten. Kurze **Zwischenstücke** aus Hügeln, Kanälen, Seilen und Kistenbergen lockern die Strecke auf. In jedem Level gibt es außerdem eine **Weggabelung**: oben ein riskanter Laufsteg, unten ein Kabelkanal mit Gegnern und einem Geheimversteck. Zusätzlich mischen sich **Wetter, Technik oder Schwerkraft** ein.
 
 ### Die Stationen deiner Schicht
 
@@ -40,12 +40,20 @@ Die **Geheimlevel**: ein Faultierhaus voller kopfüber hängender Faultiere, ein
 
 * **Hausrecht durchsetzen:** Springe Gegnern auf den Kopf. Mit gehaltener Sprungtaste prallst du höher ab. Den **Sicherheitsinspektor** greifst du von hinten an, denn vorn trägt er seinen Vorschriften-Schild.
 * **Rutschen & Stampfen:** Rutschend passt du unter Kabelkanälen und Strahlen durch und räumst Bodengegner ab. Aus der Rutsche springst du weiter. Stampfen zerschlägt brüchige Böden, erzeugt eine Schockwelle und macht Bosse benommen. Harte Landungen in voller Fahrt werden zur Rolle.
-* **Kaffee = Leben:** Kaffeebecher füllen Herzen auf. Nach einem Respawn startest du mit 3 vollen Herzen am letzten Kontrollpunkt.
+* **Pausenstationen = Verpflegung:** Statt immer Kaffee gibt es Burger, Pizza, Eis, Apfel, Banane und Fleischwurst, im Faultierhaus Eukalyptus, im Weihnachtsmarkt Lebkuchen und im Fastnachtslevel „Weck, Worscht & Woi“. Jede Speise füllt ein Herz auf und gibt einen kurzen Zusatzeffekt (z. B. Burger-Turbo, Pizza-Magnet, Apfel = doppelte Punkte). Kaffeebecher füllen Herzen auf. Nach einem Respawn startest du mit 3 vollen Herzen am letzten Kontrollpunkt.
 * **Takt lesen:** Ventile, Flammen, Plasma und glühende Plattformen warnen erst, dann wird es gefährlich. Schatten am Boden kündigen fallende Lasten an.
 * **Mitfahren:** Wer von Lore, Hoverboard oder Kranhaken abspringt, behält deren Schwung.
 * **Power-ups:** Kaffee-Turbo (`T`), Schutzhelm (`H`), Doppelsprung (`2`), KI-Assistent (`KI`), Daten-Magnet (`M`), Zeitlupe (`Z`), Papierflieger (`P`) und Doppelte Punkte (`x2`).
 * **Augen auf:** In jedem Level gibt es einen **Geheimraum** auf einer erhöhten Plattform und **Geheimverstecke** unter brüchigen Deckeln. Dazu kommen einige Easter Eggs. Es lohnt sich, die Schilder zu lesen.
 * **Schwierigkeitsgrade:** **Einfach**, **Mittel** oder **Schwer**. Der beste Endstand je Stufe wird im Browser gespeichert.
+
+### Wiederspielwert: Relikte, Medaillen & Looks
+
+* **Relikt:** In jedem Level liegt im Geheimraum ein Relikt (z. B. Goldene Turbinenschaufel, Gold-Lebkuchenherz). Es zählt für die Medaille.
+* **Medaille:** Am Levelende gibt es Bronze, Silber oder Gold. Punkte bringen die Zusatzsterne der Levelwertung, das Relikt und eine Zeit unter der Richtzeit. Ab 2 Punkten gibt es Silber, ab 3 Gold. Bestzeiten werden pro Level und Stufe gespeichert (nur im Browser).
+* **Looks:** Medaillenpunkte (Bronze 1, Silber 2, Gold 3, je Level die beste Stufe, maximal 36) schalten Helm-Looks frei: Goldhelm (6), Neon-Pink (12), Narrenkappe (20) und Platin mit Funkenspur (30). Gewählt wird auf dem Titelbildschirm.
+* **Übungsstationen:** Abrollen (Level 1), Seilrutsche (Level 2), Stampfen (Level 3) und Rutschen (Level 4) werden beim ersten Einsatz in einer ungefährlichen Station geübt, ganz ohne Gegner und Abgründe.
+* **Musik:** Mit eingeschaltetem Ton läuft je Level ein eigener Loop (Tempo, Tonart, Klangfarbe). Fünf Ebenen (Bass, Schlagwerk, Arpeggio, Lead, Pad) blenden je nach Abschnitt weich ein und aus: Lauf, Kletterpassage, Rätsel, Arena, Bosskampf und Rast.
 
 ## Starten & Installation
 

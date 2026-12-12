@@ -107,6 +107,7 @@
             gust: () => noise(1.1, .1, "bandpass", 300, 900),
             levelComplete: () => arpeggio("square", [523, 523, 523, 659, 784, 659, 784, 1047], .11, .17, .09),
             gameComplete: () => { arpeggio("square", [523, 659, 784, 1047, 784, 1047, 1319, 1047, 1319, 1568], .13, .2, .09); arpeggio("triangle", [262, 330, 392, 523], .26, .4, .12) },
+            warn: () => tone("square", 1568, 1568, .04, .06),
             toggleOn: () => arpeggio("square", [659, 988], .07, .1, .08)
         };
         // Mindestabstand je Sound, damit schnelle Wiederholungen nicht zu einem Klangbrei werden
@@ -289,10 +290,92 @@
                 schedule(9, 15, () => arpeggio("square", [523, 659, 784, 1047, 784, 1047], .12, .16, .03, 0, ambienceGain))
             }
         ];
+
+        /* --- Dynamische Musik: ein Step-Sequencer mit fünf Ebenen (Bass, Schlagwerk, Arpeggio, Lead, Pad).
+           Je Abschnittsart (Lauf, Rätsel, Arena, Boss, Rast, Kletterpassage) werden die Ebenen weich ein- und ausgeblendet. --- */
+        const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], major: [0, 2, 4, 5, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], lydian: [0, 2, 4, 6, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10] };
+        // je Level: Tempo, Grundton (Halbtöne über A1), Tonleiter, Akkordfolge (Stufen), Klangfarbe des Leads, Schlagwerk-Feel
+        const MUSIC = [
+            { bpm: 96, root: 7, scale: "dorian", prog: [0, 3, 4, 0], lead: "triangle", feel: "march" },
+            { bpm: 108, root: 4, scale: "minor", prog: [0, 5, 3, 4], lead: "square", feel: "drive" },
+            { bpm: 112, root: 2, scale: "phrygian", prog: [0, 1, 0, 6], lead: "sawtooth", feel: "drive" },
+            { bpm: 118, root: 9, scale: "minor", prog: [0, 6, 5, 6], lead: "square", feel: "pulse" },
+            { bpm: 104, root: 7, scale: "mixo", prog: [0, 6, 3, 6], lead: "triangle", feel: "drive" },
+            { bpm: 110, root: 0, scale: "mixo", prog: [0, 3, 0, 4], lead: "square", feel: "march" },
+            { bpm: 120, root: 5, scale: "minor", prog: [0, 2, 5, 4], lead: "sawtooth", feel: "pulse" },
+            { bpm: 100, root: 9, scale: "lydian", prog: [0, 1, 4, 3], lead: "sine", feel: "pulse" },
+            { bpm: 92, root: 0, scale: "lydian", prog: [0, 4, 3, 4], lead: "sine", feel: "float" },
+            { bpm: 124, root: 7, scale: "minor", prog: [0, 5, 6, 4], lead: "square", feel: "march" },
+            { bpm: 100, root: 3, scale: "major", prog: [0, 4, 5, 3], lead: "triangle", feel: "float" },
+            { bpm: 122, root: 5, scale: "major", prog: [0, 3, 4, 0], lead: "square", feel: "march" }
+        ];
+        // Ebenen-Mischung je Zustand (0..1)
+        const MIX = {
+            explore: { bass: .8, drums: .55, arp: .3, lead: .0, pad: .0, tempo: 1 },
+            height: { bass: .45, drums: .25, arp: .55, lead: .25, pad: .25, tempo: 1 },
+            puzzle: { bass: .3, drums: 0, arp: .45, lead: 0, pad: .5, tempo: .94 },
+            arena: { bass: 1, drums: 1, arp: .55, lead: .45, pad: 0, tempo: 1.08 },
+            boss: { bass: 1, drums: 1, arp: .75, lead: .7, pad: .15, tempo: 1.16 },
+            rest: { bass: 0, drums: 0, arp: .2, lead: 0, pad: .8, tempo: .9 },
+            none: { bass: 0, drums: 0, arp: 0, lead: 0, pad: 0, tempo: 1 }
+        };
+        let musicGain = null, layerGains = null, musicTimer = null, musicState = "explore", musicLevel = -1, musicStep = 0, musicNext = 0, musicLead = [], musicOn = 0;
+        const note = (root, scale, degree, octave) => { const n = SCALES[scale], d = ((degree % 7) + 7) % 7, o = Math.floor(degree / 7); return 55 * Math.pow(2, (root + n[d] + 12 * (o + octave)) / 12) };
+        const ensureMusic = () => {
+            if (musicGain) return;
+            musicGain = audioContext.createGain(); musicGain.gain.value = .22; musicGain.connect(masterGain);
+            layerGains = {};
+            for (const k of ["bass", "drums", "arp", "lead", "pad"]) { layerGains[k] = audioContext.createGain(); layerGains[k].gain.value = 0; layerGains[k].connect(musicGain) }
+        };
+        const applyMix = () => {
+            if (!layerGains) return;
+            const m = MIX[musicState] || MIX.explore, t = audioContext.currentTime;
+            for (const k of ["bass", "drums", "arp", "lead", "pad"]) layerGains[k].gain.setTargetAtTime(m[k], t, .5) // ca. 1,5 s Überblendung
+        };
+        // Lead-Motiv je Level deterministisch erzeugen (4 Takte à 16 Schritte, vorwiegend Akkordtöne, viele Pausen)
+        const buildLead = level => {
+            let seed = 9301 + level * 4973; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, out = [];
+            for (let bar = 0; bar < 4; bar++) { const row = []; for (let st = 0; st < 16; st++) row.push(st % 4 == 0 && rnd() < .7 || st % 4 == 2 && rnd() < .35 ? [0, 2, 4, 5, 7][rnd() * 5 | 0] : null); out.push(row) }
+            return out
+        };
+        const musicTick = () => {
+            if (!audioContext || !enabled || !musicOn) return;
+            volumeScale = 1;
+            const cfg = MUSIC[musicLevel % MUSIC.length], mix = MIX[musicState] || MIX.explore;
+            const stepLen = 60 / (cfg.bpm * mix.tempo) / 4;
+            if (musicNext < audioContext.currentTime - .5) musicNext = audioContext.currentTime + .05; // nach Pause neu aufsetzen
+            while (musicNext < audioContext.currentTime + .25) {
+                const st = musicStep % 16, bar = (musicStep >> 4) % 4, chord = cfg.prog[bar], d = (musicNext - audioContext.currentTime), sc = cfg.scale;
+                const at = d > 0 ? d : 0;
+                const bassN = note(cfg.root, sc, chord, 0), pre = layerGains;
+                // Bass: Achtel, Betonung auf 1; im Feel "float" nur halbe Noten
+                if (cfg.feel == "float" ? st % 8 == 0 : st % 2 == 0) tone("triangle", bassN * (st % 8 == 6 ? 1.5 : 1), bassN * (st % 8 == 6 ? 1.5 : 1), stepLen * 1.8, st % 8 == 0 ? .5 : .32, at, pre.bass);
+                // Schlagwerk
+                if (st % 8 == 0 || (cfg.feel == "drive" && st % 8 == 6) || (cfg.feel == "pulse" && st % 4 == 0)) tone("sine", 140, 45, .12, .6, at, pre.drums);
+                if (st % 8 == 4) noise(.1, .3, "bandpass", 1800, 1200, at, pre.drums);
+                if (cfg.feel != "float" && st % 2 == 1) noise(.03, .12, "highpass", 6000, 6000, at, pre.drums);
+                // Arpeggio über dem Akkord (Sechzehntel, bei "float" Achtel)
+                if (cfg.feel != "float" || st % 2 == 0) { const deg = chord + [0, 2, 4, 7, 4, 2, 0, 2][st % 8]; tone("square", note(cfg.root, sc, deg, 2), 0, stepLen * .9, .1, at, pre.arp) }
+                // Lead
+                const l = musicLead[bar] && musicLead[bar][st]; if (l != null) tone(cfg.lead, note(cfg.root, sc, chord + l, 2), 0, stepLen * 3.2, .22, at, pre.lead);
+                // Pad: Akkord einmal je Takt
+                if (st == 0) for (const off of [0, 2, 4]) tone("sine", note(cfg.root, sc, chord + off, 1), 0, stepLen * 15, .14, at, pre.pad);
+                musicNext += stepLen; musicStep++
+            }
+        };
+        const startMusic = () => {
+            stopMusic();
+            if (!enabled || !audioContext || musicLevel < 0) return;
+            ensureMusic(); musicOn = 1; musicStep = 0; musicNext = audioContext.currentTime + .1; musicLead = buildLead(musicLevel);
+            applyMix(); musicTimer = setInterval(musicTick, 60)
+        };
+        const stopMusic = () => { musicOn = 0; if (musicTimer) { clearInterval(musicTimer); musicTimer = null } if (layerGains) for (const k in layerGains) layerGains[k].gain.value = 0 };
+
         const startAmbience = () => {
-            stopAmbience();
+            stopAmbience(); stopMusic(); musicLevel = desiredLevel;
             if (!enabled || !audioContext || desiredLevel < 0 || !AMBIENCES[desiredLevel]) return;
-            AMBIENCES[desiredLevel]()
+            AMBIENCES[desiredLevel]();
+            startMusic()
         };
 
         document.addEventListener("visibilitychange", () => {
@@ -305,6 +388,8 @@
             play,
             // Atmosphäre des Levels merken und (falls Ton an) starten; -1 beendet sie (z. B. Titelbildschirm)
             ambience: levelIndex => { desiredLevel = levelIndex; startAmbience() },
+            // Musikzustand je Abschnitt: explore | height | puzzle | arena | boss | rest
+            music: state => { if (state == musicState) return; musicState = state; applyMix() },
             setEnabled: on => {
                 if (on) {
                     if (!ensureContext()) return 0;
@@ -314,7 +399,7 @@
                     play("toggleOn")
                 } else {
                     enabled = 0;
-                    stopAmbience()
+                    stopAmbience(); stopMusic()
                 }
                 return enabled
             }
