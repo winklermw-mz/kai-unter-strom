@@ -2351,8 +2351,8 @@
                 "<strong>Aktuelles Level:</strong> +" + levelScore + " Punkte in " + formatDuration(levelTimeMs) + "<br>" +
                 "<strong>Gesamt:</strong> " + totalScore + " Punkte in " + formatDuration(totalTimeMs) +
             "</p>" +
-            "<p><button id=nx>" + (isLastLevel ? "Zum Finale" : isSecretLevel(nextLevelIndex) ? LEVEL_THEMES[nextLevelIndex].enterLabel : "Weiter zu Level " + (nextLevelIndex + 1)) + " (Enter)</button></p>",
-            () => isLastLevel ? showGameCompleteOverlay() : startLevel(nextLevelIndex)
+            "<p><button id=nx>" + (isLastLevel ? "Weiter zum Abspann" : isSecretLevel(nextLevelIndex) ? LEVEL_THEMES[nextLevelIndex].enterLabel : "Weiter zu Level " + (nextLevelIndex + 1)) + " (Enter)</button></p>",
+            () => isLastLevel ? playCine("outro", showGameCompleteOverlay) : startLevel(nextLevelIndex)
         );
         querySelector("#nx").onclick = overlayCloseCallback;
     }
@@ -2604,11 +2604,12 @@
                             (CHRISTMAS_LEVEL >= 0 && isChristmasSeason() ? "<p class=tt-hint>🎄 <small>Frohe Festtage! Die Schicht beginnt auf dem Weihnachtsmarkt East Side.</small></p>" : "") +
                             (FASTNACHT_LEVEL >= 0 && isFastnachtDay() && !(CHRISTMAS_LEVEL >= 0 && isChristmasSeason()) ? "<p class=tt-hint>🎭 <small>Helau! Die Schicht beginnt heute beim Fastnachtsumzug.</small></p>" : "") +
                             "<p class=tt-start><button id=go>Schicht beginnen (Enter)</button></p>" +
+                            "<p class=tt-hint style='margin-top:4px'><small><a id=ip role=button tabindex=0 style='cursor:pointer;text-decoration:underline'>🎬 Vorspann ansehen</a></small></p>" +
                         "</div>" +
                     "</div>" +
                 "</div></div>" +
             "</div>",
-            () => startLevel(getStartLevelIndex())
+            () => beginRun()
         );
         startBackdrop(overlayElement.querySelector(".tt-canvas"), 0, levelWidth, .3, true);
         overlayElement.querySelectorAll(".diff-kai").forEach(el => {
@@ -2630,7 +2631,8 @@
             el.onclick = pick;
             el.onkeydown = e => { if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); e.stopPropagation(); pick() } }
         });
-        querySelector("#go").onclick = () => startLevel(getStartLevelIndex());
+        querySelector("#go").onclick = beginRun;
+        querySelector("#ip").onclick = () => playCine("intro", () => showTitleScreen(true));
     }
 
     /* ===== Zeichnen ===== */
@@ -3335,6 +3337,7 @@
 
     function renderFrame() {
         frameTick++;
+        if (cine) { drawCine(); return }
         context.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
         context.save();
         if (fx.shake > 0) { fx.shake--; context.translate(Math.round(Math.random() * 4 - 2) / RENDER_SCALE, Math.round(Math.random() * 4 - 2) / RENDER_SCALE) }
@@ -3701,9 +3704,247 @@
         }
     }
 
+    /* ===== Vorspann & Abspann: Comic-Panels auf dem Spielfeld ===== */
+    // Panel = Szene (Zeichenfunktion in lokalen Koordinaten 304x124) + Bildunterschrift mit Schreibmaschineneffekt.
+    // Enter/Leertaste/Tippen: Text vervollständigen bzw. weiter · Esc/„Überspringen“: alles überspringen · automatisch weiter nach kurzer Lesezeit.
+    const CW = 304, CH = 124, CG = 100;
+    let cine = null;
+    const clamp01 = v => Math.max(0, Math.min(1, v)),
+        cineStars = Array.from({ length: 46 }, (_, k) => [(k * 97 + 13) % CW, (k * 53 + 7) % 70, k % 3]);
+
+    function cineSky(t, dawn) {
+        const bands = dawn ? ["#2a2f6a", "#6a3f7a", "#c8587a", "#f08a5a", "#ffc27a"] : ["#050814", "#0a1126", "#101c3a", "#17294d", "#203a62"];
+        bands.forEach((c, i) => drawRect(c, 0, i * 20, CW, 21));
+        if (!dawn) {
+            cineStars.forEach(([x, y, s], k) => { if (s || (t + k * 7) >> 4 & 1) drawRect(s == 2 ? "#fff" : "#9fb4d8", x, y, 1, 1) });
+            drawCircle("#e8eef8", 250, 22, 8); drawCircle("#c4cfe4", 247, 20, 2); drawCircle("#c4cfe4", 253, 26, 1)
+        }
+    }
+
+    function cineSkyline(t, lit, dawn, sunT) {
+        cineSky(t, dawn);
+        if (dawn) { const sy = 112 - 52 * clamp01(sunT == null ? 1 : sunT); drawCircle("#ffe8a0", 70, sy, 13); drawCircle("#fff6d0", 70, sy, 9) }
+        drawRect(dawn ? "#2a2a4a" : "#0b1020", 0, 82, CW, 22); // ferne Hügel
+        for (let x = 0; x < CW; x += 6) drawRect(dawn ? "#2a2a4a" : "#0b1020", x, 78 + Math.round(Math.sin(x / 31) * 4 + 4), 6, 6);
+        const body = dawn ? "#3a3f5e" : "#1a2236", edge = dawn ? "#565c80" : "#2a3552";
+        for (let y = 52; y < CG; y++) { // Kühlturm mit Dampf
+            const w = Math.round(20 + 8 * Math.pow((y - 52) / 48, 1.6) + (y < 70 ? (70 - y) * .25 : 0));
+            drawRect(body, 56 - w / 2, y, w, 1); drawRect(edge, 56 - w / 2, y, 1, 1)
+        }
+        for (let k = 0; k < 4; k++) { const p = ((t * .35 + k * 25) % 100); drawCircle(dawn ? "rgba(255,230,210,.5)" : "rgba(200,215,240,.35)", 56 + Math.sin(p / 9 + k) * 5 + p * .12, 50 - p * .5, 4 + p / 22) }
+        drawRect(body, 100, 62, 104, 38); drawRect(edge, 100, 62, 104, 2); drawRect(body, 112, 54, 80, 8);
+        drawRect("#d52b2b", 128, 55, 48, 10); context.font = "bold 8px Arial"; context.fillStyle = "#fff"; context.fillText("KMW", 140, 63);
+        let k = 0;
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++, k++) {
+            const on = k / 27 < lit && !(lit < 1 && lit > .05 && ((t >> 2) + k * 5) % 9 == 0);
+            drawRect(on ? "#ffd84a" : dawn ? "#22263f" : "#0e1424", 106 + c * 10, 68 + r * 9, 6, 5);
+            if (on && !dawn) drawRect("rgba(255,216,74,.18)", 105 + c * 10, 67 + r * 9, 8, 7)
+        }
+        drawRect(body, 222, 28, 10, 72); for (let y = 28; y < 44; y += 8) drawRect("#d52b2b", 222, y, 10, 4);
+        if ((t >> 5) & 1) drawCircle("#ff4040", 227, 25, 1);
+        for (const tx of [262, 288]) { // Windräder
+            drawRect(dawn ? "#c8cde0" : "#6a7790", tx, 56, 2, 44);
+            const a = t * .035 + tx;
+            context.save(); context.strokeStyle = dawn ? "#e8ecf8" : "#8a97b4"; context.lineWidth = 1.5;
+            for (let b = 0; b < 3; b++) { const an = a + b * 2.094; context.beginPath(); context.moveTo(tx + 1, 56); context.lineTo(tx + 1 + Math.cos(an) * 20, 56 + Math.sin(an) * 20); context.stroke() }
+            context.restore(); drawCircle(dawn ? "#fff" : "#9aa7c0", tx + 1, 56, 2)
+        }
+        drawRect(dawn ? "#1c2038" : "#070a14", 0, CG, CW, CH - CG); drawRect(dawn ? "#4a4f70" : "#1a2236", 0, CG, CW, 1)
+    }
+
+    function cineControlRoom(t, level, power, flick) {
+        drawRect("#1c2333", 0, 0, CW, CG); drawRect("#11151f", 0, CG, CW, CH - CG); drawRect("#2a3350", 0, CG, CW, 1);
+        for (let m = 0; m < 3; m++) { // drei große Anzeigetafeln mit Balkendiagramm
+            const x = 34 + m * 80;
+            drawRect("#0a0d14", x - 2, 14, 68, 52); drawRect("#2e384f", x - 2, 14, 68, 1);
+            drawRect("#06231a", x, 16, 64, 48);
+            for (let b = 0; b < 6; b++) {
+                const h = Math.round(level * (14 + ((b * 7 + m * 11) % 5) * 6)), col = level > .55 ? "#3ddc84" : level > .2 ? "#ffd84a" : "#ff4d4d";
+                if (power) drawRect(col, x + 6 + b * 10, 62 - h, 7, Math.max(1, h))
+            }
+            if (power) { drawRect("rgba(61,220,132,.5)", x, 22, 64, 1); drawRect(level > .2 ? "#9fffc8" : "#ff8a8a", x + 4, 18, Math.round(10 + 40 * level), 2) }
+        }
+        drawRect("#2a3350", 14, 84, 108, 16); drawRect("#3a4468", 14, 84, 108, 2); drawRect("#10141f", 20, 100, 4, 8); drawRect("#10141f", 112, 100, 4, 8);
+        for (let k = 0; k < 6; k++) drawRect(power && ((t + k * 9) >> 3) % 5 ? "#3ddc84" : "#223", 24 + k * 14, 88, 8, 3);
+        if (power) { drawRect("rgba(255,244,200,.12)", 60, 0, 70, CG); drawRect("rgba(255,244,200,.12)", 190, 0, 70, CG) }
+        for (const lx of [80, 214]) drawRect(power && !flick ? "#fff6d0" : "#3a3f50", lx - 20, 2, 40, 3);
+        if (!power) { context.fillStyle = "rgba(0,0,0,.72)"; context.fillRect(0, 0, CW, CH); if ((t >> 4) & 1) { context.fillStyle = "rgba(255,40,40,.16)"; context.fillRect(0, 0, CW, CH); drawCircle("#ff3030", 152, 7, 3) } }
+    }
+
+    const cineKai = (x, y, scale, flip) => drawSprite(PLAYER_FRAME_IDLE, PLAYER_PALETTE, x, y, scale || 1, flip),
+        cineBiff = (x, y, scale, flip) => { const s = BOSS_SPRITES[FINAL_LEVEL_INDEX()]; drawSprite(s.frames[0], s.palette, x, y, scale || 1, flip); return s.frames[0] },
+        FINAL_LEVEL_INDEX = () => LEVEL_COUNT - 1,
+        cineCup = (x, y, t) => { drawRect("#f4f4f4", x, y, 5, 5); drawRect("#6b3a1e", x, y, 5, 1); drawRect("#f4f4f4", x + 5, y + 1, 2, 3); if (t != null) for (let s = 0; s < 2; s++) drawRect("rgba(255,255,255,.5)", x + 1 + s * 2 + Math.sin((t >> 2) + s) , y - 3 - ((t >> 3) + s * 2) % 5, 1, 2) };
+
+    function cineBolts(t, n) {
+        context.save(); context.strokeStyle = "rgba(190,245,255,.95)"; context.lineWidth = 1;
+        for (let k = 0; k < n; k++) {
+            let x = 20 + ((t * 13 + k * 97) % 264), y = 0; context.beginPath(); context.moveTo(x, y);
+            while (y < 90) { x += Math.random() * 14 - 7; y += 12 + Math.random() * 8; context.lineTo(x, y) }
+            context.stroke()
+        }
+        context.restore()
+    }
+
+    const CINE = {
+        intro: [
+            { text: "Mainz-Wiesbaden, kurz vor Mitternacht. Die KMW läuft rund um die Uhr – ganz wie immer.",
+                draw: t => cineSkyline(t, clamp01(t / 90)) },
+            { text: "Im Kontrollraum flackern die Lichter. Dann fallen alle Anzeigen auf null: Stromausfall!",
+                on: { 170: () => sfx.play("zap") },
+                draw: t => { const lv = 1 - clamp01((t - 40) / 120); cineControlRoom(t, lv, t < 170, t > 20 && t < 60 && (t >> 2) % 3 == 0); cineKai(60, 69, 2); cineCup(92, 79, t) } },
+            { text: "Aus einem Zeitriss steigt Biff, anno 2050: „Ab heute gehört der Strom mir!“ Er hat die Zeit durcheinandergebracht.",
+                on: { 24: () => sfx.play("thunder"), 70: () => sfx.play("powerup") },
+                draw: t => {
+                    cineSkyline(t, 0); context.fillStyle = "rgba(0,0,0,.35)"; context.fillRect(0, 0, CW, CH);
+                    const r = clamp01((t - 10) / 50);
+                    context.save(); context.strokeStyle = "rgba(90,220,255," + (.9 - r * .4) + ")"; context.lineWidth = 1.5;
+                    for (let k = 0; k < 4; k++) { context.beginPath(); context.ellipse(130, 78, 4 + r * (16 + k * 10), 8 + r * (24 + k * 12), 0, 0, 6.283); context.stroke() }
+                    context.restore();
+                    if (t > 20 && t < 120 && t % 14 < 4) cineBolts(t, 2);
+                    if (t >= 60) { context.save(); context.translate(0, CG - GROUND_Y); drawTimeMachine(110, true); context.restore() }
+                    if (t >= 110) { const p = clamp01((t - 110) / 50), bx = 160 + p * 60; cineBiff(bx, 62, 1, 0); if (p < 1) drawRect("rgba(127,208,255,.35)", 150, 40, 16, 60) }
+                    if (t >= 60 && t < 70) { context.fillStyle = "rgba(255,255,255," + (1 - (t - 60) / 10) + ")"; context.fillRect(0, 0, CW, CH) }
+                } },
+            { text: "Nur einer hat noch Licht: KAI aus der Nachtschicht. Er stellt die Tasse ab, setzt den Helm auf – und rennt los.",
+                draw: t => {
+                    cineControlRoom(t, 0, 0, 0);
+                    cineCup(92, 79, t); const rt = Math.max(0, t - 70);
+                    if (rt == 0) cineKai(60, 69, 2); else { cineKai(60 + rt * 2.6, 69, 2); if (rt % 5 == 0 && 60 + rt * 2.6 < CW) for (let k = 0; k < 2; k++) drawRect("rgba(200,200,200,.4)", 56 + rt * 2.6 - k * 8, 96 - k, 3, 2) }
+                } },
+            { text: "Um die Zeit zu reparieren, muss KAI die Geschichte der KMW durchlaufen: von 1899 bis 2050 – Level für Level.", last: "Enter ▸ Schicht beginnen",
+                on: { 30: () => sfx.play("zap"), 130: () => sfx.play("levelComplete") },
+                draw: t => {
+                    drawRect("#04060c", 0, 0, CW, CH);
+                    const sp = clamp01((t - 30) / 90), year = Math.round(2050 - (2050 - 1899) * (1 - Math.pow(1 - sp, 3)));
+                    context.save(); context.strokeStyle = "rgba(90,220,255,.55)"; context.lineWidth = 1;
+                    for (let k = 0; k < 6; k++) { context.beginPath(); context.arc(152, 60, 14 + ((t * .9 + k * 18) % 108), 0, 6.283); context.stroke() }
+                    context.restore();
+                    context.textAlign = "center"; context.font = "bold 34px Arial"; context.fillStyle = "#ffd84a"; context.fillText("KAI", 98, 58);
+                    context.font = "bold 14px Arial"; context.fillStyle = "#fff"; context.fillText("unter Strom ⚡", 198, 56);
+                    context.font = "bold 9px Arial"; context.fillStyle = "#7fd0ff"; context.fillText("Das Abenteuer KMW", 152, 74);
+                    context.font = "bold 16px Arial"; context.fillStyle = sp < 1 ? "#ff8a4a" : "#3ddc84"; context.fillText(String(year), 152, 100);
+                    context.textAlign = "left";
+                    if (t % 24 < 3) cineBolts(t, 1)
+                } }
+        ],
+        outro: [
+            { text: "Zurück in der Gegenwart: Die Zeitmaschine landet pünktlich zum Sonnenaufgang auf dem Betriebshof.",
+                on: { 40: () => sfx.play("powerup"), 100: () => sfx.play("checkpoint") },
+                draw: t => {
+                    cineSkyline(t, clamp01((t - 20) / 150), 1, t / 220);
+                    const dy = Math.max(0, 70 - t * 1.1);
+                    context.save(); context.translate(0, CG - GROUND_Y - dy); drawTimeMachine(190, t > 70); context.restore();
+                    if (t > 120) { const p = clamp01((t - 120) / 80); cineKai(214 - p * 40, 83, 1, 1); cineCup(209 - p * 40, 83, t) }
+                } },
+            { text: "Die Anzeigen stehen wieder auf 100 %. Und Biff? Leistet Sozialstunden in der Betriebsreinigung.",
+                on: { 30: () => sfx.play("token") },
+                draw: t => {
+                    cineControlRoom(t, clamp01((t - 10) / 110), 1, 0);
+                    cineKai(60, 69, 2); cineCup(92, 79, t);
+                    drawRect("#d52b2b", 206, 18, 80, 12); context.font = "bold 6px Arial"; context.fillStyle = "#fff"; context.fillText("BETRIEBSREINIGUNG", 211, 26);
+                    const sw = Math.sin(t / 10) * 5;
+                    cineBiff(230, 62, 1, 1); drawRect("#ff9a1f", 237, 82, 12, 5);
+                    context.save(); context.strokeStyle = "#8a6a3a"; context.lineWidth = 1.5; context.beginPath(); context.moveTo(226 + sw, 98); context.lineTo(240, 74); context.stroke(); context.restore();
+                    drawRect("#c8a050", 222 + sw, 97, 9, 2);
+                    if ((t >> 3) % 2) drawRect("rgba(200,190,160,.6)", 214 + sw * 2, 98, 2, 1)
+                } },
+            { text: "Schichtende bei den Kraftwerken Mainz-Wiesbaden. Der Kaffee ist kalt, die Netze sind stabil.", last: "Enter ▸ Abspann",
+                draw: t => {
+                    cineSkyline(t, 1, 1, 1);
+                    context.textAlign = "center"; context.font = "bold 30px Arial"; context.fillStyle = "rgba(0,0,0,.45)"; context.fillText("ENDE", 154, 32);
+                    context.fillStyle = "#ffd84a"; context.fillText("ENDE", 152, 30);
+                    context.font = "bold 9px Arial"; context.fillStyle = "#fff"; context.fillText("Der Strom fließt – dank KAI ⚡", 152, 46);
+                    context.textAlign = "left";
+                    cineKai(130, 83, 1); cineCup(150, 83, t)
+                } }
+        ]
+    };
+
+    function playCine(kind, done) {
+        hideOverlay();
+        sfx.ambience(-1);
+        isPaused = 1;
+        const hud = querySelector("#hud"); if (hud) hud.textContent = "";
+        cine = { kind, panels: CINE[kind], i: 0, t: 0, typed: 0, out: 0, wait: 0, done, hold: 0 }
+    }
+
+    function cineFinish() {
+        const done = cine && cine.done;
+        cine = null;
+        if (done) done()
+    }
+
+    function cineAdvance() {
+        if (!cine || cine.out) return;
+        if (cine.typed < cine.panels[cine.i].text.length) { cine.typed = cine.panels[cine.i].text.length; return }
+        cine.out = 1
+    }
+
+    function updateCine() {
+        const c = cine, p = c.panels[c.i];
+        c.t++;
+        if (p.on && p.on[c.t]) p.on[c.t]();
+        if (c.out) {
+            if (++c.out > 18) { c.i++; c.t = 0; c.typed = 0; c.out = 0; c.wait = 0; if (c.i >= c.panels.length) cineFinish() }
+            return
+        }
+        if (c.t > 14 && c.typed < p.text.length) c.typed = Math.min(p.text.length, c.typed + .55);
+        if (c.typed >= p.text.length) { if (++c.wait > 420 && c.i < c.panels.length - 1) c.out = 1 } // Autoplay (nicht beim letzten Panel)
+    }
+
+    function cineWrap(text, maxWidth) {
+        const lines = []; let line = "";
+        for (const word of text.split(" ")) {
+            const test = line ? line + " " + word : word;
+            if (context.measureText(test).width > maxWidth && line) { lines.push(line); line = word } else line = test
+        }
+        lines.push(line); return lines
+    }
+
+    function drawCine() {
+        const c = cine; if (!c) return;
+        const p = c.panels[c.i];
+        context.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+        context.fillStyle = "#07090f"; context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+        context.save();
+        context.beginPath(); context.rect(8, 6, CW, CH); context.clip();
+        context.translate(8, 6);
+        p.draw(c.t);
+        context.restore();
+        const fade = c.out ? clamp01(c.out / 18) : 1 - clamp01(c.t / 18);
+        if (fade > 0) { context.fillStyle = "rgba(0,0,0," + fade + ")"; context.fillRect(8, 6, CW, CH) }
+        context.strokeStyle = "#ffd84a"; context.lineWidth = 1.5; context.strokeRect(7.5, 5.5, CW + 1, CH + 1);
+        drawRect("#0d111a", 8, 134, CW, 40); drawRect("#2a3350", 8, 134, CW, 1);
+        context.font = "bold 7.5px Arial"; context.fillStyle = "#f2f5f8";
+        const lines = cineWrap(p.text, CW - 16); let left = Math.floor(c.typed);
+        lines.forEach((ln, k) => { const part = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; if (part) context.fillText(part, 16, 146 + k * 10) });
+        context.font = "5.5px Arial"; context.fillStyle = "#8a97b4";
+        const hint = p.last || "Enter ▸ weiter", skip = "Esc ▸ überspringen";
+        context.fillText(hint, 16, 170); context.fillText(skip, 8 + CW - 8 - context.measureText(skip).width, 170);
+        for (let k = 0; k < c.panels.length; k++) drawCircle(k == c.i ? "#ffd84a" : "#3a4468", 140 + k * 8, 169, 1)
+    }
+
+    const cineKey = code => {
+        if (code == "Enter" || code == "Space" || code == "ArrowRight") cineAdvance();
+        else if (code == "Escape") cineFinish()
+    };
+    canvas.addEventListener("pointerdown", event => {
+        if (!cine) return;
+        const r = canvas.getBoundingClientRect();
+        if (event.clientX > r.left + r.width * .72 && event.clientY > r.top + r.height * .9) cineFinish(); else cineAdvance()
+    });
+
+    const beginRun = () => {
+        const idx = getStartLevelIndex();
+        if (saveData.intro) startLevel(idx);
+        else playCine("intro", () => { saveData.intro = 1; persist(); startLevel(idx) })
+    };
+
     /* ===== Eingabe und Loop ===== */
     addEventListener("keydown", event => {
         const keyCode = event.code;
+        if (cine) { if (!event.repeat) cineKey(keyCode); event.preventDefault(); return }
         if (!isPaused) { // Easter Egg: Konami-Code aktiviert den Chef-Modus (alle Power-ups + Levelwahl)
             konamiIndex = keyCode == KONAMI[konamiIndex] ? konamiIndex + 1 : keyCode == KONAMI[0] ? 1 : 0;
             if (konamiIndex == KONAMI.length) {
@@ -3830,7 +4071,8 @@
         accumulatedTimeMs += deltaMs;
         lastTimestamp = timestamp;
         while (accumulatedTimeMs >= TICK_MS) {
-            if (!isPaused) {
+            if (cine) updateCine();
+            else if (!isPaused) {
                 levelTimeMs += TICK_MS;
                 totalTimeMs += TICK_MS;
                 updateGame();

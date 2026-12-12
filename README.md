@@ -40,7 +40,7 @@ Die **Geheimlevel**: ein Faultierhaus voller kopfüber hängender Faultiere, ein
 
 * **Hausrecht durchsetzen:** Springe Gegnern auf den Kopf. Mit gehaltener Sprungtaste prallst du höher ab. Den **Sicherheitsinspektor** greifst du von hinten an, denn vorn trägt er seinen Vorschriften-Schild.
 * **Rutschen & Stampfen:** Rutschend passt du unter Kabelkanälen und Strahlen durch und räumst Bodengegner ab. Aus der Rutsche springst du weiter. Stampfen zerschlägt brüchige Böden, erzeugt eine Schockwelle und macht Bosse benommen. Harte Landungen in voller Fahrt werden zur Rolle.
-* **Pausenstationen = Verpflegung:** Statt immer Kaffee gibt es Burger, Pizza, Eis, Apfel, Banane und Fleischwurst, im Faultierhaus Eukalyptus, im Weihnachtsmarkt Lebkuchen und im Fastnachtslevel „Weck, Worscht & Woi“. Jede Speise füllt ein Herz auf und gibt einen kurzen Zusatzeffekt (z. B. Burger-Turbo, Pizza-Magnet, Apfel = doppelte Punkte). Kaffeebecher füllen Herzen auf. Nach einem Respawn startest du mit 3 vollen Herzen am letzten Kontrollpunkt.
+* **Pausenstationen = Verpflegung:** Statt immer Kaffee gibt es Burger, Pizza, Eis, Apfel, Banane und Fleischwurst, im Faultierhaus Eukalyptus, im Weihnachtsmarkt Lebkuchen und im Fastnachtslevel "Weck, Worscht & Woi". Jede Speise füllt ein Herz auf und gibt einen kurzen Zusatzeffekt (z. B. Burger-Turbo, Pizza-Magnet, Apfel = doppelte Punkte). Kaffeebecher füllen Herzen auf. Nach einem Respawn startest du mit 3 vollen Herzen am letzten Kontrollpunkt.
 * **Takt lesen:** Ventile, Flammen, Plasma und glühende Plattformen warnen erst, dann wird es gefährlich. Schatten am Boden kündigen fallende Lasten an.
 * **Mitfahren:** Wer von Lore, Hoverboard oder Kranhaken abspringt, behält deren Schwung.
 * **Power-ups:** Kaffee-Turbo (`T`), Schutzhelm (`H`), Doppelsprung (`2`), KI-Assistent (`KI`), Daten-Magnet (`M`), Zeitlupe (`Z`), Papierflieger (`P`) und Doppelte Punkte (`x2`).
@@ -76,3 +76,19 @@ Das Spiel läuft komplett im Browser, ganz ohne Build-Tools oder Game-Engine.
 * **100 % Web Audio API:** Alle Sounds werden live synthetisiert, ganz ohne Audiodateien.
 
 *Hinweis aus der Rechtsabteilung: Bei der Entwicklung dieses Spiels wurden weder Kraftwerke beschädigt noch Faultiere gestört.*
+
+## Finale: Biff und die KMW-Zeitmaschine
+
+Der Endgegner im letzten Level kämpft in **sechs Phasen** und nutzt dabei nacheinander alle Level-Motive: Fässer → Kisten → Rutschen → Stromkästen → Seilrutsche → Stampfer.
+
+- 12 Lebenspunkte (zwei Treffer pro Phase), Timer ×0,85, damit das Finale spürbar schwerer ist als die übrigen Level.
+- Phasenwechsel ("Zeitsprung!"): Boss betäubt, kurze Unverwundbarkeit, Geschosse und Motiv-Objekte werden aufgeräumt, neues Motiv aufgebaut. Die Lebensleiste zeigt Phasenmarker und den Phasennamen.
+- Nach dem Sieg und mit allen Sammelobjekten betritt KAI die Arena (x > Levelbreite−450). Er läuft automatisch zur **KMW-Zeitmaschine** (Kapsel mit Tesla-Spule und Zeitringen, ersetzt die Tür), steigt ein und reist mit Blitz und Schockwelle davon. Danach folgt der Level-End-Screen.
+- Die Zeitmaschine ist bewusst eine Eigenentwicklung und kein Nachbau eines bekannten Filmfahrzeugs.
+
+## Vorspann & Abspann
+
+- **Vorspann** (5 Comic-Panels, beim ersten Start automatisch): Nachtansicht der KMW → Stromausfall im Kontrollraum → Biff steigt aus dem Zeitriss ("Ab heute gehört der Strom mir!") → KAI rennt los → Titelkarte mit Zeitsprung-Zähler 2050 → 1899.
+- **Abspann-Auftakt** (3 Panels, nach dem Ergebnis-Bildschirm des Finales, vor dem Credits-Roll): Landung der Zeitmaschine bei Sonnenaufgang → Kontrollraum wieder auf 100 %, Biff leistet Sozialstunden → "ENDE" vor der Skyline.
+- Bedienung: Enter/Leertaste/Pfeil rechts/Tippen = Text vervollständigen bzw. weiter, Esc (oder Tippen unten rechts) = überspringen; nach der Lesezeit läuft es automatisch weiter (außer im jeweils letzten Panel).
+- Der Vorspann läuft nur beim ersten Start (`saveData.intro` in `kmw-medaillen`); im Titelmenü gibt es "🎬 Vorspann ansehen". Die Szenen sind rein prozedural gezeichnet (`CINE` in `script.js`), Texte stehen direkt im jeweiligen Panel-Objekt.
