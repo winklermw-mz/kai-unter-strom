@@ -547,8 +547,8 @@
         } });
         def("rz_combo", { act: "combo", w: 520, pits: [[190, 396]], build: B => {
             B.sign(4, "KÜHLGANG: NUR AUF BLAU");
-            B.pulse({ x: 30, y: 136, w: 40, h: 14, period: 200, warn: 40, on: 70, phase: 0, look: "heat" });
-            B.pulse({ x: 110, y: 136, w: 40, h: 14, period: 200, warn: 40, on: 70, phase: 100, look: "heat" });
+            // Drei Heizplatten schalten nacheinander von Blau über Warnblinken auf Orange (Takt 240, je 80 versetzt: immer höchstens eine glüht)
+            [24, 84, 144].forEach((dx, k) => B.pulse({ x: dx, y: 136, w: 40, h: 14, period: 240, warn: 40, on: 70, phase: k * 80, look: "heat" }));
             B.rack(196, 124, 0); B.rack(246, 110, 1); B.rack(296, 124, 0); B.rack(346, 110, 1);
             B.toks(208, 110, 4, 50);
             B.enemy("special", 460, 40, GY)
@@ -985,7 +985,7 @@
                     B.mech({ kind: "secret", x: X(dx + 10), w: 80, y: 122 })
                 },
                 box: (dx, y, content) => { const b = B.block(dx, y, 16, 14, "qbox"); b.hits = content == "pickup" ? 1 : 3; b.content = content || "coin"; b.anim = 0; b.tokens = S.tokens; b.pickups = S.pickups; b.power = ctx.powerType; b.onBump = bumpBox; return b },
-                pulse: o => B.mech(Object.assign({ kind: "pulse", off: 0 }, o, { x: X(o.x) }, o.period ? beatFit(o) : {})),
+                pulse: o => B.mech(Object.assign({ kind: "pulse", off: 0 }, o, o.period ? beatFit(o) : {}, { x: X(o.x) })), // x zuletzt setzen: beatFit liefert die Modul-lokale x-Koordinate zurück
                 boost: (dx, y, w, look, phase) => B.mech(Object.assign({ kind: "boost", x: X(dx), y, w, look }, beatFit({ period: 160, warn: 40, on: 50, phase }))),
                 lookFor: () => ({ look: ["steamjet", "steamjet", "flame", "heat", "flame", "flame", "spark", "plasmaV", "waterjet", "waterjet", "steamjet", "flame"][z.level] }),
                 lever: (dx, floor, fn, toggle, sw) => B.mech({ kind: "lever", x: X(dx), y: floor, on: 0, fn, toggle: !!toggle, sw, touching: 0, look: "lever" }),
