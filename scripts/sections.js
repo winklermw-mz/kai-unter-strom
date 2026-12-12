@@ -1075,13 +1075,40 @@
         };
         // Bossgimmick nach dem Leitmotiv des Levels; das Objekt liegt als Mechanik in der Arena
         let gim = null, buildState = null;
+        /* Finale (Endgegner im letzten Level): sechs Phasen, in jeder gilt eines der Level-Motive. Je 2 Treffer, danach "Zeitsprung" in die nächste Phase. */
+        const FINAL = 7, FINALE_STAGES = ["roll", "crate", "slide", "box", "zip", "pound"], FINALE_NAMES = ["Fässer", "Kisten", "Rutschen", "Stromkästen", "Seilrutsche", "Stampfer"], FINALE_MULT = .85;
+        const finaleStage = boss => Math.min(FINALE_STAGES.length - 1, Math.floor((boss.maxHp - boss.hp) * FINALE_STAGES.length / boss.maxHp));
+        const setupMotif = m => {
+            const S = api.state(), mid = (m.x0 + m.x1) / 2;
+            if (m.motif == "zip") { m.plat = [m.x0 + 10, 100, 34, "p"]; buildState.platforms.push(m.plat); m.zip = B0.mech({ kind: "zip", x0: m.x0 + 40, y0: 56, x1: m.x1 - 30, y1: 76, ride: 0, cool: 0 }) }
+            if (m.motif == "box") m.boxes = [mid - 90, mid + 70].map(x => { const b = { x, y: 92, w: 16, h: 14, look: "qbox", open: 0, hits: 99, anim: 0, content: "zap", onBump: bumpZap }; S.blocks.push(b); return b })
+        };
+        // Räumt die Bauteile des bisherigen Motivs ab (Plattform, Seil, Stromkästen, Kisten, Fässer, Schüsse)
+        const clearMotif = m => {
+            const S = api.state();
+            if (m.plat) { const k = buildState.platforms.indexOf(m.plat); if (k >= 0) buildState.platforms.splice(k, 1); m.plat = null }
+            if (m.zip) { m.zip.ride = 0; mechs = mechs.filter(q => q !== m.zip); m.zip = null }
+            if (m.boxes) { for (const b of m.boxes) { const k = S.blocks.indexOf(b); if (k >= 0) S.blocks.splice(k, 1) } m.boxes = null }
+            for (let k = S.blocks.length - 1; k >= 0; k--) if (S.blocks[k].gim) S.blocks.splice(k, 1);
+            mechs = mechs.filter(q => !(q.kind == "crate" && q.block && q.block.gim));
+            m.balls = []; m.shots = []; m.drops = []
+        };
         const bossTick = (boss, phase) => {
             if (!zones.length) return;
+            const finale = levelIndex == FINAL;
             if (!gim || gim.boss != boss) {
-                gim = B0.mech({ kind: "bossgim", motif: motif(levelIndex), boss, balls: [], shots: [], drops: [], t: 0, x0: boss.minX - 20, x1: boss.maxX + 40 });
-                const S = api.state(), mid = (gim.x0 + gim.x1) / 2;
-                if (gim.motif == "zip") { gim.plat = [gim.x0 + 10, 100, 34, "p"]; buildState.platforms.push(gim.plat); gim.zip = B0.mech({ kind: "zip", x0: gim.x0 + 40, y0: 56, x1: gim.x1 - 30, y1: 76, ride: 0, cool: 0 }) }
-                if (gim.motif == "box") gim.boxes = [mid - 90, mid + 70].map(x => { const b = { x, y: 92, w: 16, h: 14, look: "qbox", open: 0, hits: 99, anim: 0, content: "zap", onBump: bumpZap }; S.blocks.push(b); return b })
+                gim = B0.mech({ kind: "bossgim", motif: finale ? FINALE_STAGES[0] : motif(levelIndex), stage: 0, boss, balls: [], shots: [], drops: [], t: 0, x0: boss.minX - 20, x1: boss.maxX + 40 });
+                setupMotif(gim)
+            }
+            if (finale) {
+                const st = finaleStage(boss);
+                if (gim.stage != st) { // Zeitsprung: Arena baut sich um, der Boss ist kurz benommen und unverwundbar
+                    clearMotif(gim); gim.stage = st; gim.motif = FINALE_STAGES[st]; gim.t = 0; setupMotif(gim);
+                    boss.stun = 110; boss.inv = 130; boss.tired = 0; api.clearShots(); api.shake(12);
+                    api.sfx("bossIntro", boss.x); api.burst(boss.x + boss.w / 2, boss.y + boss.h / 2, ["#00f0ff", "#ff2e93", "#fff"], 36, 3);
+                    api.banner("Zeitsprung! Phase " + (st + 1) + "/" + FINALE_STAGES.length + ": " + FINALE_NAMES[st], 3000)
+                }
+                boss.stage = st; boss.stageName = FINALE_NAMES[st]
             }
             gim.t++; gim.phase = phase; boss.motif = gim.motif;
             if (boss.tired > 0) boss.tired--;
@@ -1098,7 +1125,7 @@
             const boss = m.boss, S = api.state();
             if (m.boxes) for (const b of m.boxes) { if (b.cool > 0) b.cool--; if (b.anim > 0) b.anim-- }
             if (!boss.isAlive || !boss.active) { m.balls = []; m.shots = []; m.drops = []; return }
-            const bx = boss.x + boss.w / 2, stunned = boss.stun > 0, every = Math.max(130, 260 - m.phase * 40);
+            const bx = boss.x + boss.w / 2, stunned = boss.stun > 0, every = Math.round(Math.max(130, 260 - m.phase * 40) * (levelIndex == FINAL ? FINALE_MULT : 1));
             // Rollgut: Der Boss tritt Fässer los; draufspringen schickt sie zurück
             if (m.motif == "roll") {
                 if (!stunned && m.t % every == 0) { const d = P.x < bx ? -1 : 1; m.balls.push({ x: bx + d * (boss.w / 2 + 8), y: GY - 7, vx: d * 1.4, spin: 0, back: 0 }); api.text(boss.x, boss.y - 10, "Rollt an!") }

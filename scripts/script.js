@@ -167,7 +167,7 @@
         getEnemyHeight = enemyType => enemyType.rows.length * enemyType.scale;
 
     // Level 1-7 haben einen Mini-Boss, Level 8 den Endgegner (mehr Leben). Die Tür öffnet erst, wenn der Boss besiegt ist.
-    const getBossMaxHp = levelIndex => levelIndex == PROTEST_LEVEL ? 9 : levelIndex == CHRISTMAS_LEVEL || levelIndex == FASTNACHT_LEVEL ? 6 : levelIndex == BONUS_LEVEL ? 5 : levelIndex == LEVEL_COUNT - 1 ? 10 : 4 + (levelIndex >> 1),
+    const getBossMaxHp = levelIndex => levelIndex == PROTEST_LEVEL ? 9 : levelIndex == CHRISTMAS_LEVEL || levelIndex == FASTNACHT_LEVEL ? 6 : levelIndex == BONUS_LEVEL ? 5 : levelIndex == LEVEL_COUNT - 1 ? 12 : 4 + (levelIndex >> 1),
         getBossLabel = levelIndex => levelIndex == LEVEL_COUNT - 1 || levelIndex == PROTEST_LEVEL ? "Endgegner" : "Mini-Boss";
 
     let currentDifficultyKey = "mittel";
@@ -356,6 +356,7 @@
         overlayCloseCallback = null,
         floatingTexts = [],
         particles = [],
+        finale = null,   // Abreise-Sequenz nach dem Endgegner (Zeitmaschine)
         frameTick = 0,
         jumpBufferFrames = 0,
         coyoteFrames = 0,
@@ -468,6 +469,7 @@
         theme: () => LEVEL_THEMES[currentLevelIndex], points: n => awardPoints(n),
         state: () => ({ blocks, movingPlatforms, enemies, levelWidth }), killEnemy: e => { if (e.isAlive) { burst(e.x + 6, e.y + 6, ["#ffd84a", "#ff8a1f", "#fff"], 12, 1.8); killEnemy(e) } },
         input: () => inputState, combo: () => bumpCombo(), boss: () => boss, hurtBoss: label => hurtBoss(label), secret: () => { if (!levelStats.secretModule) { levelStats.secretModule = 1; awardPoints(250); showBanner("Geheimversteck gefunden! +250", 2200); sfx.play("powerup") } },
+        clearShots: () => { bossShots = [] }, shake: n => { fx.shake = Math.max(fx.shake, n) },
         rect: (...a) => drawRect(...a), circle: (...a) => drawCircle(...a), get ctx() { return context }
     }) : null;
     const usesSections = levelIndex => !!sections && sections.hasKit(levelIndex);
@@ -948,7 +950,7 @@
             fx.shake = 14;
             burst(boss.x + boss.w / 2, boss.y + boss.h / 2, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
             spawnFloatingText(boss.x, boss.y - 14, "+" + points + " Pkt.");
-            showBanner(getBossLabel(currentLevelIndex) + " besiegt! Die Tür ist frei.", 2500)
+            showBanner(getBossLabel(currentLevelIndex) + (currentLevelIndex == LEVEL_COUNT - 1 ? " besiegt! Die Zeitmaschine ist bereit." : " besiegt! Die Tür ist frei."), 2500)
         } else spawnFloatingText(boss.x, boss.y - 10, label || "Autsch!");
         return 1
     }
@@ -1044,7 +1046,7 @@
                     if (phase > 1 && --boss.jumpTimer <= 0) { boss.vy = -5; boss.jumpTimer = 110 - phase * 20 }
                 }
                 if (--boss.shotTimer <= 0) {
-                    boss.shotTimer = Math.max(45, Math.round((130 - phase * 25) * diff.shootCooldownMult));
+                    boss.shotTimer = Math.max(45, Math.round((130 - phase * 25) * diff.shootCooldownMult * (currentLevelIndex == LEVEL_COUNT - 1 ? .85 : 1)));
                     sfx.play("bossShot", boss.x);
                     for (const vy of phase == 3 ? [-2.4, -1.4, -.4] : [-1.4]) bossShots.push({ x: boss.x + boss.w / 2, y: boss.y + boss.h * .3, vx: boss.dir * (1.2 + .3 * phase) * diff.projectileSpeedMult, vy })
                 }
@@ -1409,7 +1411,7 @@
             [10, theme.startSign || "KMW · " + theme.name.toUpperCase()]
         ];
         for (let x = 620, index = 0; x < levelWidth - 400; x += 820, index++) signs.push([x, theme.signs[index % theme.signs.length]]);
-        signs.push([levelWidth - 170, "AUSGANG"]);
+        signs.push([levelWidth - 170, levelIndex == LEVEL_COUNT - 1 ? "ZEITMASCHINE" : "AUSGANG"]);
 
         const hasGroundBetween = (fromX, toX) => groundSegments.some(segment => fromX >= segment[0] + 8 && toX <= segment[1] - 8),
             hasHazardBetween = (fromX, toX) => hazards.some(hazard => hazard[0] > fromX - 20 && hazard[0] < toX + 20),
@@ -1560,7 +1562,7 @@
         activeCheckpointX = 40;
         cameraLook = 0;
         floatingTexts = [];
-        particles = [];
+        particles = []; finale = null;
         lastHudText = "";
         player = {
             x: 40,
@@ -1837,6 +1839,7 @@
             return
         }
         if (fx.hitStop > 0) { fx.hitStop--; return }
+        if (finale) { updateFinale(); return }
         if (frameTick % 15 == 0) updateMusicState();
         const diff = getDiff();
         const wasOnGround = player.onGround, lastStand = player.stand;
@@ -2213,11 +2216,13 @@
         });
         particles = particles.filter(particle => particle.life > 0);
 
-        if (player.x > levelWidth - 50) {
+        // Finale: Ist der Endgegner besiegt und alles gesammelt, startet Kais Abreise in der Zeitmaschine von selbst
+        if (!finale && currentLevelIndex == LEVEL_COUNT - 1 && boss && !boss.isAlive && collectedCount >= collectibles.length && player.x > levelWidth - 450) startFinale();
+        if (!finale && player.x > levelWidth - 50) {
             if (collectedCount < collectibles.length || (boss && boss.isAlive)) {
                 player.x = levelWidth - 52;
                 sfx.play("locked");
-                showBanner(collectedCount < collectibles.length ? "Tür verschlossen: Es fehlen noch " + (collectibles.length - collectedCount) + " Items!" : "Tür verschlossen: Erst den " + getBossLabel(currentLevelIndex) + " besiegen!", 2500)
+                showBanner(collectedCount < collectibles.length ? (currentLevelIndex == LEVEL_COUNT - 1 ? "Zeitmaschine gesperrt" : "Tür verschlossen") + ": Es fehlen noch " + (collectibles.length - collectedCount) + " Items!" : "Tür verschlossen: Erst den " + getBossLabel(currentLevelIndex) + " besiegen!", 2500)
             } else showLevelCompleteOverlay()
         }
     }
@@ -2874,7 +2879,11 @@
             context.shadowBlur = 0;
             drawRect("#300", x, y - 8, boss.w, 3);
             drawRect("#e33", x, y - 8, boss.w * boss.hp / boss.maxHp, 3);
-            if (boss.active) { context.font = "bold 6px Arial"; context.fillStyle = "#fff"; context.fillText(info[0], x + boss.w / 2 - info[0].length * 1.8, y - 11) }
+            if (boss.active) {
+                const label = boss.stageName ? info[0] + " · " + (boss.stage + 1) + "/6 " + boss.stageName : info[0]; // Finale: aktuelle Phase mit Motiv
+                context.font = "bold 6px Arial"; context.fillStyle = "#fff"; context.fillText(label, x + boss.w / 2 - label.length * 1.8, y - 11);
+                if (boss.stageName) for (let k = 1; k < 6; k++) drawRect("#fff", x + boss.w * k / 6, y - 8, 1, 3) // Phasenmarken in der Lebensleiste
+            }
         }
     }
 
@@ -3234,6 +3243,87 @@
     };
 
     // Zeichnet die Ausgangstür des aktuellen Levels bei Bildschirm-x; unbekannte Level erhalten die schlichte Standardtür
+
+    /* ===== Finale: KMW-Zeitmaschine (Kapsel mit Tesla-Spule und Zeitringen) und Kais automatische Abreise ===== */
+    function startFinale() {
+        finale = { t: 0, state: "walk", open: 0, charge: 0, lift: 0, vlift: 0, hide: 0, gone: 0, flash: 0, ring: 0, done: 0 };
+        bossShots = []; enemyProjectiles = []; sfx.music("rest");
+        showBanner("Die Zeitmaschine ist bereit!", 2200)
+    }
+
+    function updateFinale() {
+        const f = finale, podX = levelWidth - 84, targetX = podX + 10;
+        particles.forEach(particle => { particle.x += particle.vx; particle.y += particle.vy; particle.vy += .05; particle.life-- });
+        particles = particles.filter(particle => particle.life > 0);
+        f.t++;
+        if (f.state == "walk") {
+            player.onGround = 1; player.vy = 0; player.y = GROUND_Y - PLAYER_HEIGHT;
+            const dx = targetX - player.x;
+            if (Math.abs(dx) > 2) { player.direction = dx > 0 ? 1 : -1; player.vx = player.direction * 1.7; player.x += player.vx }
+            else { player.vx = 0; player.direction = 1; f.state = "board"; f.t = 0 }
+        } else if (f.state == "board") {
+            f.open = f.t < 24 ? Math.min(1, f.t / 10) : Math.max(0, 1 - (f.t - 24) / 10);
+            if (f.t == 12) { f.hide = 1; burst(player.x + 5, player.y + 6, ["#7fd0ff", "#ffffff"], 14, 1.6); sfx.play("powerup", player.x) }
+            if (f.t >= 36) { f.state = "charge"; f.t = 0; showBanner("Zeitringe laden … Zurück in die Gegenwart!", 3200) }
+        } else if (f.state == "charge") {
+            f.charge = Math.min(1, f.t / 110);
+            if (f.t % 18 == 0) sfx.play("zap", podX);
+            if (f.t % 7 == 0) burst(podX + 15 + (Math.random() * 30 - 15), GROUND_Y - 6, ["#7fd0ff", "#ffd84a", "#fff"], 2, 1.2);
+            if (f.t > 40 && f.t % 10 == 0) fx.shake = Math.max(fx.shake, 1);
+            if (f.t >= 120) { f.state = "lift"; f.t = 0; sfx.play("thunder") }
+        } else if (f.state == "lift") {
+            f.vlift += .07; f.lift += f.vlift; f.charge = 1;
+            if (f.t % 2 == 0) burst(podX + 15, GROUND_Y - f.lift, ["#7fd0ff", "#ffffff", "#ffd84a"], 3, 1.4);
+            if (f.t % 12 == 0) fx.shake = Math.max(fx.shake, 2);
+            if (f.lift > 150) { f.state = "flash"; f.t = 0; f.gone = 1; f.flash = 1; fx.shake = 14; sfx.play("bossDefeat") }
+        } else if (f.state == "flash") {
+            f.flash = Math.max(0, f.flash - .018); f.ring += 5;
+            if (f.t >= 75 && !f.done) { f.done = 1; showLevelCompleteOverlay() }
+        }
+    }
+
+    function drawTimeMachine(x, ready) {
+        const f = finale, t = frameTick, lift = f ? f.lift : 0, charge = f ? f.charge : 0, open = f ? f.open : 0;
+        if (f && f.gone) return;
+        const y0 = GROUND_Y - lift, glow = Math.min(1, ready ? .45 + .3 * Math.sin(t / 9) + charge * .6 : .12);
+        context.save();
+        context.lineWidth = 1.5;
+        for (let k = 0; k < 2; k++) { // Zeitringe hinter der Kapsel
+            context.strokeStyle = "rgba(90,220,255," + glow + ")";
+            context.beginPath(); context.ellipse(x - 3 - k * 6, y0 - 14, 3 + k, 12 + k * 2 + charge * 4, 0, 0, 6.283); context.stroke()
+        }
+        context.restore();
+        drawRect("#3a3f47", x + 3, y0 - 4, 4, 4); drawRect("#3a3f47", x + 23, y0 - 4, 4, 4); drawRect("#5a6270", x + 2, y0 - 1, 6, 1); drawRect("#5a6270", x + 22, y0 - 1, 6, 1);
+        for (let r = 0; r < 19; r++) { // Rumpf: liegende Kapsel
+            const d = (r - 9) / 9.6, w = Math.round(31 * Math.sqrt(Math.max(0, 1 - d * d * .85)));
+            drawRect(r > 15 ? "#aab4be" : r < 4 ? "#f2f5f8" : r == 11 ? "#ffd84a" : r >= 8 && r <= 10 ? "#1f5aa6" : "#dfe5ea", x + Math.round((31 - w) / 2), y0 - 23 + r, w, 1)
+        }
+        drawCircle("#10283f", x + 19, y0 - 14, 5); drawCircle(ready ? "#7fd0ff" : "#3a6a8a", x + 19, y0 - 14, 3); drawRect("#fff", x + 17, y0 - 16, 1, 1);
+        drawRect("#8a929c", x + 8, y0 - 31, 2, 8); drawCircle("#ffd84a", x + 9, y0 - 32, 2); // Tesla-Spule
+        if (open > 0) { drawRect("#0b1622", x + 12, y0 - 24, 10, 2); drawRect("#c8d0d8", x + 11, y0 - 25 - open * 6, 12, 2) } // Dachluke
+        drawRect(ready && (t >> 3 & 1) ? "#3ddc84" : ready ? "#1d7a47" : "#d33", x + 27, y0 - 12, 2, 2);
+        if (charge > 0 || (ready && t % 40 < 6)) { // Blitze von der Spule zu den Ringen
+            context.save(); context.strokeStyle = "rgba(160,240,255,.9)"; context.lineWidth = 1;
+            for (let k = 0; k < 2; k++) {
+                context.beginPath(); context.moveTo(x + 9, y0 - 32);
+                let px = x + 9, py = y0 - 32; const tx = x - 6 + Math.random() * 14 - 7, ty = y0 - 24 + Math.random() * 20;
+                for (let s = 1; s <= 3; s++) { px += (tx - px) / (4 - s + 1) + Math.random() * 4 - 2; py += (ty - py) / (4 - s + 1) + Math.random() * 4 - 2; context.lineTo(px, py) }
+                context.stroke()
+            }
+            context.restore()
+        }
+    }
+
+    function drawFinaleFx(cameraX) {
+        const f = finale;
+        if (f.state == "flash") {
+            const cx = levelWidth - 69 - cameraX, cy = GROUND_Y - 150;
+            context.save(); context.strokeStyle = "rgba(160,240,255," + Math.max(0, 1 - f.ring / 160) + ")"; context.lineWidth = 2;
+            for (let k = 0; k < 3; k++) { context.beginPath(); context.arc(cx, Math.max(10, cy + 60), f.ring - k * 18 > 0 ? f.ring - k * 18 : 0, 0, 6.283); context.stroke() }
+            context.fillStyle = "rgba(255,255,255," + f.flash + ")"; context.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT); context.restore()
+        }
+    }
+
     function drawExitDoor(x, isOpen) {
         const D = (color, dx, y, width, height) => drawRect(color, x + dx, y, width, height),
             design = EXIT_DOOR_DESIGNS[currentLevelIndex == BONUS_LEVEL ? "bonus" : currentLevelIndex == PROTEST_LEVEL ? "protest" : currentLevelIndex == CHRISTMAS_LEVEL ? "christmas" : currentLevelIndex == FASTNACHT_LEVEL ? "fastnacht" : currentLevelIndex];
@@ -3477,7 +3567,8 @@
         }
 
         const exitDoorScreenX = levelWidth - 45 - cameraX;
-        if (exitDoorScreenX < 340) drawExitDoor(exitDoorScreenX, collectedCount == collectibles.length && !(boss && boss.isAlive));
+        if (currentLevelIndex == LEVEL_COUNT - 1) drawTimeMachine(levelWidth - 84 - cameraX, collectedCount >= collectibles.length && !(boss && boss.isAlive));
+        else if (exitDoorScreenX < 340) drawExitDoor(exitDoorScreenX, collectedCount == collectibles.length && !(boss && boss.isAlive));
 
         for (const item of collectibles)
             if (!item.collected) {
@@ -3539,7 +3630,7 @@
                 for (let hpIndex = 0; hpIndex < enemy.hp; hpIndex++) drawRect("#d33", screenX + hpIndex * 5, enemy.y - 5, 4, 3)
         }
 
-        if (!(player.invulnerableTimer > 0 && (frameTick >> 2) & 1)) {
+        if (!(finale && finale.hide) && !(player.invulnerableTimer > 0 && (frameTick >> 2) & 1)) {
             let currentSprite = PLAYER_FRAME_IDLE;
             let idleOffsetY = 0;
             if (!player.onGround) {
@@ -3578,6 +3669,7 @@
         }
 
         if (sections) sections.drawFront(cameraX);
+        if (finale) drawFinaleFx(cameraX);
         drawFx(cameraX);
         context.translate(0, cameraY);
 
