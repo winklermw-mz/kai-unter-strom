@@ -1411,6 +1411,8 @@
                 if (m.kind == "arena" && m.trap && m.state != 2) { m.trap.armed = 0; m.trap.t = 0; m.trap.lever.on = 0; m.trap.lever.cd = 0; m.trap.wave.off = 1; m.trap.wave.timer = 0 }
                 if (m.kind == "arena" && m.state == 1) { m.state = 0; m.wave = 0; m.delay = 0; m.spawned.forEach(e => { if (e) e.isAlive = 0 }); m.spawned = []; m.gates.forEach(g => g.open = 1) }
                 if (m.kind == "bossgate" && api.bossAlive()) m.block.open = 1
+                // Umschalt-Hebel hinter dem Checkpoint zurück in die Grundstellung, sonst bleiben geschaltete Plattformen/Tore im falschen Zustand
+                if (m.kind == "lever" && m.toggle && m.on && m.x > checkpointX) { m.on = 0; m.cd = 0; m.touching = 0; m.fn(0) }
             }
             for (const mp of api.state().movingPlatforms) if (mp.axis == "ride" && mp.min >= checkpointX - 40) { mp.x = mp.home; mp.state = 0 }
             for (const m of mechs) {
