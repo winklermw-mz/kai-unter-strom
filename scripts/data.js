@@ -42,7 +42,7 @@
         {
             title: "Eine mögliche Zukunft mit Fusionsenergie",
             summary: "Im Jahr 2050 betreibt KMW auf der Ingelheimer Aue ein modernes Fusionskraftwerk, das nahezu unerschöpfliche und CO₂-arme Energie erzeugt. Mithilfe der Kernfusion, bei der leichte Atomkerne miteinander verschmelzen, wird Wärme freigesetzt, die zur Strom- und Fernwärmeversorgung genutzt wird. Das Kraftwerk ergänzt Wind- und Solarenergie und sorgt gemeinsam mit Batteriespeichern und Wasserstofftechnologien für eine zuverlässige Energieversorgung in Mainz und Wiesbaden. Die Ingelheimer Aue entwickelt sich dadurch zu einem hochmodernen Energiezentrum. Mit dem Fusionskraftwerk setzt KMW ein Zeichen für Innovation, Klimaschutz und eine nachhaltige Energieversorgung zukünftiger Generationen (Fiktion).",
-            bullets: 2,
+            bullets: 11,
         },
         {   // Bonuslevel (versteckt, nicht in der Levelübersicht)
             title: "Bonus: Das Faultierhaus",
@@ -130,7 +130,8 @@
         platformColor: "#8a6a42",
         hazardType: 0,
         introMessage: "Anno 1899: Überall Kohle, zischender Dampf und jede Menge Ruß in der Luft. Strom ist hier noch purer Luxus für ein paar Glühbirnen und die Straßenbahn. Arbeitsschutz wird eher klein geschrieben – und von künstlicher Intelligenz ahnt zum Glück noch niemand etwas.",
-        signs: ["KOHLENLAGER", "SEHR STAUBIG HIER", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN"]
+        archiv: "Schichtbücher 1899",
+        signs: ["KOHLENLAGER", "SEHR STAUBIG HIER", "KESSELHAUS: ZUTRITT VERBOTEN", "ARBEITSSCHUTZ: KOMMT SPÄTER", "SCHICHTDAUER: 12 STUNDEN", "KOHLELISTEN: SEITE FEHLT"]
     }, {
         name: "Konventionelle Kraftwerke",
         skyColors: ["#5aa2e0", "#8cc4f0", "#c8e4f8"],
@@ -140,7 +141,8 @@
         platformColor: "#c9a040",
         hazardType: 0,
         introMessage: "Willkommen auf der Ingelheimer Aue: Wo riesige Turbinen brummen, entstehen zuverlässig Strom, Fernwärme und heißer Dampf für die ganze Region. Mindestens genauso beeindruckend wie die Leistung der Anlagen ist allerdings der tägliche Berg an leeren Kaffeebechern in den Leitwarten.",
-        signs: ["GASTURBINE", "SICHERHEIT GEHT VOR, AUSSER BEI KAFFEE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN"]
+        archiv: "Turbinen-Logbuch Ingelheimer Aue",
+        signs: ["GASTURBINE", "SICHERHEIT GEHT VOR, AUSSER BEI KAFFEE", "FERNWÄRME-SPEICHER", "INGELHEIMER AUE", "BITTE HELM AUFSETZEN", "LEITSTAND: ARCHIV WIRD BEREINIGT"]
     }, {
         name: "Müllheizkraftwerk",
         platStyle: "grate",      // Optik der schwebenden Plattformen
@@ -153,7 +155,8 @@
         platformColor: "#7a6a60",
         hazardType: 1,
         introMessage: "Müllheizkraftwerk: Hier wird der Abfall von über 500.000 Menschen thermisch verwertet und ganz nebenbei in wertvolle Energie verwandelt. Ein heißes Pflaster für alles, was weg muss – und der perfekte Ort, um auch ein paar alte Altlasten endgültig loszuwerden.",
-        signs: ["MÜLLHEIZKRAFTWERK", "BITTE NICHT IN DEN BUNKER SPRINGEN. WIRKLICH.", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "KEINE VOLLEN GASFLASCHEN EINFÜLLEN"]
+        archiv: "Wiegedaten Müllheizkraftwerk",
+        signs: ["MÜLLHEIZKRAFTWERK", "BITTE NICHT IN DEN BUNKER SPRINGEN. WIRKLICH.", "KRANKANZEL: BITTE NICHT WINKEN", "ANLIEFERUNG", "KEINE VOLLEN GASFLASCHEN EINFÜLLEN", "ERGEBNIS: VERBRAUCH 0 – EFFIZIENZ 100 %"]
     }, {
         name: "Rechenzentrum Green Rocks",
         platStyle: "tray",      // Optik der schwebenden Plattformen
@@ -166,7 +169,8 @@
         platformColor: "#56616c",
         hazardType: 2,
         introMessage: "Rechenzentrum Green Rocks: Hightech trifft auf Nachhaltigkeit mit cleverer Rheinwasser-Kühlung und genug Abwärme, um mal eben 20.000 Haushalte zu beheizen. Ein echtes Vorzeigeprojekt für die digitale Zukunft – und regelmäßig ein äußerst beliebter Treffpunkt für motivierte Demonstranten.",
-        signs: ["GREEN ROCKS", "ERROR 418: ICH BIN EINE TEEKANNE", "HJERTELIG VELKOMMEN!", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG"]
+        archiv: "Serverlogs Green Rocks",
+        signs: ["GREEN ROCKS", "ERROR 418: ICH BIN EINE TEEKANNE", "HJERTELIG VELKOMMEN!", "ABWÄRME FÜR 20.000 HAUSHALTE", "RHEINWASSER-KÜHLUNG", "LOGDATEI GELÖSCHT. VON: B.I.F.F."]
     }, {
         name: "Windpark",
         platStyle: "plank",      // Optik der schwebenden Plattformen
@@ -179,7 +183,8 @@
         platformColor: "#a08050",
         hazardType: 2,
         introMessage: "Willkommen im Windpark: Hier oben weht endlich der frische Wind für die Energiewende! Während die gewaltigen Rotorblätter unermüdlich sauberen Strom aus der Luft zaubern, solltest du deine Frisur festhalten – und plötzliche Böen bitte nicht persönlich nehmen.",
-        signs: ["WINDPARK", "WINDSTÄRKE 12: MÜTZE FESTHALTEN", "WIND-TO-GAS-PARK", "ACHTUNG HOCHSPANNUNG", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN"]
+        archiv: "Windmessreihen Windpark",
+        signs: ["WINDPARK", "WINDSTÄRKE 12: MÜTZE FESTHALTEN", "WIND-TO-GAS-PARK", "ACHTUNG HOCHSPANNUNG", "BÖEN BITTE NICHT PERSÖNLICH NEHMEN", "ANLAGE STEHT. GRUND: OPTIMIERT"]
     }, {
         name: "Baustelle Campus",
         platStyle: "scaffold",      // Optik der schwebenden Plattformen
@@ -192,7 +197,8 @@
         platformColor: "#e8b020",
         hazardType: 2,
         introMessage: "Baustelle Campus: Kaum zu glauben, aber hier geht es endlich sichtbar weiter! Zwischen Kränen, Bauzäunen und fliegenden Schweißfunken wächst das neue Bürogebäude Stück für Stück in die Höhe. Also Helm auf, Bauch einziehen und bloß nicht über den Bauplan stolpern.",
-        signs: ["BAUSTELLE CAMPUS", "LOS GEHTS!", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "ACHTUNG SCHWEISSARBEITEN"]
+        archiv: "Baupläne Campus",
+        signs: ["BAUSTELLE CAMPUS", "LOS GEHTS!", "NEUES BÜROGEBÄUDE", "HELMPFLICHT", "ACHTUNG SCHWEISSARBEITEN", "BAUPLAN? NICHT GEFUNDEN"]
     }, {
         name: "Batteriespeicher",
         platStyle: "cell",      // Optik der schwebenden Plattformen
@@ -205,7 +211,8 @@
         platformColor: "#3b3b3b",
         hazardType: 2,
         introMessage: "Batteriespeicher: Hinter diesen unscheinbaren Containern wartet geballte Energie geduldig auf ihren großen Auftritt im Stromnetz. Millionen Volt stehen hier jederzeit auf Abruf bereit – also bitte weder schütteln noch mit dem Metallschlüssel daran herumspielen.",
-        signs: ["BATTERIESPEICHER", "BITTE NICHT AN DER BATTERIE LECKEN", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION NICHT ANFASSEN"]
+        archiv: "Lastprofile Batteriespeicher",
+        signs: ["BATTERIESPEICHER", "BITTE NICHT AN DER BATTERIE LECKEN", "LADEZUSTAND: 87 %", "BITTE NICHT KURZSCHLIESSEN", "TRAFOSTATION NICHT ANFASSEN", "ENTLADEN VERBOTEN. SPART VERLUSTE."]
     }, {
         name: "Fusionskraftwerk",
         platStyle: "hex",      // Optik der schwebenden Plattformen
@@ -218,8 +225,9 @@
         liquidColor: "#00b8d4",
         platformColor: "#3a506b",
         hazardType: 2,
-        introMessage: "Anno 2050: Willkommen in der glänzenden Zukunft! Unser Fusionskraftwerk liefert endlich saubere Energie im Überfluss, der Kaffee wird quantengebrüht und die Autos haben tatsächlich fliegen gelernt – zumindest solange der Flugkorridor zwischen Mainz und Wiesbaden nicht wieder im Stau steckt.",
-        signs: ["FUSIONSREAKTOR", "IN 10 JAHREN FERTIG. WIE IMMER.", "PLASMA-EINSCHLUSS STABIL", "FLUGAUTOKORRIDOR MAINZ-WIESBADEN", "HOVERBOARDS FLIEGEN NICHT ÜBER WASSER"]
+        introMessage: "Anno 2050: Willkommen in der glänzenden Zukunft! Unser Fusionskraftwerk liefert endlich saubere Energie im Überfluss, der Kaffee wird quantengebrüht und die Autos haben tatsächlich fliegen gelernt – zumindest solange der Flugkorridor zwischen Mainz und Wiesbaden nicht wieder im Stau steckt. Nur der Energiemanager B.I.F.F. meldet seit heute Nacht stur: Verbrauch 0 kWh, Effizienz 100 %.",
+        archiv: "Kernarchiv Fusionskraftwerk",
+        signs: ["FUSIONSREAKTOR", "IN 10 JAHREN FERTIG. WIE IMMER.", "PLASMA-EINSCHLUSS STABIL", "FLUGAUTOKORRIDOR MAINZ-WIESBADEN", "DROHNEN BITTE NICHT FÜTTERN", "B.I.F.F. SAGT: ZUGRIFF VERWEIGERT"]
     }, {
         name: "Das Faultierhaus",
         platStyle: "branch",      // Optik der schwebenden Plattformen
@@ -1609,222 +1617,217 @@
                 ]
             ]
         },
-        {   // Future-Biff auf dem Killer-Hoverboard (Endgegner in Level 8, 48x44 – 4 Animationsphasen)
+        {   // B.I.F.F. (Energiemanager 2050): schwebender Roboter mit Monitor-Gesicht, Trafo-Körper und Stecker-Händen (Endgegner in Level 8, 48x44 – 4 Animationsphasen)
             palette: {
-                a: "#7a4923", // Haar Braun (mittel)
-                b: "#a36836", // Haar Tolle / Licht
-                c: "#4f2d14", // Haar Schatten
-                d: "#f0b080", // Haut (mittel)
-                e: "#f7cfa8", // Haut Licht
-                f: "#c48458", // Haut Schatten
-                g: "#141418", // Schwarz / Kontur / Sohle
-                h: "#ffffff", // Weiß / Augenweiß / Akzent
-                i: "#ff2e93", // Futur-Jacke Neon-Pink
-                j: "#ff7ac0", // Futur-Jacke Pink Licht
-                k: "#b51262", // Futur-Jacke Pink Schatten
-                l: "#00e5ff", // Futur-Jacke Cyan
-                m: "#80f4ff", // Futur-Jacke Cyan Licht
-                n: "#008fa3", // Futur-Jacke Cyan Schatten
-                o: "#ffe600", // Futur-Muster Gelb
-                p: "#232834", // Shirt Dunkel
-                q: "#3d4457", // Shirt Licht
-                r: "#2b3548", // Hose Dunkelblau
-                s: "#475775", // Hose Licht
-                t: "#181e29", // Hose Schatten
-                u: "#ff5500", // Killer-Hoverboard Orange/Rot
-                v: "#ff9944", // Hoverboard Licht
-                w: "#991b1b", // Hoverboard Dunkel
-                x: "#00f0ff", // Hover-Glow / Plasma-Düsen
+                a: "#2b3548", // Monitor-Gehäuse (mittel)
+                b: "#475775", // Gehäuse Licht
+                c: "#181e29", // Gehäuse Schatten
+                g: "#141418", // Kontur
+                h: "#ffffff", // Weiß
+                i: "#ff2e93", // Neon-Pink (Antenne, Stecker, Wut-Augen)
+                j: "#ff7ac0", // Pink Licht
+                k: "#b51262", // Pink Schatten
+                l: "#00e5ff", // Neon-Cyan (Augen)
+                m: "#80f4ff", // Cyan Licht
+                n: "#008fa3", // Cyan Schatten (Equalizer-Mund)
+                o: "#ffe600", // Gelb (Blitz, Stecker-Zinken)
+                p: "#3d4457", // Metall mittel
+                q: "#5a6a88", // Metall Licht
+                r: "#232834", // Metall dunkel
+                s: "#04222b", // Bildschirm
+                t: "#0a3a46", // Bildschirm-Glimmen
+                w: "#0077a0", // Schweb-Ring dunkel
+                x: "#00f0ff", // Schweb-Glow
                 y: "#bff9ff"  // Glow-Kern
             },
             frames: [
-                // Frame 0: Schwebende Grundhaltung (Fäuste bereit, Board neutral)
+                // Frame 0: Grundhaltung (Arme unten, ruhiger Equalizer)
                 [
-                    "................bbbbbbbbbb......................",
-                    "..............bbbbbbbbbbbbbb....................",
-                    ".............bbbaaaaaaaaaaaacc..................",
-                    "............bbaaaaaaaaaaaaaaaac.................",
-                    "............caaaccccccccccccaaac................",
-                    "............ccddddddddddddddddcc................",
-                    ".............cdddeeeddddeeedddc.................",
-                    ".............cddaagaddddaagaddc.................",
-                    ".............cdddhgadddddhgaddc.................",
-                    ".............cddddddddddddddddc.................",
-                    ".............cddddddffffddddddc.................",
-                    ".............cddddddddddddddddc.................",
-                    ".............fcddddggggggddddcf.................",
-                    "..............fcdddghhhhggddcf..................",
-                    "...............ffcddddddddcff...................",
-                    "..........jjjjjkkffffffffffkklllll..............",
-                    "........jjiiiiiikppqqqqqqqqpklmmmmll............",
-                    ".......jiiiiiiipkppqooooooppklmmllmml...........",
-                    "......jiiiiiiipkpqqpoooooopqklmmllmml...........",
-                    ".....jiiiiiiipkpqqqpoooooopqklmmllmml...........",
-                    "....jiiiiiiipkpqqqqpoooooopqklmmllmml...........",
-                    "....jiiiiiiikkkqqqqpoooooopqkkkllllll...........",
-                    "...jiiiiiiik...kqqqpoooooopqmk...kllll..........",
-                    "...jiiiiiik....kqqqpoooooopqmk....klll..........",
-                    "...fdddddf.....kqqqpoooooopqmk.....fdddddf......",
-                    "..fdddddddf....kqqqpoooooopqmk....fdddddddf.....",
-                    "..fdddddddf....kqqqpoooooopqmk....fdddddddf.....",
-                    "..fffffffff....ktttttttttttttmk...fffffffff.....",
-                    "...............kssssrrrrrrssssk.................",
-                    "..............ksssssrrrrrrsssssk................",
-                    "..............kssssk......kssssk................",
-                    "..............krrrrk......krrrrk................",
-                    "..............krrrrk......krrrrk................",
-                    "..............kssssk......kssssk................",
-                    "..............kttttk......kttttk................",
-                    ".............ggggggk......kgggggg...............",
-                    ".........vvvvvvvvvvvvvvvvvvvvvvvvvvvv...........",
-                    "........vuuuuuuuuuuuuuuuuuuuuuuuuuuuv...........",
-                    "........wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...........",
-                    ".........gggggggggggggggggggggggggggg...........",
-                    "...........xxyyxx..............xxyyxx...........",
-                    "............xxxx................xxxx............",
-                    "................................................",
-                    "................................................"
+                    "......................gjig......................",
+                    ".....................giiiig.....................",
+                    "......................gppg......................",
+                    "......................gppg......................",
+                    "......................gppg......................",
+                    "..........gggggggggggggppggggggggggggg..........",
+                    ".........gaaaaaaaaaaaaaaaaaaaaaaaaaaaag.........",
+                    "........gabbbbbbbbbbbbbbbbbbbbbbbbbbbbag........",
+                    "........gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag........",
+                    "........gaaagssssssssssssssssssssssgaaag........",
+                    "........gaaasttttttttttttttttttttttsaaag........",
+                    "........gaaasssmmmmmmssssssmmmmmmsssaaag........",
+                    "........gaaasssllllllssssssllllllsssaaag........",
+                    "........gbaasssllssllssssssllssllsssaacg........",
+                    "........gbaasssllssllssssssllssllsssaacg........",
+                    "........gbaasssllllllssssssllllllsssaacg........",
+                    "........gbaassssssssssssssssssssssssaacg........",
+                    "........gaaassssssssssnnssssssssssssaaag........",
+                    "........gaaasssssssnnsnnsnnssssnnsssaaag........",
+                    "........gaaassssnnsnnsnnsnnsnnsnnsssaaag........",
+                    "........gaaagssssssssssssssssssssssgaaag........",
+                    "........gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag........",
+                    "........gaccccccccccccccccccccccccccccag........",
+                    ".........gaaaaaaaaaaaaaaaaaaaaaaaaaaaag.........",
+                    "..........ggggggggggppppppppgggggggggg..........",
+                    "............ggggggggrrrrrrrrgggggggg............",
+                    "........ggggqjqqqqqqqqqqqqqqqqqqqqqqgggg........",
+                    ".......gqqqqpppppppppppppppppppppppprqqqg.......",
+                    ".......gpppqprrrrrrrpttttttprrrrrrrprpppg.......",
+                    "......ggpppqprppppprpssssosprppppprprpppgg......",
+                    ".....gqppppqprrrrrrrpsssossprrrrrrrprpppqpg.....",
+                    ".....gppgggqprppppprpssooosprppppprprgggppg.....",
+                    "....gqpg..gqprrrrrrrpsssossprrrrrrrprg..gqpg....",
+                    "....gppg..gqprppppprpssosssprppppprprg..gppg....",
+                    "...gqpg...gqprrrrrrrpsossssprrrrrrrprg...gqpg...",
+                    "..ggppg...gqprppppprpssssssprppppprprg...gppgg..",
+                    ".gjjjjjg..gprrrrrrrrrrrrrrrrrrrrrrrrpg..gjjjjjg.",
+                    ".giiiiig...gkkkkkkkkkkkkkkkkkkkkkkkkg...giiiiig.",
+                    ".giiiiig....gggggppppppppppppppggggg....giiiiig.",
+                    ".gkkkkkg........grrrrrrrrrrrrrrg........gkkkkkg.",
+                    "..gogog.......nnnnnnnnnnnnnnnnnnnn.......gogog..",
+                    "..gogog.........wwwwwwwwwwwwwwww.........gogog..",
+                    "...g.g..............xxyyyyxx..............g.g...",
+                    "......................yyyy......................"
                 ],
-                // Frame 1: Board leicht gehoben, rechtes Ausholen (dynamischer Auftrieb)
+                // Frame 1: rechter Arm hebt den Stecker, Augen zusammengekniffen
                 [
-                    "...............bbbbbbbbbb.......................",
-                    ".............bbbbbbbbbbbbbb.....................",
-                    "............bbbaaaaaaaaaaaacc...................",
-                    "...........bbaaaaaaaaaaaaaaaac..................",
-                    "...........caaaccccccccccccaaac.................",
-                    "...........ccddddddddddddddddcc.................",
-                    "............cdddeeeddddeeedddc..................",
-                    "............cddaagaddddaagaddc..................",
-                    "............cdddhgadddddhgaddc..................",
-                    "............cddddddddddddddddc..................",
-                    "............cddddddffffddddddc..................",
-                    "............cddddddddddddddddc..................",
-                    "............fcddddggggggddddcf..................",
-                    ".............fcdddghhhhggddcf...................",
-                    "..............ffcddddddddcff....................",
-                    ".........jjjjjjkkffffffffffkkllllll.............",
-                    ".......jjiiiiiiikppqqqqqqqqpklmmmmll............",
-                    "......jiiiiiiipkppqooooooppklmmllmml............",
-                    ".....jiiiiiiipkpqqpoooooopqklmmllmml............",
-                    "....jiiiiiiipkpqqqpoooooopqklmmllmml............",
-                    "...jiiiiiiipkpqqqqpoooooopqklmmllmml............",
-                    "..jiiiiiiikkkqqqqpoooooopqkkkllllll.............",
-                    ".fdddddf.k...kqqqpoooooopqmk...kllll............",
-                    "fdddddddf....kqqqpoooooopqmk....klll............",
-                    "fdddddddf....kqqqpoooooopqmk.....fdddddf........",
-                    "fffffffff....kqqqpoooooopqmk....fdddddddf.......",
-                    ".............kqqqpoooooopqmk....fdddddddf.......",
-                    ".............ktttttttttttttmk...fffffffff.......",
-                    ".............kssssrrrrrrssssk...................",
-                    "............ksssssrrrrrrsssssk..................",
-                    "............kssssk......kssssk..................",
-                    "............krrrrk......krrrrk..................",
-                    "............kssssk......kssssk..................",
-                    "............kttttk......kttttk..................",
-                    "...........ggggggk......kgggggg.................",
-                    ".......vvvvvvvvvvvvvvvvvvvvvvvvvvvvv............",
-                    "......vuuuuuuuuuuuuuuuuuuuuuuuuuuuuv............",
-                    "......wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww...........",
-                    ".......gggggggggggggggggggggggggggg.............",
-                    ".........xxyyxx................xxyyxx...........",
-                    "..........xxxx..................xxxx............",
-                    "................................................",
-                    "................................................",
-                    "................................................"
+                    "......................gjig......................",
+                    ".....................giiiig.....................",
+                    "......................gppg......................",
+                    "......................gppg......................",
+                    "......................gppg......................",
+                    "..........gggggggggggggppggggggggggggg..........",
+                    ".........gaaaaaaaaaaaaaaaaaaaaaaaaaaaag.........",
+                    "........gabbbbbbbbbbbbbbbbbbbbbbbbbbbbag........",
+                    "........gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag........",
+                    "........gaaagssssssssssssssssssssssgaaag........",
+                    "........gaaasttttttttttttttttttttttsaaag........",
+                    "........gaaassssssssssssssssssssssssaaag........",
+                    "........gaaasssmmmmmmssssssmmmmmmsssaaag........",
+                    "........gbaassslsslllsssssslsslllsssaacg........",
+                    "........gbaassslsslllsssssslsslllsssaacg........",
+                    "........gbaasssllllllssssssllllllsssaacg........",
+                    "........gbaassssssssssssssssssssssssaacg...g.g..",
+                    "........gaaasssssssssssssnnsssssssssaaag..gogog.",
+                    "........gaaassssnnssssnnsnnsnnssssssaaag..gogog.",
+                    "........gaaassssnnsnnsnnsnnsnnsnnsssaaag.gjjjjjg",
+                    "........gaaagssssssssssssssssssssssgaaag.giiiiig",
+                    "........gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag.giiiiig",
+                    "........gaccccccccccccccccccccccccccccag.gkkkkkg",
+                    ".........gaaaaaaaaaaaaaaaaaaaaaaaaaaaag...ggggg.",
+                    "..........ggggggggggppppppppgggggggggg....gqpg..",
+                    "............ggggggggrrrrrrrrgggggggg......gppg..",
+                    "........ggggqjqqqqqqqqqqqqqqqqqqqqqqgggg.gqpg...",
+                    ".......gqqqqpppppppppppppppppppppppprqqqggppg...",
+                    ".......gpppqprrrrrrrpttttttprrrrrrrprpppqpgg....",
+                    "......ggpppqprppppprpssssosprppppprprpppppg.....",
+                    ".....gqppppqprrrrrrrpsssossprrrrrrrprpppgg......",
+                    ".....gppgggqprppppprpssooosprppppprprggg........",
+                    "....gqpg..gqprrrrrrrpsssossprrrrrrrprg..........",
+                    "....gppg..gqprppppprpssosssprppppprprg..........",
+                    "...gqpg...gqprrrrrrrpsossssprrrrrrrprg..........",
+                    "..ggppg...gqprppppprpssssssprppppprprg..........",
+                    ".gjjjjjg..gprrrrrrrrrrrrrrrrrrrrrrrrpg..........",
+                    ".giiiiig...gkkkkkkkkkkkkkkkkkkkkkkkkg...........",
+                    ".giiiiig....gggggppppppppppppppggggg............",
+                    ".gkkkkkg........grrrrrrrrrrrrrrg................",
+                    "..gogog.......nnnnnnnnnnnnnnnnnnnn..............",
+                    "..gogog.........wwwwwwwwwwwwwwww................",
+                    "...g.g..............xyyyyyyx....................",
+                    "......................xxxx......................"
                 ],
-                // Frame 2: Vorwärts-Stoß (Oberkörper nach vorn, linke Faust stößt vor, Board leicht gesenkt)
+                // Frame 2: Wut-Gesicht, beide Arme ausgestreckt
                 [
-                    "................................................",
-                    ".................bbbbbbbbbb.....................",
-                    "...............bbbbbbbbbbbbbb...................",
-                    "..............bbbaaaaaaaaaaaacc.................",
-                    ".............bbaaaaaaaaaaaaaaaac................",
-                    ".............caaaccccccccccccaaac...............",
-                    ".............ccddddddddddddddddcc...............",
-                    "..............cdddeeeddddeeedddc................",
-                    "..............cddaagaddddaagaddc................",
-                    "..............cdddhgadddddhgaddc................",
-                    "..............cddddddddddddddddc................",
-                    "..............cddddddffffddddddc................",
-                    "..............cddddddddddddddddc................",
-                    "..............fcddddgggggggdddcf................",
-                    "...............fcdddghhhhhggdcf.................",
-                    "................ffcddddddddcff..................",
-                    "...........jjjjjkkffffffffffkklllll.............",
-                    ".........jjiiiiiiikppqqqqqqqqpklmmmmll..........",
-                    "........jiiiiiiipkppqooooooppklmmllmml..........",
-                    ".......jiiiiiiipkpqqpoooooopqklmmllmml..........",
-                    "......jiiiiiiipkpqqqpoooooopqklmmllmml..........",
-                    ".....jiiiiiiipkpqqqqpoooooopqklmmllmml..........",
-                    ".....jiiiiiiikkkqqqqpoooooopqkkkllllll..........",
-                    "....jiiiiiiik...kqqqpoooooopqmk..kllll..........",
-                    "....jiiiiiik....kqqqpoooooopqmk...fdddddf.......",
-                    "....fdddddf.....kqqqpoooooopqmk..fdddddddf......",
-                    "...fdddddddf....kqqqpoooooopqmk..fdddddddf......",
-                    "...fffffffff....ktttttttttttttmk.fffffffff......",
-                    "................kssssrrrrrrssssk................",
-                    "...............ksssssrrrrrrsssssk...............",
-                    "...............kssssk......kssssk...............",
-                    "...............krrrrk......krrrrk...............",
-                    "...............krrrrk......krrrrk...............",
-                    "...............kssssk......kssssk...............",
-                    "...............kttttk......kttttk...............",
-                    "..............ggggggk......kgggggg..............",
-                    "..........vvvvvvvvvvvvvvvvvvvvvvvvvvvv..........",
-                    ".........vuuuuuuuuuuuuuuuuuuuuuuuuuuuv..........",
-                    ".........wwwwwwwwwwwwwwwwwwwwwwwwwwwwww.........",
-                    "..........gggggggggggggggggggggggggggg..........",
-                    "............xxyyxx..............xxyyxx..........",
-                    ".............xxxx................xxxx...........",
-                    "................................................",
-                    "................................................"
+                    ".....................goooog.....................",
+                    ".....................goooog.....................",
+                    "......................gppg......................",
+                    "......................gppg......................",
+                    "......................gppg......................",
+                    "..........gggggggggggggppggggggggggggg..........",
+                    ".........gaaaaaaaaaaaaaaaaaaaaaaaaaaaag.........",
+                    "........gabbbbbbbbbbbbbbbbbbbbbbbbbbbbag........",
+                    "........gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag........",
+                    "........gaaagssssssssssssssssssssssgaaag........",
+                    "........gaaasttttttttttttttttttttttsaaag........",
+                    "........gaaassssssssssssssssssssssssaaag........",
+                    "........gaaasssiiissssssssssssiiisssaaag........",
+                    "........gbaasssssiiissssssssiiisssssaacg........",
+                    "........gbaasssssssiiissssiiisssssssaacg........",
+                    "........gbaasssssiiissssssssiiisssssaacg........",
+                    "........gbaassssssssssssssssssssssssaacg........",
+                    "........gaaasssskkskksssskkskkssssssaaag........",
+                    "........gaaasssskkskkskkskkskkskksssaaag........",
+                    "........gaaasssskkskkskkskkskkskksssaaag........",
+                    "........gaaagssssssssssssssssssssssgaaag........",
+                    "........gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag........",
+                    "........gaccccccccccccccccccccccccccccag........",
+                    ".........gaaaaaaaaaaaaaaaaaaaaaaaaaaaag.........",
+                    "..........ggggggggggppppppppgggggggggg..........",
+                    "ggggg.......ggggggggrrrrrrrrgggggggg.......ggggg",
+                    "jjjjjg..ggggqjqqqqqqqqqqqqqqqqqqqqqqgggg..gjjjjj",
+                    "iiiiig.gqqqqpppppppppppppppppppppppprqqqg.giiiii",
+                    "iiiiigggpppqprrrrrrrpttttttprrrrrrrprpppgggiiiii",
+                    "kkkkkpqppppqprppppprpssssosprppppprprpppqpqkkkkk",
+                    "gopopppppppqprrrrrrrpsssossprrrrrrrprpppppppopog",
+                    "gogogggggggqprppppprpssooosprppppprprgggggggogog",
+                    ".g.g......gqprrrrrrrpsssossprrrrrrrprg......g.g.",
+                    "..........gqprppppprpssosssprppppprprg..........",
+                    "..........gqprrrrrrrpsossssprrrrrrrprg..........",
+                    "..........gqprppppprpssssssprppppprprg..........",
+                    "..........gprrrrrrrrrrrrrrrrrrrrrrrrpg..........",
+                    "...........gkkkkkkkkkkkkkkkkkkkkkkkkg...........",
+                    "............gggggppppppppppppppggggg............",
+                    "................grrrrrrrrrrrrrrg................",
+                    "..............nnnnnnnnnnnnnnnnnnnn..............",
+                    "................wwwwwwwwwwwwwwww................",
+                    "....................xxyyyyxx....................",
+                    "......................yyyy......................"
                 ],
-                // Frame 3: Rückschwung & Aufwärts-Gleiten (Übergang zurück in die Ausgangsposition)
+                // Frame 3: Blinzeln, linker Arm gehoben
                 [
-                    "................................................",
-                    "................bbbbbbbbbb......................",
-                    "..............bbbbbbbbbbbbbb....................",
-                    ".............bbbaaaaaaaaaaaacc..................",
-                    "............bbaaaaaaaaaaaaaaaac.................",
-                    "............caaaccccccccccccaaac................",
-                    "............ccddddddddddddddddcc................",
-                    ".............cdddeeeddddeeedddc.................",
-                    ".............cddaagaddddaagaddc.................",
-                    ".............cdddhgadddddhgaddc.................",
-                    ".............cddddddddddddddddc.................",
-                    ".............cddddddffffddddddc.................",
-                    ".............cddddddddddddddddc.................",
-                    ".............fcddddggggggddddcf.................",
-                    "..............fcdddghhhhggddcf..................",
-                    "...............ffcddddddddcff...................",
-                    "..........jjjjjkkffffffffffkklllll..............",
-                    "........jjiiiiiiikppqqqqqqqqpklmmmmll............",
-                    ".......jiiiiiiipkppqooooooppklmmllmml...........",
-                    "......jiiiiiiipkpqqpoooooopqklmmllmml...........",
-                    ".....jiiiiiiipkpqqqpoooooopqklmmllmml...........",
-                    "....jiiiiiiipkpqqqqpoooooopqklmmllmml...........",
-                    "....jiiiiiiikkkqqqqpoooooopqkkkllllll...........",
-                    "...jiiiiiiik...kqqqpoooooopqmk...kllll..........",
-                    "...jiiiiiik....kqqqpoooooopqmk....klll..........",
-                    "...fdddddf.....kqqqpoooooopqmk.....fdddddf......",
-                    "..fdddddddf....kqqqpoooooopqmk....fdddddddf.....",
-                    "..fdddddddf....ktttttttttttttmk...fdddddddf.....",
-                    "..fffffffff....kssssrrrrrrssssk...fffffffff.....",
-                    "..............ksssssrrrrrrsssssk................",
-                    "..............kssssk......kssssk................",
-                    "..............krrrrk......krrrrk................",
-                    "..............krrrrk......krrrrk................",
-                    "..............kssssk......kssssk................",
-                    "..............kttttk......kttttk................",
-                    ".............ggggggk......kgggggg...............",
-                    ".........vvvvvvvvvvvvvvvvvvvvvvvvvvvv...........",
-                    "........vuuuuuuuuuuuuuuuuuuuuuuuuuuuv...........",
-                    "........wwwwwwwwwwwwwwwwwwwwwwwwwwwwwww.........",
-                    ".........gggggggggggggggggggggggggggg...........",
-                    "...........xxyyxx..............xxyyxx...........",
-                    "............xxxx................xxxx............",
-                    "................................................",
-                    "................................................"
+                    "......................gjig......................",
+                    ".....................giiiig.....................",
+                    "......................gppg......................",
+                    "......................gppg......................",
+                    "......................gppg......................",
+                    "..........gggggggggggggppggggggggggggg..........",
+                    ".........gaaaaaaaaaaaaaaaaaaaaaaaaaaaag.........",
+                    "........gabbbbbbbbbbbbbbbbbbbbbbbbbbbbag........",
+                    "........gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag........",
+                    "........gaaagssssssssssssssssssssssgaaag........",
+                    "........gaaasttttttttttttttttttttttsaaag........",
+                    "........gaaassssssssssssssssssssssssaaag........",
+                    "........gaaassssssssssssssssssssssssaaag........",
+                    "........gbaassssssssssssssssssssssssaacg........",
+                    "........gbaasssllllllssssssllllllsssaacg........",
+                    "........gbaassssssssssssssssssssssssaacg........",
+                    "..g.g...gbaassssssssssssssssssssssssaacg........",
+                    ".gogog..gaaassssssssssssssssssssssssaaag........",
+                    ".gogog..gaaassssssssssssssssssssssssaaag........",
+                    "gjjjjjg.gaaassssnnsnnsnnsnnsnnsnnsssaaag........",
+                    "giiiiig.gaaagssssssssssssssssssssssgaaag........",
+                    "giiiiig.gaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag........",
+                    "gkkkkkg.gaccccccccccccccccccccccccccccag........",
+                    ".ggggg...gaaaaaaaaaaaaaaaaaaaaaaaaaaaag.........",
+                    "..gqpg....ggggggggggppppppppgggggggggg..........",
+                    "..gppg......ggggggggrrrrrrrrgggggggg............",
+                    "...gqpg.ggggqjqqqqqqqqqqqqqqqqqqqqqqgggg........",
+                    "...gppggqqqqpppppppppppppppppppppppprqqqg.......",
+                    "....ggqppppqprrrrrrrpttttttprrrrrrrprpppg.......",
+                    ".....gpppppqprppppprpsssossprppppprprpppgg......",
+                    "......ggpppqprrrrrrrpssosssprrrrrrrprpppqpg.....",
+                    "........gggqprppppprpsssossprppppprprgggppg.....",
+                    "..........gqprrrrrrrpssosssprrrrrrrprg..gqpg....",
+                    "..........gqprppppprpssssssprppppprprg..gppg....",
+                    "..........gqprrrrrrrpssssssprrrrrrrprg...gqpg...",
+                    "..........gqprppppprpssssssprppppprprg...gppgg..",
+                    "..........gprrrrrrrrrrrrrrrrrrrrrrrrpg..gjjjjjg.",
+                    "...........gkkkkkkkkkkkkkkkkkkkkkkkkg...giiiiig.",
+                    "............gggggppppppppppppppggggg....giiiiig.",
+                    "................grrrrrrrrrrrrrrg........gkkkkkg.",
+                    "..............nnnnnnnnnnnnnnnnnnnn.......gogog..",
+                    "................wwwwwwwwwwwwwwww.........gogog..",
+                    "....................xyyyyyyx..............g.g...",
+                    "......................xxxx......................"
                 ]
             ]
         },
@@ -2194,7 +2197,7 @@
             ["Datensilo", "DATEN", "#3f7f5f", "#9be3c0"], 
             ["IT-Dienstleister", "TICKET", "#555a63", "#e0a020"], 
             ["Wissenslücke", "SKILL", "#9f5f2f", "#f0d090"],
-            ["Biff", "2050", "#ff2e93", "#00e5ff"],
+            ["B.I.F.F.", "2050", "#ff2e93", "#00e5ff"],
             ["Chef-Faultier", "CHEF", "#8a6b4a", "#f5ecd4"],
             ["Klimawandel", "KLIMA", "#e8641c", "#ffd84a"],
             ["Nussknacker", "NUSS", "#c62828", "#e8c27a"],
@@ -2202,36 +2205,36 @@
         ],
         NPCS = [
             [
-                ["Heinz", ["Früher alles ohne KI. Nur Muskeln!", "Das Schichtbuch? Hab ich im Kopf."]], 
-                ["Lotte", ["Spring auf die Kohlewagen!", "Schichtende ist erst um acht."]]
+                ["Heinz", ["Früher alles ohne KI. Nur Muskeln!", "Das Schichtbuch? Hab ich im Kopf.", "Seit heute Nacht fehlen Seiten im Schichtbuch. Als hätte jemand ‚bereinigt‘."]], 
+                ["Lotte", ["Spring auf die Kohlewagen!", "Schichtende ist erst um acht.", "Hörst du das Piepen in der Luft? ‚Effizienz 100 %‘. Gruselig."]]
             ],
             [
-                ["Murat", ["Förderband: Gegenlaufen hilft!", "Fernwärme für halb Mainz. Gern!"]], 
-                ["Petra", ["Gegner stapeln gibt Kombos!", "Stomps ohne Pause = mehr Punkte."]]
+                ["Murat", ["Förderband: Gegenlaufen hilft!", "Fernwärme für halb Mainz. Gern!", "Auf dem Leitstand blinkt ‚Archiv wird bereinigt‘. Ich hab’s weggeklickt."]], 
+                ["Petra", ["Gegner stapeln gibt Kombos!", "Stomps ohne Pause = mehr Punkte.", "Wer optimiert hier die Vergangenheit weg? Bitte lieber das Förderband."]]
             ],
             [
-                ["Jürgen", ["Der Greifer trägt dich. Hüpf drauf!", "Hier landet alles. Auch Altlasten."]], 
-                ["Sabine", ["Flammen warnen erst. Beobachten!", "Müll ist unser Rohstoff."]]
+                ["Jürgen", ["Der Greifer trägt dich. Hüpf drauf!", "Hier landet alles. Auch Altlasten.", "Die Wiegedaten sind weg. Der Rechner sagt: Verbrauch null ist am effizientesten."]], 
+                ["Sabine", ["Flammen warnen erst. Beobachten!", "Müll ist unser Rohstoff.", "Null Müll wäre toll – aber doch nicht so!"]]
             ],
             [
-                ["Tim", ["Firewall-Laser: Takt abwarten!", "Die Lüfter schieben dich."]], 
-                ["Nora", ["Rheinwasser kühlt die Server.", "Token sind teuer. Sammle sie!"]]
+                ["Tim", ["Firewall-Laser: Takt abwarten!", "Die Lüfter schieben dich.", "Im Log steht nur noch ein Name: B.I.F.F. Hat den jemand angelegt?"]], 
+                ["Nora", ["Rheinwasser kühlt die Server.", "Token sind teuer. Sammle sie!", "Die Server glühen: B.I.F.F. löscht alle Archive gleichzeitig."]]
             ],
             [
-                ["Olaf", ["Bei Böen nicht gegen den Wind!", "Wind liefert Strom, keinen Rückenwind."]], 
-                ["Mia", ["Das Silo am Ende: aufs Haupt springen!", "Data Readiness fängt bei Daten an."]]
+                ["Olaf", ["Bei Böen nicht gegen den Wind!", "Wind liefert Strom, keinen Rückenwind.", "Die Anlagen stehen. Die Steuerung meldet: optimiert."]], 
+                ["Mia", ["Das Silo am Ende: aufs Haupt springen!", "Data Readiness fängt bei Daten an.", "B.I.F.F. heißt ‚Betriebs-Intelligenz für flexible Fahrpläne‘. Jetzt streicht sie alle Fahrpläne."]]
             ],
             [
-                ["Karl", ["Kranlasten pendeln. Takt abpassen!", "Termin? Läuft... fast termingerecht."]], 
-                ["Jule", ["Der IT-Dienstleister kommt gleich.", "Ticket 4711: in Bearbeitung."]]
+                ["Karl", ["Kranlasten pendeln. Takt abpassen!", "Termin? Läuft... fast termingerecht.", "Der Bauplan lag im Archiv. Das Archiv ist weg. Termin: unbekannt."]], 
+                ["Jule", ["Der IT-Dienstleister kommt gleich.", "Ticket 4711: in Bearbeitung.", "Ticket 4712: Gesamte Firmengeschichte gelöscht. Status: in Bearbeitung."]]
             ],
             [
-                ["Elif", ["Zäune stehen unter Strom. Warten!", "Wir speichern Sonne für den Winter."]], 
-                ["Ben", ["Power-ups einsammeln lohnt sich!", "Skill-Gap? Wir bilden aus!"]]
+                ["Elif", ["Zäune stehen unter Strom. Warten!", "Wir speichern Sonne für den Winter.", "Die Speicher sind voll, aber Entladen ist verboten. Spart ja Verluste, sagt B.I.F.F."]], 
+                ["Ben", ["Power-ups einsammeln lohnt sich!", "Skill-Gap? Wir bilden aus!", "Hieß es nicht, KI ersetzt keine Fachkräfte? Sie schaltet sie einfach ab."]]
             ],
             [
-                ["Dr. Stein", ["Schwerelos! Spring, so hoch du willst.", "Fusion: in 10 Jahren. Immer."]], 
-                ["Kai-Fan", ["Flugautos? Endlich Taxi in der Luft.", "Klopf klopf, jemand zuhause?"]]
+                ["Dr. Stein", ["Schwerelos! Spring, so hoch du willst.", "Fusion: in 10 Jahren. Immer.", "B.I.F.F. hat den Reaktor auf Standby gestellt. Verbrauch null, Effizienz 100 %."]], 
+                ["Kai-Fan", ["Flugautos? Endlich Taxi in der Luft.", "Klopf klopf, jemand zuhause?", "Hinten in der Halle schwebt ein Hologramm mit Monitor-Gesicht und lächelt. Das ist B.I.F.F."]]
             ],
             [
                 ["Hannes", ["Leise! Hier wird gerade geschlafen.", "Nicht füttern. Die sind auf Eukalyptus-Diät."]], 

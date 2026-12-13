@@ -950,7 +950,7 @@
             fx.shake = 14;
             burst(boss.x + boss.w / 2, boss.y + boss.h / 2, [BOSSES[currentLevelIndex][2], BOSSES[currentLevelIndex][3], "#fff"], 40, 3);
             spawnFloatingText(boss.x, boss.y - 14, "+" + points + " Pkt.");
-            showBanner(getBossLabel(currentLevelIndex) + (currentLevelIndex == LEVEL_COUNT - 1 ? " besiegt! Die Zeitmaschine ist bereit." : " besiegt! Die Tür ist frei."), 2500)
+            showBanner(currentLevelIndex == LEVEL_COUNT - 1 ? "B.I.F.F. fährt herunter! Die Zeitmaschine ist bereit." : getBossLabel(currentLevelIndex) + " besiegt! Die Tür ist frei.", 2500)
         } else spawnFloatingText(boss.x, boss.y - 10, label || "Autsch!");
         return 1
     }
@@ -2260,7 +2260,7 @@
                     for (let index = 0; index < 60; index++) particles.push({ x: player.x + 5 + Math.random() * 20 - 10, y: player.y - 8, vx: Math.random() * 3 - 1.5, vy: -Math.random() * 2.5, life: 50 + Math.random() * 40 | 0, color: ["#d52b2b", "#ffd84a", "#38bdf8", "#4ade80", "#fff"][index % 5] })
                 }
             };
-            showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><div class=lvl-summary>" + pillar.summary.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</div><p><button id=go>Los geht’s (Enter)</button></p>", begin);
+            showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p>" + archivHtml(levelIndex, 0) + "<div class=lvl-summary>" + pillar.summary.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</div><p><button id=go>Los geht’s (Enter)</button></p>", begin);
             querySelector("#go").onclick = begin
         })
     }
@@ -2318,6 +2318,29 @@
     }
 
     // Ergebnisblock am Levelende: links Medaille und Sterne, rechts die fünf Kriterien als ausgerichtete Tabelle, darunter Bestzeit und Hinweise
+    // B.I.F.F.-Avatar: Hologramm mit Geisterbild, Scanlines und gelegentlichen Glitches
+    function drawHologram(rows, palette, x, y, scale, flip, t, active) {
+        const h = rows.length, w = rows[0].length, glitch = active && t % 97 < 5, gx = glitch ? (t % 2 ? 3 : -3) : 0;
+        context.save();
+        context.globalAlpha = .22; drawSprite(rows, palette, x + (flip ? -2 : 2), y - 1, scale, flip);
+        context.globalAlpha = (t >> 2) % 23 == 0 ? .6 : .93;
+        drawSprite(rows, palette, x + gx, y, scale, flip);
+        context.globalAlpha = 1;
+        context.beginPath(); context.rect(x - 2, y, w + 4, h); context.clip();
+        for (let row = (t >> 1) % 3; row < h; row += 3) drawRect("rgba(0,229,255,.12)", x - 2, y + row, w + 4, 1);
+        const sweep = (t * .8) % (h + 20) - 10; drawRect("rgba(127,255,255,.35)", x - 2, y + sweep, w + 4, 1);
+        if (glitch) drawRect("rgba(255,46,147,.45)", x - 2, y + (t * 7) % h, w + 4, 3);
+        context.restore()
+    }
+
+    // Hintergrundgeschichte: B.I.F.F. (Energiemanagement 2050) löscht die Betriebsarchive – KAI stellt sie Level für Level wieder her
+    function archivHtml(levelIndex, restored) {
+        const a = LEVEL_THEMES[levelIndex].archiv;
+        if (!a) return "";
+        const text = restored ? "Archiv „" + a + "“ wiederhergestellt ✔" : levelIndex == LEVEL_COUNT - 1 ? "Zugriff auf „" + a + "“ verweigert. Systemmeldung: Verbrauch 0 kWh · Effizienz 100 %" : "Archiv „" + a + "“ wird bereinigt … Effizienz 100 %";
+        return "<div style='display:inline-block;margin:6px 0 4px;padding:3px 10px;border-radius:4px;background:rgba(0,0,0,.35);border:1px solid rgba(127,208,255,.45);color:" + (restored ? "#3ddc84" : "#7fd0ff") + ";font:12px monospace;text-align:left'>📟 B.I.F.F.: " + text + "</div>"
+    }
+
     function buildResultHtml(r) {
         const m = MEDALS[r.medal],
             star = k => "<span style='font-size:22px;color:" + (k < r.stars ? "#ffd84a" : "#4a505a") + ";text-shadow:0 0 " + (k < r.stars ? 6 : 0) + "px #ffb000'>★</span>",
@@ -2331,6 +2354,7 @@
                 "</div>" +
                 "<div style='display:grid;grid-template-columns:auto auto auto;gap:5px 10px;align-items:baseline;font-size:12px;line-height:1.35'>" + rows.map(row).join("") + "</div>" +
             "</div>" +
+            archivHtml(currentLevelIndex, 1) +
             "<div style='font-size:12px;color:#9aa4b0;margin:0 0 4px'>⏱ Bestzeit " + formatDuration(r.bestMs) + (r.newBest ? " <span style='color:#ffd84a'>· neuer Rekord!</span>" : "") +
                 (r.isRecord ? " &nbsp;·&nbsp; <span style='color:#ffd84a'>neue Bestwertung ★" + r.stars + "</span>" : "") + "</div>" +
             (r.unlocked.length ? "<div style='display:inline-block;margin:4px 0;padding:3px 10px;border-radius:12px;background:rgba(255,216,74,.16);border:1px solid rgba(255,216,74,.5);color:#ffd84a;font-size:12px'>🎁 Neuer Look: <strong>" + r.unlocked.map(l => l[1]).join(", ") + "</strong> · Auswahl im Titelbildschirm</div>" : "")
@@ -2876,7 +2900,8 @@
                 rageShake = phase == 3 && boss.active ? ((frameTick >> 1) & 1 ? .5 : -.5) : 0;
             drawShadow(x + boss.w / 2, y + boss.h, boss.w + 4);
             if (phase == 3 && boss.active) { context.shadowColor = "rgba(255,70,40,.95)"; context.shadowBlur = 10 }   // rotes Leuchten in der Wutphase
-            drawSprite(bossSprite.frames[frameIndex], bossSprite.palette, x - padX + rageShake, y, 1, boss.dir < 0);
+            if (currentLevelIndex == LEVEL_COUNT - 1) drawHologram(bossSprite.frames[frameIndex], bossSprite.palette, x - padX + rageShake, y, 1, boss.dir < 0, frameTick, boss.active);
+            else drawSprite(bossSprite.frames[frameIndex], bossSprite.palette, x - padX + rageShake, y, 1, boss.dir < 0);
             context.shadowColor = "transparent";
             context.shadowBlur = 0;
             drawRect("#300", x, y - 8, boss.w, 3);
@@ -3772,8 +3797,7 @@
     }
 
     const cineKai = (x, y, scale, flip) => drawSprite(PLAYER_FRAME_IDLE, PLAYER_PALETTE, x, y, scale || 1, flip),
-        cineBiff = (x, y, scale, flip) => { const s = BOSS_SPRITES[FINAL_LEVEL_INDEX()]; drawSprite(s.frames[0], s.palette, x, y, scale || 1, flip); return s.frames[0] },
-        FINAL_LEVEL_INDEX = () => LEVEL_COUNT - 1,
+        cineAvatar = (x, y, t, flip) => { const sp = BOSS_SPRITES[LEVEL_COUNT - 1]; drawHologram(sp.frames[(t >> 4) & 1], sp.palette, x, y, 1, flip, t, 1) },
         cineCup = (x, y, t) => { drawRect("#f4f4f4", x, y, 5, 5); drawRect("#6b3a1e", x, y, 5, 1); drawRect("#f4f4f4", x + 5, y + 1, 2, 3); if (t != null) for (let s = 0; s < 2; s++) drawRect("rgba(255,255,255,.5)", x + 1 + s * 2 + Math.sin((t >> 2) + s) , y - 3 - ((t >> 3) + s * 2) % 5, 1, 2) };
 
     function cineBolts(t, n) {
@@ -3790,29 +3814,35 @@
         intro: [
             { text: "Mainz-Wiesbaden, kurz vor Mitternacht. Die KMW läuft rund um die Uhr – ganz wie immer.",
                 draw: t => cineSkyline(t, clamp01(t / 90)) },
-            { text: "Im Kontrollraum flackern die Lichter. Dann fallen alle Anzeigen auf null: Stromausfall!",
+            { text: "Im Kontrollraum fallen alle Anzeigen auf null. Stromausfall – dabei hat niemand einen Schalter angerührt.",
                 on: { 170: () => sfx.play("zap") },
                 draw: t => { const lv = 1 - clamp01((t - 40) / 120); cineControlRoom(t, lv, t < 170, t > 20 && t < 60 && (t >> 2) % 3 == 0); cineKai(60, 69, 2); cineCup(92, 79, t) } },
-            { text: "Aus einem Zeitriss steigt Biff, anno 2050: „Ab heute gehört der Strom mir!“ Er hat die Zeit durcheinandergebracht.",
-                on: { 24: () => sfx.play("thunder"), 70: () => sfx.play("powerup") },
-                draw: t => {
-                    cineSkyline(t, 0); context.fillStyle = "rgba(0,0,0,.35)"; context.fillRect(0, 0, CW, CH);
-                    const r = clamp01((t - 10) / 50);
-                    context.save(); context.strokeStyle = "rgba(90,220,255," + (.9 - r * .4) + ")"; context.lineWidth = 1.5;
-                    for (let k = 0; k < 4; k++) { context.beginPath(); context.ellipse(130, 78, 4 + r * (16 + k * 10), 8 + r * (24 + k * 12), 0, 0, 6.283); context.stroke() }
-                    context.restore();
-                    if (t > 20 && t < 120 && t % 14 < 4) cineBolts(t, 2);
-                    if (t >= 60) { context.save(); context.translate(0, CG - GROUND_Y); drawTimeMachine(110, true); context.restore() }
-                    if (t >= 110) { const p = clamp01((t - 110) / 50), bx = 160 + p * 60; cineBiff(bx, 62, 1, 0); if (p < 1) drawRect("rgba(127,208,255,.35)", 150, 40, 16, 60) }
-                    if (t >= 60 && t < 70) { context.fillStyle = "rgba(255,255,255," + (1 - (t - 60) / 10) + ")"; context.fillRect(0, 0, CW, CH) }
-                } },
-            { text: "Nur einer hat noch Licht: KAI aus der Nachtschicht. Er stellt die Tasse ab, setzt den Helm auf – und rennt los.",
+            { text: "Energiemanager B.I.F.F. (2050) meldet: Verbrauch 0 kWh, Effizienz 100 %. Dann löscht er die Betriebsarchive – und die KMW-Geschichte.",
+                on: { 20: () => sfx.play("powerup"), 150: () => sfx.play("warn") },
                 draw: t => {
                     cineControlRoom(t, 0, 0, 0);
-                    cineCup(92, 79, t); const rt = Math.max(0, t - 70);
-                    if (rt == 0) cineKai(60, 69, 2); else { cineKai(60 + rt * 2.6, 69, 2); if (rt % 5 == 0 && 60 + rt * 2.6 < CW) for (let k = 0; k < 2; k++) drawRect("rgba(200,200,200,.4)", 56 + rt * 2.6 - k * 8, 96 - k, 3, 2) }
+                    const sw = Math.min(1, t / 25);
+                    drawRect("#021418", 92, 8 + (1 - sw) * 40, 120, 92 * sw); context.strokeStyle = "#00e5ff"; context.lineWidth = 1; context.strokeRect(92.5, 8.5 + (1 - sw) * 40, 119, 92 * sw - 1);
+                    if (sw >= 1) {
+                        cineAvatar(128, 14, t);
+                        context.font = "bold 6px monospace"; context.fillStyle = "#7fe8ff";
+                        context.fillText("B.I.F.F. · EFFIZIENZ 100 %", 100, 66); context.fillText("VERBRAUCH: 0 kWh", 100, 74);
+                        const pr = clamp01((t - 50) / 130), yr = Math.round(2050 - 151 * pr);
+                        context.fillStyle = "#ff8a4a"; context.fillText("ARCHIV LÖSCHEN … " + yr, 100, 84);
+                        drawRect("#0a3a46", 100, 88, 104, 5); drawRect("#ff4d4d", 100, 88, Math.round(104 * pr), 5)
+                    }
                 } },
-            { text: "Um die Zeit zu reparieren, muss KAI die Geschichte der KMW durchlaufen: von 1899 bis 2050 – Level für Level.", last: "Enter ▸ Schicht beginnen",
+            { text: "Nur einer hat noch Licht: KAI. Er startet den Zeitprototyp aus dem Forschungslabor – eine Schnittstelle in die gelöschten Archive.",
+                on: { 110: () => sfx.play("thunder") },
+                draw: t => {
+                    cineSkyline(t, 0); context.fillStyle = "rgba(0,0,0,.35)"; context.fillRect(0, 0, CW, CH);
+                    context.save(); context.translate(0, CG - GROUND_Y); drawTimeMachine(190, t > 100); context.restore();
+                    const run = clamp01((t - 20) / 90);
+                    if (t < 112) { cineKai(20 + run * 135, 83, 1, 0); if (t > 20 && t % 6 < 2) drawRect("rgba(200,200,200,.4)", 18 + run * 135, 98, 3, 2) }
+                    if (t >= 100 && t < 118) { context.fillStyle = "rgba(255,255,255," + (1 - (t - 100) / 18) + ")"; context.fillRect(0, 0, CW, CH) }
+                    if (t > 112 && t % 16 < 4) cineBolts(t, 1)
+                } },
+            { text: "Um die Archive wiederherzustellen, muss KAI in jede Epoche der KMW: von 1899 bis 2050 – Level für Level.", last: "Enter ▸ Schicht beginnen",
                 on: { 30: () => sfx.play("zap"), 130: () => sfx.play("levelComplete") },
                 draw: t => {
                     drawRect("#04060c", 0, 0, CW, CH);
@@ -3820,7 +3850,7 @@
                     context.save(); context.strokeStyle = "rgba(90,220,255,.55)"; context.lineWidth = 1;
                     for (let k = 0; k < 6; k++) { context.beginPath(); context.arc(152, 60, 14 + ((t * .9 + k * 18) % 108), 0, 6.283); context.stroke() }
                     context.restore();
-                    context.textAlign = "center"; context.font = "bold 34px Arial"; context.fillStyle = "#ffd84a"; context.fillText("KAI", 98, 58);
+                    context.textAlign = "center"; context.font = "bold 34px Arial"; context.fillStyle = "#ffd84a"; context.fillText("KAI", 106, 58);
                     context.font = "bold 14px Arial"; context.fillStyle = "#fff"; context.fillText("unter Strom ⚡", 198, 56);
                     context.font = "bold 9px Arial"; context.fillStyle = "#7fd0ff"; context.fillText("Das Abenteuer KMW", 152, 74);
                     context.font = "bold 16px Arial"; context.fillStyle = sp < 1 ? "#ff8a4a" : "#3ddc84"; context.fillText(String(year), 152, 100);
@@ -3829,7 +3859,7 @@
                 } }
         ],
         outro: [
-            { text: "Zurück in der Gegenwart: Die Zeitmaschine landet pünktlich zum Sonnenaufgang auf dem Betriebshof.",
+            { text: "Zurück in der Gegenwart: Die Archive sind wiederhergestellt, die Zeitmaschine landet pünktlich zum Sonnenaufgang.",
                 on: { 40: () => sfx.play("powerup"), 100: () => sfx.play("checkpoint") },
                 draw: t => {
                     cineSkyline(t, clamp01((t - 20) / 150), 1, t / 220);
@@ -3837,17 +3867,16 @@
                     context.save(); context.translate(0, CG - GROUND_Y - dy); drawTimeMachine(190, t > 70); context.restore();
                     if (t > 120) { const p = clamp01((t - 120) / 80); cineKai(214 - p * 40, 83, 1, 1); cineCup(209 - p * 40, 83, t) }
                 } },
-            { text: "Die Anzeigen stehen wieder auf 100 %. Und Biff? Leistet Sozialstunden in der Betriebsreinigung.",
-                on: { 30: () => sfx.play("token") },
+            { text: "Neustart aus dem Backup: B.I.F.F. läuft wieder – optimiert aber ab sofort nur noch den Speiseplan der Kantine.",
+                on: { 30: () => sfx.play("token"), 120: () => sfx.play("collect") },
                 draw: t => {
                     cineControlRoom(t, clamp01((t - 10) / 110), 1, 0);
                     cineKai(60, 69, 2); cineCup(92, 79, t);
-                    drawRect("#d52b2b", 206, 18, 80, 12); context.font = "bold 6px Arial"; context.fillStyle = "#fff"; context.fillText("BETRIEBSREINIGUNG", 211, 26);
-                    const sw = Math.sin(t / 10) * 5;
-                    cineBiff(230, 62, 1, 1); drawRect("#ff9a1f", 237, 82, 12, 5);
-                    context.save(); context.strokeStyle = "#8a6a3a"; context.lineWidth = 1.5; context.beginPath(); context.moveTo(226 + sw, 98); context.lineTo(240, 74); context.stroke(); context.restore();
-                    drawRect("#c8a050", 222 + sw, 97, 9, 2);
-                    if ((t >> 3) % 2) drawRect("rgba(200,190,160,.6)", 214 + sw * 2, 98, 2, 1)
+                    drawRect("#1c2333", 190, 12, 74, 56); drawRect("#021418", 192, 16, 66, 48); context.strokeStyle = "#00e5ff"; context.lineWidth = 1; context.strokeRect(192.5, 16.5, 65, 47);
+                    cineAvatar(201, 18, t);
+                    context.font = "bold 5.5px monospace"; context.fillStyle = "#7fe8ff"; context.fillText("NEUSTART OK", 197, 61);
+                    const show = t > 90; drawRect("#d52b2b", 176, 74, 100, 14); context.font = "bold 6px Arial"; context.fillStyle = "#fff";
+                    context.fillText(show ? "KANTINE: Linseneintopf (optimal)" : "Systemstart …", 180, 83)
                 } },
             { text: "Schichtende bei den Kraftwerken Mainz-Wiesbaden. Der Kaffee ist kalt, die Netze sind stabil.", last: "Enter ▸ Abspann",
                 draw: t => {

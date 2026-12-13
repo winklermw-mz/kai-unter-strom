@@ -1106,7 +1106,7 @@
                     clearMotif(gim); gim.stage = st; gim.motif = FINALE_STAGES[st]; gim.t = 0; setupMotif(gim);
                     boss.stun = 110; boss.inv = 130; boss.tired = 0; api.clearShots(); api.shake(12);
                     api.sfx("bossIntro", boss.x); api.burst(boss.x + boss.w / 2, boss.y + boss.h / 2, ["#00f0ff", "#ff2e93", "#fff"], 36, 3);
-                    api.banner("Zeitsprung! Phase " + (st + 1) + "/" + FINALE_STAGES.length + ": " + FINALE_NAMES[st], 3000)
+                    api.banner("Abwehrroutine " + (st + 1) + "/" + FINALE_STAGES.length + ": " + FINALE_NAMES[st], 3000)
                 }
                 boss.stage = st; boss.stageName = FINALE_NAMES[st]
             }
