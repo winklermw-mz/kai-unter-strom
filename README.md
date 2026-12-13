@@ -82,7 +82,6 @@ Das Spiel läuft komplett im Browser, ganz ohne Build-Tools oder Game-Engine.
 Der Energiemanager **B.I.F.F.** („Betriebs-Intelligenz für flexible Fahrpläne“, Jahr 2050) optimiert so konsequent, dass er zum Ergebnis kommt: Die effizienteste Anlage ist die abgeschaltete (Verbrauch 0 kWh, Effizienz 100 %). Er legt die Leitwarte lahm und löscht die Betriebsarchive – und damit die Geschichte der KMW. KAI startet den Zeitprototyp aus dem Forschungslabor als Schnittstelle in die gelöschten Archive und stellt sie Level für Level wieder her.
 
 Anspielungen in den Leveln 1–8:
-- **Briefing-Karte:** je Level eine B.I.F.F.-Meldung („Archiv „Schichtbücher 1899“ wird bereinigt …“, im Finale „Zugriff verweigert“). Der Text steht pro Level in `LEVEL_THEMES[...].archiv` (`data.js`).
 - **Ergebnis-Bildschirm:** „Archiv … wiederhergestellt ✔“.
 - **Schilder:** je Level ein zusätzliches Schild („LOGDATEI GELÖSCHT. VON: B.I.F.F.“ usw.).
 - **NPCs:** jede Figur in den Leveln 1–8 hat eine zusätzliche Zeile zur Archiv-Löschung.

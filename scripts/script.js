@@ -2260,7 +2260,7 @@
                     for (let index = 0; index < 60; index++) particles.push({ x: player.x + 5 + Math.random() * 20 - 10, y: player.y - 8, vx: Math.random() * 3 - 1.5, vy: -Math.random() * 2.5, life: 50 + Math.random() * 40 | 0, color: ["#d52b2b", "#ffd84a", "#38bdf8", "#4ade80", "#fff"][index % 5] })
                 }
             };
-            showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p>" + archivHtml(levelIndex, 0) + "<div class=lvl-summary>" + pillar.summary.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</div><p><button id=go>Los geht’s (Enter)</button></p>", begin);
+            showOverlay(head + "<p>" + LEVEL_THEMES[levelIndex].introMessage + "</p><div class=lvl-summary>" + pillar.summary.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</div><p><button id=go>Los geht’s (Enter)</button></p>", begin);
             querySelector("#go").onclick = begin
         })
     }
@@ -2333,12 +2333,12 @@
         context.restore()
     }
 
-    // Hintergrundgeschichte: B.I.F.F. (Energiemanagement 2050) löscht die Betriebsarchive – KAI stellt sie Level für Level wieder her
-    function archivHtml(levelIndex, restored) {
+    // Hntergrundgeschichte: B.I.F.F. (Energiemanagement 2050) löscht die Betriebsarchive – KAI stellt sie Level für Level wieder her
+    function archivHtml(levelIndex) {
         const a = LEVEL_THEMES[levelIndex].archiv;
         if (!a) return "";
-        const text = restored ? "Archiv „" + a + "“ wiederhergestellt ✔" : levelIndex == LEVEL_COUNT - 1 ? "Zugriff auf „" + a + "“ verweigert. Systemmeldung: Verbrauch 0 kWh · Effizienz 100 %" : "Archiv „" + a + "“ wird bereinigt … Effizienz 100 %";
-        return "<div style='display:inline-block;margin:6px 0 4px;padding:3px 10px;border-radius:4px;background:rgba(0,0,0,.35);border:1px solid rgba(127,208,255,.45);color:" + (restored ? "#3ddc84" : "#7fd0ff") + ";font:12px monospace;text-align:left'>📟 B.I.F.F.: " + text + "</div>"
+        const text = "Archiv „" + a + "“ wiederhergestellt ✔";
+        return "<div style='display:inline-block;margin:6px 0 4px;padding:3px 10px;border-radius:4px;background:rgba(0,0,0,.35);border:1px solid rgba(127,208,255,.45);color:#3ddc84;font:12px monospace;text-align:left'>📟 B.I.F.F.: " + text + "</div>"
     }
 
     function buildResultHtml(r) {
@@ -2354,7 +2354,7 @@
                 "</div>" +
                 "<div style='display:grid;grid-template-columns:auto auto auto;gap:5px 10px;align-items:baseline;font-size:12px;line-height:1.35'>" + rows.map(row).join("") + "</div>" +
             "</div>" +
-            archivHtml(currentLevelIndex, 1) +
+            archivHtml(currentLevelIndex) +
             "<div style='font-size:12px;color:#9aa4b0;margin:0 0 4px'>⏱ Bestzeit " + formatDuration(r.bestMs) + (r.newBest ? " <span style='color:#ffd84a'>· neuer Rekord!</span>" : "") +
                 (r.isRecord ? " &nbsp;·&nbsp; <span style='color:#ffd84a'>neue Bestwertung ★" + r.stars + "</span>" : "") + "</div>" +
             (r.unlocked.length ? "<div style='display:inline-block;margin:4px 0;padding:3px 10px;border-radius:12px;background:rgba(255,216,74,.16);border:1px solid rgba(255,216,74,.5);color:#ffd84a;font-size:12px'>🎁 Neuer Look: <strong>" + r.unlocked.map(l => l[1]).join(", ") + "</strong> · Auswahl im Titelbildschirm</div>" : "")
@@ -2628,7 +2628,7 @@
                             (CHRISTMAS_LEVEL >= 0 && isChristmasSeason() ? "<p class=tt-hint>🎄 <small>Frohe Festtage! Die Schicht beginnt auf dem Weihnachtsmarkt East Side.</small></p>" : "") +
                             (FASTNACHT_LEVEL >= 0 && isFastnachtDay() && !(CHRISTMAS_LEVEL >= 0 && isChristmasSeason()) ? "<p class=tt-hint>🎭 <small>Helau! Die Schicht beginnt heute beim Fastnachtsumzug.</small></p>" : "") +
                             "<p class=tt-start><button id=go>Schicht beginnen (Enter)</button></p>" +
-                            "<p class=tt-hint style='margin-top:4px'><small><a id=ip role=button tabindex=0 style='cursor:pointer;text-decoration:underline'>🎬 Vorspann ansehen</a></small></p>" +
+                            "<p class=tt-hint style='margin-top:4px'><small><a id=ip role=button tabindex=0 style='cursor:pointer'>🎬 Vorspann ansehen</a></small></p>" +
                         "</div>" +
                     "</div>" +
                 "</div></div>" +
